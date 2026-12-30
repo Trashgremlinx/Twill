@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twill
 // @namespace    fallowe.wolvden
-// @version      0.38.2
+// @version      0.38.2.1
 // @description  Twill reads the page you already have open, lets you expand on details you would otherwise need a separate document for, and gives you space to grow your pack in a lore rich environment. It never plays the game for you.
 // @author       Fallowe (Society of Fur)
 // @homepage     https://discord.gg/ZQDz8ANTUR
@@ -56,7 +56,7 @@
   // GitHub renders Markdown in the browser, where Pages would hand over the
   // raw file and some browsers would download it instead of showing it.
   const TWILL_LICENCE = 'https://github.com/Trashgremlinx/Twill/blob/main/LICENCE.md';
-  const VERSION = '0.38.2';
+  const VERSION = '0.38.2.1';
   // Players see 3 parts. A 4th part is a fix delivered quietly (0.37.3.1): it shows
   // only as a build number on About, for bug reports.
   const SHOWN_VERSION = VERSION.split('.').slice(0, 3).join('.');
@@ -1965,6 +1965,14 @@
     return head.textContent.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim();
   }
 
+  /* The text node holding a wolf page value: the cell's first text, or for a
+     marking, the first text of the button that opens its slot rarity. */
+  function valueNode(cell) {
+    const text = (el) => [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    const btn = cell.querySelector(':scope > button[data-markingid]');
+    return text(cell) || (btn && text(btn)) || null;
+  }
+
   /* One labelled value from the wolf page in front of you ("Base", "Slot 3"). */
   function wolfPageRow(label) {
     const main = document.querySelector('#main');
@@ -1975,7 +1983,7 @@
       if (!cell) return '';
       // The value is the cell's first text. Genetics marks the cell itself and
       // only appends after the value, so this holds whether it ran or not.
-      const node = [...cell.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      const node = valueNode(cell);
       if (node) return node.textContent.replace(/\s+/g, ' ').trim();
       // Some values are links rather than plain text (Carrier Status).
       const link = cell.querySelector('a');
@@ -7242,7 +7250,7 @@
         const cell = lab.nextElementSibling;
         if (!cell || cell.dataset.dkGene) continue;
         // The name is the cell's first text; Wolvden adds (0.52%) or (65% : T6) after it.
-        const node = [...cell.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+        const node = valueNode(cell);
         if (!node) continue;
         const name = node.textContent.replace(/\s+/g, ' ').trim();
         if (!name || /^none\.?$/i.test(name)) continue;
@@ -7282,6 +7290,9 @@
         const open = (pin) => { const c = cardFor(label, name, extra); if (c) showPop(cell, c, pin); };
         const onEnter = () => { if (!popSticky) open(false); };
         const onClick = (e) => {
+          // A marking's name is Wolvden's own button, for its slot rarity: leave
+          // that click to Wolvden. The ? and the rest of the cell pin the card.
+          if (e.target.closest('button[data-markingid]')) { hidePop(); return; }
           e.stopPropagation();
           if (popSticky && popAnchor === cell) hidePop();
           else open(true);
@@ -7314,6 +7325,8 @@
         transition: background .15s ease, box-shadow .15s ease;
       }
       .dk-gene.dk-gene-none { --g: var(--dk-muted); }
+      /* Wolvden's marking buttons fill the cell, which would push the pips and the ? below. */
+      .dk-gene button[data-markingid][data-markingslot] { width: auto; }
 
       /* The fill, shared by bevel and bar, is always on and symmetric: the
          trait's colour at both ends of the cell, fading out through the middle.
