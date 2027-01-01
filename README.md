@@ -9,8 +9,8 @@
 > **Collection** keeps count of what you own.
 >
 > **Plan your breeding.** Pin wolves in the **Tray** and pair them to see their pups' chances, then
-> plan a whole line in **Breeding projects** with heats and a timeline. **Pair Lists** puts ready
-> pairs first.
+> plan a whole line in **Breeding projects** with heats and a timeline. The **Stud Planner** marks
+> a male who fits your plans for your next Breeding Male. **Pair Lists** puts ready pairs first.
 >
 > **Keep your pack's story.** **Lore**, **Reminders** and the **Notepad** keep your words on each
 > wolf's page, and **Den Manager** sorts your den by what needs you.
@@ -28,13 +28,13 @@
 ## What's in it
 
 <table>
-  <tr><td colspan="2"><b>The hub</b><br>Opens on cards for what's going on: events, your Puppy quest, the next project step, Goals and more. You choose which.</td></tr>
+  <tr><td colspan="2"><b>The hub</b><br>Opens on cards for what's going on: events, your Puppy Quest, the next project step, Goals and more. You choose which.</td></tr>
   <tr>
     <td width="50%"><b>Genetics</b><br>A card for every gene, coloured by where it comes from, on wolf pages and in the Wardrobe.</td>
     <td width="50%"><b>Tray and Pairing</b><br>Pin wolves and pair them: inheritance by slot, personality odds, shared ancestors.</td>
   </tr>
   <tr>
-    <td><b>Breeding projects</b><br>Goals, matchmaking, a heat counter and a six-week timeline.</td>
+    <td><b>Breeding projects and Stud Planner</b><br>Goals, matchmaking, heats and a timeline; plans for your next Breeding Male.</td>
     <td><b>Pair Lists</b><br>Ready pairs first, a note on pairs in a project, your monthly breedings counted.</td>
   </tr>
   <tr>
@@ -43,20 +43,20 @@
   </tr>
   <tr>
     <td><b>Compose a post</b><br>Shows what Wolvden will strip, and keeps snippets with blanks to fill in.</td>
-    <td><b>Collection and Wardrobe</b><br>Tick what you own; layer and save decor looks.</td>
+    <td><b>Collection and Wardrobe</b><br>Tick what you own, sets included; layer, compare and save decor looks.</td>
   </tr>
   <tr>
-    <td><b>Notepad and Shopping List</b><br>Notes on every page; buy and in-stock tags with your prices.</td>
+    <td><b>Notepad and Budget</b><br>Notes on every page; Cones in and out, shopping lists with your prices, and what to relist.</td>
     <td><b>11 guides</b><br>Herbs, scouting, illnesses, prey, battle, fishing, events and more, offline.</td>
   </tr>
-  <tr><td colspan="2"><b>Comfort and colour</b><br>36 themes, reading fonts, spacing, a reading ruler, and fishing colours for colour-blind players.</td></tr>
+  <tr><td colspan="2"><b>Comfort and colour</b><br>38 themes, reading fonts, spacing, a reading ruler, and fishing colours for colour-blind players.</td></tr>
 </table>
 
 ## What it will not do
 
 > It **never clicks, submits or fills in** anything for you, and **never refreshes** a page.<br>
 > It **sends nothing anywhere**: no server, no account, no tracking.<br>
-> It **keeps only what you pick**: 8 wolves in the Tray, and 8 in each of up to 4 projects.
+> It **does not gather up the site**: it keeps the wolves you pick (8 in the Tray, 8 in each of up to 4 projects) and what your own pages show for the cards you use, all in your browser.
 
 **Is this allowed?** We have received the green light from the Wolvden support team to publicly
 share Twill with you.
@@ -71,7 +71,7 @@ Community feedback helps this project flourish.
   <a href="https://discord.gg/ZQDz8ANTUR"><img src="sof-logo.png" alt="The Society of Fur" width="48"></a>
 </p>
 
-<p align="center"><sub>Facts from the <a href="https://grousehouse.wiki/">Grouse House Wiki</a>. An unofficial user script, not affiliated with Wolvden or Lioden Ltd. Use at your own risk.</sub></p>
+<p align="center"><sub>Facts from the <a href="https://grousehouse.wiki/">Grouse House Wiki</a>. An unofficial userscript, not affiliated with Wolvden or Lioden Ltd. Use at your own risk.</sub></p>
 
 ---
 
@@ -95,12 +95,15 @@ To update early, click the Tampermonkey icon and choose **Check for userscript u
 
 Everything lives in your own browser, under keys starting `denkit:`, and never leaves your machine.
 Almost all of it is what you wrote yourself. The only things taken from Wolvden's pages are the
-genes and family tree of each wolf you pick (forgotten when it leaves the Tray or a project),
-Lillemor's puppy quest if you keep it, and this month's pair breedings count from Pair Lists. Use
-**Backup** (behind the **?** in the hub) if you move computers.
+genes, family tree and Carrier Report of each wolf you pick (forgotten when it leaves the Tray and
+every project), and what you open on your own pages for the cards that use it: cooldowns, lines from
+your Currency Log and User Log, your pups' lessons, your wolves' ages (to count rollovers), this
+month's pair breedings and Lillemor's puppy quest. Use **Backup** (behind the **?** in the hub) if
+you move computers.
 
-There is no `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `setInterval`, `.submit()` or
-`location.href` anywhere in the file, and it runs with `@grant none`. It is just under 1MB because
+There is no `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `.submit()` anywhere in the
+file, and it runs with `@grant none`. Its one `setInterval` redraws the small sky strip in the hub,
+and its one `location.href` opens your Cooldowns page when you click that card. It is about 1.3MB because
 every fact it explains is bundled inside it, so the guides never contact anything.
 </details>
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twill
 // @namespace    fallowe.wolvden
-// @version      0.38.2.1
+// @version      0.39.0
 // @description  Twill reads the page you already have open, lets you expand on details you would otherwise need a separate document for, and gives you space to grow your pack in a lore rich environment. It never plays the game for you.
 // @author       Fallowe (Society of Fur)
 // @homepage     https://discord.gg/ZQDz8ANTUR
@@ -56,7 +56,7 @@
   // GitHub renders Markdown in the browser, where Pages would hand over the
   // raw file and some browsers would download it instead of showing it.
   const TWILL_LICENCE = 'https://github.com/Trashgremlinx/Twill/blob/main/LICENCE.md';
-  const VERSION = '0.38.2.1';
+  const VERSION = '0.39.0';
   // Players see 3 parts. A 4th part is a fix delivered quietly (0.37.3.1): it shows
   // only as a build number on About, for bug reports.
   const SHOWN_VERSION = VERSION.split('.').slice(0, 3).join('.');
@@ -655,6 +655,10 @@
       box-shadow: var(--dk-shadow); cursor: pointer;
     }
     #dk-launch:hover { filter: brightness(1.1); }
+    /* It can be dragged, so a finger on it moves it instead of the page, and a long
+       press doesn't bring up the browser's picture menu. */
+    #dk-launch { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #dk-launch img { pointer-events: none; }
     /* Mark mode drops the panel entirely: no background, no border, and no ring
        around it. The only thing under the stag is the faintest drop, enough to
        keep it from lying flat on a busy den photo. Size is yours to set. */
@@ -730,18 +734,152 @@
       .dk-snip-shelf .dk-lb { flex: 0 0 100%; }
       .dk-snip { margin: 0; }
     }
-    #dk-hub.dk-c-br { right: 12px; bottom: 50px; }
-    #dk-hub.dk-c-bl { left: 12px; bottom: 50px; }
-    #dk-hub.dk-c-tr { right: 12px; top: 50px; }
-    #dk-hub.dk-c-tl { left: 12px; top: 50px; }
+    /* The hub opens just past the corner button, however big the button is
+       set: placeUi measures the button and writes the distance into
+       --dk-hub-off. 50px is only the fallback before that first measure. */
+    #dk-hub.dk-c-br { right: 12px; bottom: var(--dk-hub-off, 50px); }
+    #dk-hub.dk-c-bl { left: 12px; bottom: var(--dk-hub-off, 50px); }
+    #dk-hub.dk-c-tr { right: 12px; top: var(--dk-hub-off, 50px); }
+    #dk-hub.dk-c-tl { left: 12px; top: var(--dk-hub-off, 50px); }
     #dk-hub *, #dk-hub *::before, #dk-hub *::after { box-sizing: border-box; }
 
     .dk-head {
+      position: relative; overflow: hidden;
       display: flex; align-items: center; gap: 6px; flex: none;
       padding: 8px 11px; background: var(--dk-head); color: var(--dk-head-text);
       font: 600 13px/1.3 var(--dk-title-font);
     }
     .dk-head .dk-title { flex: 1; }
+    #dk-hub > .dk-head { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+    #dk-hub > .dk-head:active { cursor: grabbing; }
+    .dk-head > :not(.dk-wx) { position: relative; z-index: 1; }
+    /* Magic */
+    .dk-wx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .dk-wx > i { position: absolute; top: -8px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .7; animation: dkFall 7s linear infinite; }
+    .dk-wx-spring > i { width: 7px; height: 5px; border-radius: 60% 40% 60% 40%; background: #f3b6c8; opacity: .8; }
+    .dk-wx-autumn > i { width: 8px; height: 6px; border-radius: 0 70% 0 70%; background: #d9853f; opacity: .85; }
+    @keyframes dkFall { from { transform: translate(0, 0) rotate(0); } to { transform: translate(16px, 46px) rotate(160deg); } }
+    .dk-wx > i.dk-ff { top: auto; width: 4px; height: 4px; background: #e9ff9a; opacity: 0;
+      box-shadow: 0 0 3px 1px rgba(214,255,120,.95), 0 0 10px 4px rgba(190,240,90,.5), 0 0 18px 8px rgba(170,220,70,.18);
+      animation: dkFlash var(--d) linear infinite, dkRise var(--r) ease-in-out infinite alternate; }
+    .dk-wx > i.dk-ff.dk-dbl { animation: dkFlash2 var(--d) linear infinite, dkRise var(--r) ease-in-out infinite alternate; }
+    @keyframes dkFlash { 0% { opacity: 0; } 3% { opacity: .5; } 6% { opacity: 1; } 9% { opacity: .85; } 17% { opacity: .25; } 22%, 100% { opacity: 0; } }
+    @keyframes dkFlash2 { 0% { opacity: 0; } 3% { opacity: 1; } 7% { opacity: .2; } 10% { opacity: 1; } 16% { opacity: .3; } 21%, 100% { opacity: 0; } }
+    @keyframes dkRise { from { transform: translate(0, 2px); } to { transform: translate(2px, -3px); } }
+    .dk-sky { position: relative; flex: none; height: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; font-size: 10.5px; color: #f3ead6; }
+    .dk-sky > span { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    .dk-sky-dawn { background: linear-gradient(90deg, #3c3a5c, #c77d6a 60%, #e8b07a); }
+    .dk-sky-day { background: linear-gradient(90deg, #4f86b0, #8ec0dc); color: #10202c; }
+    .dk-sky-day > span { text-shadow: none; }
+    .dk-sky-dusk { background: linear-gradient(90deg, #e09a5c, #a2526a 50%, #3b2d55); }
+    .dk-sky-night { background: linear-gradient(90deg, #0e1430, #1d2650); }
+    .dk-sky-orb { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; opacity: .9; }
+    .dk-sky-orb.dk-sun { background: #ffe08a; box-shadow: 0 0 10px #ffd36a; }
+    .dk-sky-orb.dk-moon { background: #e9ecf5; box-shadow: inset -4px -1px 0 #c3c8d8, 0 0 8px #aab4d8; }
+    .dk-mg-top { display: flex; justify-content: space-between; align-items: center; margin: 0 0 4px; }
+    #dk-hub .dk-spark { padding: 3px 12px; border-radius: 14px; border: 1px solid var(--dk-edge, var(--dk-accent)); background: var(--dk-surface); color: var(--dk-tip-title); font: 700 11.5px var(--dk-title-font); cursor: pointer; }
+    #dk-hub .dk-spark.dk-on { background: var(--dk-accent); color: var(--dk-on-accent); border-color: var(--dk-accent); }
+    .dk-mg-grp { font: 600 9.5px var(--dk-title-font); letter-spacing: .1em; color: var(--dk-tip-title); margin: 10px 0 0; }
+    .dk-mg-row { gap: 9px; }
+    .dk-mg-ico { flex: none; width: 26px; height: 20px; border-radius: 3px; background: var(--dk-surface); border: 1px solid var(--dk-line); display: grid; place-items: center; font-size: 12px; overflow: hidden; }
+    .dk-mg-skyico { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #3c3a5c, #e8b07a); }
+    .dk-ctab:has(.dk-seasonbit) { position: relative; }
+    .dk-tied { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .dk-parcel { flex: none; width: 40px; height: 30px; }
+    #dk-hub .dk-parcel svg { display: block; width: 40px; height: 30px; fill: none; }
+    .dk-parcel rect { fill: #cfa873; stroke: #9a733f; } .dk-parcel path { stroke: #9c2f22; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 1; }
+    .dk-tie path { animation: dkTie .45s ease-in-out backwards; }
+    .dk-tie path:nth-of-type(2) { animation-delay: .3s; } .dk-tie path:nth-of-type(3) { animation-delay: .65s; } .dk-tie path:nth-of-type(4) { animation-delay: .9s; } .dk-tie path:nth-of-type(5) { animation-delay: 1.15s; }
+    @keyframes dkTie { from { stroke-dashoffset: 1; } }
+    .dk-seasonbit { position: absolute; right: -4px; top: -7px; width: 19px; height: 19px; pointer-events: none; animation: dkSway 5s ease-in-out infinite; }
+    #dk-hub .dk-seasonbit svg { display: block; width: 100%; height: 100%; }
+    @keyframes dkSoft { 50% { opacity: .55; } }
+    @keyframes dkSway { 50% { transform: rotate(14deg); } }
+    .dk-card:has(.dk-undoring) { padding-left: 17px; gap: 15px; } .dk-card:has(.dk-undoring) .dk-card-ic { margin-top: 5px; }
+    .dk-undoring { position: relative; display: grid; place-items: center; width: 26px; height: 26px; }
+    #dk-hub .dk-undoring svg { position: absolute; left: -6px; top: -6px; width: 38px; height: 38px; transform: rotate(-90deg); fill: none; }
+    .dk-ur-t { stroke: var(--dk-line); stroke-width: 2.5; } .dk-ur-l { stroke: var(--dk-accent); stroke-width: 2.5; stroke-linecap: round; }
+    .dk-ur-e { fill: var(--dk-tip-title); animation: dkTwk 2.4s ease-in-out infinite; }
+    .dk-glow { animation: dkGlow 1.3s ease-in-out 2; }
+    @keyframes dkGlow { 50% { box-shadow: 0 0 0 1px var(--dk-edge, var(--dk-accent)), 0 0 14px rgba(201,169,79,.55); } }
+    #dk-hub .dk-gl.dk-gl-cake, #dk-hub .dk-gl.dk-gl-moon { flex-direction: row; gap: 12px; align-items: center; }
+    .dk-cake { flex: none; width: 46px; height: 46px; } .dk-cake svg { display: block; width: 100%; height: 100%; }
+    .dk-flame { fill: #e0a07a; transform-box: fill-box; transform-origin: 50% 100%; animation: dkFlick 1.6s ease-in-out infinite; }
+    .dk-cake-c, .dk-cake-i { fill: var(--dk-text); } .dk-cake-i { fill: none; stroke: var(--dk-text); stroke-width: 1.6; }
+    .dk-cake-t { fill: var(--dk-accent); } .dk-cake-b { fill: var(--dk-accent); opacity: .72; } .dk-cake-p { fill: var(--dk-line); }
+    @keyframes dkFlick { 0%, 100% { transform: scaleY(1); opacity: .95; } 45% { transform: scaleY(.82); opacity: .8; } 70% { transform: scaleY(1.08); opacity: 1; } }
+    .dk-cake-txt { flex: 1; display: flex; flex-direction: column; text-align: left; min-width: 0; }
+    .dk-cake-txt .dk-gl-v b { font-size: 16px; }
+    .dk-cake-ms { display: flex; gap: 4px; margin-top: 5px; }
+    .dk-cake-ms span { flex: 1; text-align: center; font-size: 10px; color: var(--dk-muted); border-top: 2px solid var(--dk-line); padding-top: 2px; }
+    .dk-cake-ms span.dk-on { border-color: var(--dk-accent); color: var(--dk-text); }
+    #dk-hub .dk-gl.dk-gl-stud { flex-direction: row; gap: 12px; align-items: center; }
+    .dk-st-ico { flex: none; width: 46px; height: 46px; } .dk-st-ico svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .dk-st-bg { fill: var(--dk-panel); } .dk-st-line { fill: none; stroke: #e0705a; stroke-width: 2; } .dk-st-fill { fill: #e0705a; }
+    .dk-st-wave { animation: dkStWave 3s ease-in-out infinite; } @keyframes dkStWave { 50% { transform: translateX(-12px); } }
+    .dk-st-beat .dk-st-g { transform-origin: 24px 26px; animation: dkStBeat 2.4s ease-in-out infinite; }
+    @keyframes dkStBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.12); } 24% { transform: scale(1); } 36% { transform: scale(1.08); } }
+    .dk-st-track { fill: none; stroke: var(--dk-line); stroke-width: 4; } .dk-st-arc { fill: none; stroke: #9fc27a; stroke-width: 4; stroke-linecap: round; }
+    .dk-st-full .dk-st-arc { stroke: #d9b56b; } .dk-st-mid { fill: var(--dk-surface); } .dk-st-full .dk-st-mid { fill: #d9b56b; }
+    .dk-st-pct { font: 9px Georgia, serif; fill: var(--dk-text); }
+    .dk-st-tick { fill: none; stroke: #1e1a10; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .dk-st-txt { flex: 1; display: flex; flex-direction: column; text-align: left; min-width: 0; } .dk-st-txt .dk-gl-v b { font-size: 16px; }
+    #dk-hub .dk-st-up, #dk-hub .dk-st-down { padding: 0 6px; border-radius: var(--dk-radius); white-space: nowrap; display: inline-block; margin: 1px 0; }
+    #dk-hub .dk-st-up { background: var(--dk-good); color: var(--dk-good-text); } #dk-hub .dk-st-down { background: var(--dk-warn); color: var(--dk-warn-text); }
+    #dk-hub .dk-st-bal { display: grid; grid-template-columns: auto 1fr 1fr; gap: 3px 14px; align-items: baseline; justify-items: start; }
+    #dk-hub .dk-st-flow { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; }
+    #dk-hub .dk-st-m { color: var(--dk-muted); font-size: 11.5px; }
+    #dk-hub .dk-hfold { display: flex; gap: 6px; align-items: baseline; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+    #dk-hub .dk-hfold:not(.dk-x) { text-transform: inherit; letter-spacing: inherit; }
+    #dk-hub .dk-hfold i { font-style: normal; width: 10px; }
+    #dk-hub .dk-hfold em { font-style: normal; text-transform: none; letter-spacing: 0; opacity: .75; font-weight: 400; margin-left: auto; }
+    #dk-hub .dk-dim .dk-t { opacity: .6; }
+    #dk-hub .dk-cones { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 12px; font-size: 12px; }
+    #dk-hub .dk-ckinds { margin: 0 0 8px; }
+    #dk-hub .dk-ckinds small { opacity: .75; }
+    #dk-hub .dk-st-line2 { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; align-items: baseline; }
+    #dk-hub .dk-st-add { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+    #dk-hub .dk-st-num { width: 70px; text-align: right; }
+    #dk-hub .dk-st-pair { display: inline-flex; gap: 4px; align-items: center; } #dk-hub .dk-st-pair .dk-st-num { width: 64px; }
+    #dk-hub .dk-seg.dk-st-seg { display: inline-flex; }
+    #dk-hub .dk-st-sub { display: flex; margin: 0 0 8px; border-bottom: 1px solid var(--dk-line); flex-wrap: wrap; }
+    #dk-hub .dk-st-sub button { flex: none; padding: 5px 6px; margin-bottom: -1px; background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: 12px; color: var(--dk-muted); cursor: pointer; }
+    #dk-hub .dk-st-sub button[aria-selected="true"] { color: var(--dk-text); border-bottom-color: var(--dk-accent); }
+    #dk-hub .dk-st-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+    #dk-hub .dk-st-step button { width: 24px; height: 24px; padding: 0; font: 14px/1 Georgia, serif; color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); cursor: pointer; }
+    #dk-hub .dk-st-step button:disabled { opacity: .4; cursor: default; }
+    #dk-hub .dk-st-step input[type="number"] { width: 40px; min-width: 0; height: 24px; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+    #dk-hub .dk-st-step input::-webkit-inner-spin-button, #dk-hub .dk-st-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    #dk-hub .dk-st-pups { display: grid; grid-template-columns: minmax(64px, auto) minmax(24px, 1fr) 34px auto auto; gap: 5px 7px; align-items: center; }
+    #dk-hub .dk-st-pups > .dk-st-m { text-align: right; } #dk-hub .dk-st-pups > .dk-st-m:first-child, #dk-hub .dk-st-pups > .dk-st-m:nth-child(5n+1) { text-align: left; }
+    #dk-hub .dk-st-pups .dk-gl-bar { margin: 0; } #dk-hub .dk-st-pups .dk-st-dim { opacity: .5; } #dk-hub .dk-st-pups > .dk-st-oth { text-align: center; }
+    #dk-hub .dk-st-tn { overflow-wrap: anywhere; } #dk-hub .dk-st-sw { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dk-line); align-items: center; }
+    #dk-hub .dk-st-who { margin: 2px 0 6px; } #dk-hub .dk-st-nm { font: 700 20px/1.15 var(--dk-title-font, Georgia, serif); color: var(--dk-text); }
+    #dk-hub .dk-st-link, #dk-hub .dk-st-x { background: none; border: 0; padding: 0; font: inherit; color: var(--dk-muted); text-decoration: underline; cursor: pointer; }
+    #dk-hub .dk-st-stud { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--dk-line); } #dk-hub .dk-st-stud .dk-st-link { font-size: 11.5px; }
+    #dk-hub .dk-st-ln { padding-left: 12px; } #dk-hub .dk-st-out { opacity: .6; }
+    #dk-hub .dk-st-x { text-decoration: none; font-size: 14px; padding: 0 3px; }
+    #dk-hub .dk-st-months { display: flex; gap: 10px; align-items: flex-end; height: 90px; margin-top: 6px; padding: 0 4px; border-bottom: 1px solid var(--dk-line); }
+    .dk-st-mo { flex: 1; display: flex; gap: 3px; align-items: flex-end; height: 100%; } .dk-st-mo i { flex: 1; display: block; border-radius: 2px 2px 0 0; min-height: 1px; }
+    .dk-st-e { background: #9fc27a; } .dk-st-p { background: #e0a07a; }
+    #dk-hub .dk-st-ml { display: flex; gap: 10px; padding: 2px 4px 0; } .dk-st-ml span { flex: 1; text-align: center; font-size: 10.5px; color: var(--dk-muted); }
+    #dk-hub .dk-st-key { display: flex; gap: 12px; font-size: 11px; color: var(--dk-muted); margin-top: 4px; }
+    .dk-st-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .dk-gl.dk-gl-moon { display: flex; gap: 12px; align-items: center; position: relative; overflow: hidden; }
+    .dk-moon-disc { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2a2c3d; overflow: hidden; box-shadow: 0 0 0 1px #6b6f88, 0 0 18px rgba(220,228,255,.3); }
+    .dk-moon-lit { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4f6fb, #cfd5e6); }
+    .dk-crater { position: absolute; border-radius: 50%; background: rgba(140,148,170,.35); }
+    .dk-moon-t { display: flex; flex-direction: column; text-align: left; position: relative; }
+    .dk-twk { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: dkTwk 2.4s ease-in-out infinite; }
+    @keyframes dkTwk { 50% { opacity: .2; } }
+    .dk-bfly { position: absolute; top: 74px; left: -30px; width: 20px; height: 17px; z-index: 30; pointer-events: none;
+      animation: dkBflyX 16s linear 1 forwards, dkBob 5.5s ease-in-out infinite; }
+    .dk-bfly svg { width: 100%; height: 100%; display: block; }
+    .dk-bfly .dk-wl, .dk-bfly .dk-wr { transform-box: fill-box; animation: dkFlap 1.8s infinite; }
+    .dk-bfly .dk-wl { transform-origin: right center; } .dk-bfly .dk-wr { transform-origin: left center; }
+    @keyframes dkFlap { 0%, 8%, 16%, 24% { transform: scaleX(1); } 4%, 12%, 20% { transform: scaleX(.18); } 24.01%, 100% { transform: scaleX(.82); } }
+    @keyframes dkBflyX { to { left: calc(100% + 30px); } }
+    @keyframes dkBob { 0%, 100% { margin-top: 0; rotate: 6deg; } 25% { margin-top: -16px; rotate: -5deg; } 50% { margin-top: -4px; rotate: 4deg; } 75% { margin-top: -20px; rotate: -7deg; } }
     /* No chip behind it. The mark is two-tone, so instead of giving it a plate
        to read against, the colourway is chosen to suit what it lands on: the
        header bar is dark in every one of the eight themes, so the mark there is
@@ -879,6 +1017,23 @@
     .dk-cf-sample { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--dk-line); border-radius: var(--dk-radius); font-size: 13px; }
     .dk-nudge { margin: 0 0 10px; padding: 8px 10px; background: var(--dk-surface); border-left: 2px solid var(--dk-accent); font-size: 12px; }
     .dk-nudge strong { display: block; }
+    .dk-card { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; font-size: 12px;
+      border: 1px solid var(--dk-line); border-radius: 12px; background: color-mix(in srgb, var(--dk-accent) 9%, var(--dk-surface)); }
+    .dk-card-ic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--dk-accent); color: var(--dk-on-accent); font-weight: 700; font-size: 13px; line-height: 1; }
+    .dk-card-b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .dk-card-b strong { display: block; }
+    .dk-card-b .dk-muted { display: block; font-size: 11.5px; }
+    .dk-drop { border: 1.5px dashed var(--dk-line); border-radius: 10px; padding: 14px 10px; text-align: center; margin-top: 4px; }
+    .dk-drop.dk-over { border-color: var(--dk-accent); background: color-mix(in srgb, var(--dk-accent) 8%, transparent); }
+    .dk-file { font-family: Consolas, ui-monospace, monospace; font-size: 11.5px; margin-top: 4px; overflow-wrap: anywhere; color: var(--dk-text); }
+    .dk-fold { display: block; margin: 10px 0 0; padding: 0; background: none; border: 0; color: var(--dk-muted); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+    .dk-bk-part { padding: 6px 0; border-bottom: 1px solid var(--dk-line); }
+    #dk-hub .dk-bk-part label { display: flex; gap: 8px; align-items: flex-start; margin: 0; cursor: pointer; color: var(--dk-text); font-size: 12px; }
+    #dk-hub .dk-bk-part input { margin: 2px 0 0; flex: none; }
+    .dk-bk-meta { display: block; color: var(--dk-muted); font-size: 11.5px; }
+    #dk-hub .dk-seg.dk-seg-s { display: inline-flex; margin: 5px 0 0 22px; }
+    #dk-hub .dk-seg.dk-seg-s button { flex: none; font-size: 11.5px; padding: 3px 10px; min-height: 0; white-space: nowrap; }
     .dk-kw { display: inline-flex; gap: 2px; align-items: center; margin: 0 4px 4px 0; padding: 1px 2px 1px 8px; border-radius: 999px;
       background: var(--dk-surface); border: 1px solid var(--dk-line); font-size: 11.5px; }
     .dk-kw button { margin: 0; padding: 0 4px; font: 13px/1 var(--dk-body-font); color: var(--dk-muted); background: none; border: 0; cursor: pointer; }
@@ -905,6 +1060,59 @@
     #dk-hub .dk-gl-mv { padding: 1px 7px; margin: 0; background: none; color: var(--dk-text); border: 1px solid var(--dk-line);
       border-radius: var(--dk-radius); cursor: pointer; font: 12px/1.3 var(--dk-body-font); }
     #dk-hub .dk-gl-mv:disabled { opacity: .35; cursor: default; }
+    .dk-sp-tag { font-style: italic; color: var(--dk-muted); margin: 0 0 4px; }
+    .dk-sp-plan { margin: 6px 0; padding: 7px 9px; background: var(--dk-surface); border: 1px solid var(--dk-line);
+      border-left: 3px solid var(--dk-edge, var(--dk-accent)); border-radius: var(--dk-radius); }
+    .dk-sp-plan.dk-sp-off { border-left-color: var(--dk-line); opacity: .72; }
+    .dk-sp-top { display: flex; align-items: center; gap: 6px; }
+    .dk-sp-top b { flex: 1; min-width: 0; color: var(--dk-tip-title); font-size: 13px; overflow-wrap: anywhere; }
+    .dk-sp-n { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--dk-accent); background: var(--dk-hover);
+      text-align: center; font: 700 11px/18px var(--dk-title-font); color: var(--dk-tip-title); }
+    #dk-hub .dk-sp-onoff button { padding: 1px 8px; font-size: 11px; }
+    .dk-sp-when, .dk-sp-m { font-size: 11px; color: var(--dk-muted); margin: 2px 0 4px; }
+    .dk-sp-notes { font-size: 11px; color: var(--dk-muted); font-style: italic; margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .dk-sp-pills { display: flex; flex-wrap: wrap; gap: 3px; }
+    .dk-sp-pills span { padding: 0 6px; font-size: 10.5px; background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: 2px; }
+    .dk-sp-acts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; }
+    #dk-hub .dk-sp-act { padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--dk-muted); border-radius: 0; color: var(--dk-text); font: inherit; font-size: 11px; cursor: pointer; }
+    #dk-hub .dk-sp-act:disabled { opacity: .35; cursor: default; }
+    .dk-sp-lb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .dk-sp-lb small { font-size: 10.5px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .dk-sp-sec { border-top: 1px solid var(--dk-line); margin-top: 10px; }
+    .dk-sp-sec .dk-sp-lb { margin-top: 8px; }
+    #dk-hub .dk-sp-seg { display: inline-flex; margin: 0 0 4px; }
+    #dk-hub .dk-sp-seg button { padding: 2px 9px; font-size: 11px; white-space: nowrap; flex: none; }
+    .dk-sp-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 3px 0; font-size: 11.5px; }
+    .dk-sp-row > span:first-child { min-width: 42px; color: var(--dk-muted); font-size: 11px; }
+    #dk-hub .dk-sp-row input[type=number] { width: 56px; }
+    .dk-sp-togs { display: flex; flex-wrap: wrap; gap: 3px; }
+    #dk-hub .dk-sp-tog { padding: 1px 8px; font: inherit; font-size: 11px; color: var(--dk-muted); background: none; border: 1px solid var(--dk-line); border-radius: 10px; cursor: pointer; }
+    #dk-hub .dk-sp-tog[aria-pressed="true"] { color: var(--dk-text); background: var(--dk-hover); border-color: var(--dk-accent); }
+    .dk-sp-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 4px; }
+    .dk-sp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 3px 1px 7px; font-size: 11.5px; background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: 2px; }
+    #dk-hub .dk-sp-chip button { padding: 0 3px; background: none; border: 0; color: var(--dk-muted); cursor: pointer; font: inherit; }
+    .dk-sp-add { display: flex; gap: 5px; align-items: center; }
+    .dk-sp-add input { flex: 1; min-width: 0; }
+    .dk-sp-type { margin: 0 0 5px; } .dk-sp-type select { width: 100%; }
+    #dk-hub label.dk-sp-dev { display: flex; gap: 5px; align-items: flex-start; margin: 5px 0 0; font-size: 11.5px; color: var(--dk-text); }
+    #dk-hub label.dk-sp-dev[hidden] { display: none; }
+    .dk-sp-err { font-size: 11px; color: var(--dk-tip-title); min-height: 0; }
+    .dk-sp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+    #dk-hub label.dk-sp-stat { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: var(--dk-text); font-size: 11.5px; }
+    .dk-sp-check { margin-top: 10px; padding: 6px 9px; border: 1px dashed var(--dk-edge, var(--dk-accent)); border-radius: var(--dk-radius); font-size: 11.5px; }
+    .dk-sp-check > b { color: var(--dk-tip-title); }
+    .dk-sp-ok { color: #9fc59a; } .dk-sp-no { color: #d79b86; } .dk-sp-un { color: var(--dk-muted); }
+    .dk-year { margin: 0 0 8px; padding: 9px 11px; text-align: center; background: var(--dk-surface);
+      border: 1px solid var(--dk-edge, var(--dk-accent)); border-radius: var(--dk-radius); }
+    .dk-year-t { font: 700 16px var(--dk-title-font); color: var(--dk-tip-title); margin: 1px 0 6px; }
+    .dk-year-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: left; }
+    .dk-year-s { background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 5px 8px; }
+    .dk-year-s b { display: block; font: 700 15px var(--dk-title-font); color: var(--dk-tip-title); overflow-wrap: anywhere; }
+    .dk-year-s span { font-size: 11px; color: var(--dk-muted); }
+    #dk-hub .dk-year .dk-btns { justify-content: center; }
+    .dk-gl-banner { margin: 0 0 8px; padding: 7px 9px; background: color-mix(in srgb, var(--dk-edge, var(--dk-accent)) 12%, transparent);
+      border: 1px solid var(--dk-edge, var(--dk-accent)); border-radius: var(--dk-radius); }
+    .dk-gl-banner b { color: var(--dk-tip-title); }
     .dk-glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
     #dk-hub .dk-gl {
       position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-width: 0; margin: 0;
@@ -914,6 +1122,7 @@
     }
     #dk-hub .dk-gl:hover { border-color: var(--dk-accent); }
     .dk-gl-wide { grid-column: 1 / -1; }
+    #dk-hub .dk-glance { grid-auto-flow: row dense; }
     #dk-hub .dk-gl-warm { border-left: 2px solid var(--dk-accent); }
     .dk-gl-c { position: absolute; right: 7px; top: 5px; color: var(--dk-muted); }
     .dk-gl-k { font: 700 9.5px var(--dk-title-font); text-transform: uppercase; letter-spacing: .08em; color: var(--dk-tip-title); }
@@ -961,6 +1170,7 @@
       flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0; padding: 5px 4px;
       font: 12px/1.3 var(--dk-body-font); color: var(--dk-text); background: transparent; border: 0; cursor: pointer;
     }
+    #dk-hub .dk-rm-hseg { flex: none; } #dk-hub .dk-rm-hseg button { white-space: nowrap; padding: 5px 9px; }
     #dk-hub .dk-seg button + button { border-left: 1px solid var(--dk-line); }
     #dk-hub .dk-seg button[aria-pressed="true"] { color: var(--dk-on-accent); background: var(--dk-accent); font-weight: 700; }
     /* Wolvden's Explore page gives every svg on the page its map as a background; keep the icons clean. */
@@ -1165,6 +1375,9 @@
       border: 1px solid var(--dk-line); border-radius: var(--dk-radius);
     }
     .dk-ctab small { display: block; font-size: 10.5px; }
+    /* Seven tabs or more go on two rows, so no name is cut off. */
+    .dk-ctabs:has(> :nth-child(7)) { flex-wrap: wrap; }
+    .dk-ctabs:has(> :nth-child(7)) .dk-ctab { flex: 1 1 22%; }
     .dk-ctab[aria-selected="true"] { color: var(--dk-on-accent); background: var(--dk-accent); border-color: var(--dk-accent); }
     .dk-cfind { width: 100%; margin: 8px 0 6px; }
     .dk-cfilt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--dk-muted); }
@@ -1338,9 +1551,9 @@
        draws is shown at three quarters of its size on top of being small
        already: a 15px row arrives on the glass at about 11. So the work here is
        mostly room to put a thumb, plus letting the hub use the width it has
-       instead of sitting in a 320px column. 560px catches a phone in either
+       instead of sitting in a 320px column. 600px catches a phone in either
        orientation once that 0.75 is taken into account. */
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       /* The hub stops being a floating card and spans the screen. Corner only
          decides which end it grows from. */
       :root #dk-hub {
@@ -1450,7 +1663,46 @@
   // reload re-reads the module's saved settings after a backup is restored.
   const modules = [];
   const defineModule = (m) => modules.push(m);
-  const isOn = (m) => core.enabled[m.id] !== false;
+  /* Seven modules on the outside, twenty-two parts underneath. Each part
+     keeps its own switch (and its own key in core.enabled, so nothing anyone
+     had switched off comes back on); each group adds one switch of its own.
+     A part runs while both are on. The Studs part is shared: its Stud Tab half
+     belongs to Budget and its Stud Match tag to Pack, each with a switch. */
+  const GROUPS = [
+    { id: 'pack', name: 'Pack', blurb: 'Den Manager, breeding, the Tray and the Stud Planner',
+      parts: ['den', 'breed', 'pairlists', 'pedigree', 'tray', 'studTag'],
+      tabs: [['den', 'Den Manager'], ['breeding', 'Breeding', [['breed', 'Projects'], ['pairlists', 'Pair Lists'], ['pedigree', 'Pedigree'], ['tray', 'Tray'], ['plan', 'Stud Planner']]], ['set', 'Settings']] },
+    { id: 'budget', name: 'Budget', blurb: 'Cones, shopping, your store front and the Stud Tab',
+      parts: ['cones', 'wish', 'trades', 'stabRead'],
+      tabs: [['cones', 'Cones', [['cmonth', 'This month'], ['cbymonth', 'By month'], ['cwhere', 'Where it went']]],
+        ['shop', 'Shopping', [['buy', 'Buy'], ['stock', 'In Stock'], ['price', 'Price notes']]],
+        ['trades', 'Store Front', [['relist', 'To relist'], ['trades', 'Keep listed']]], ['stab', 'Stud Tab'], ['set', 'Settings']] },
+    { id: 'coat', name: 'Coat & Colour', blurb: 'Genetics and your Collection',
+      parts: ['genes', 'collect'],
+      tabs: [['genes', 'Genetics'], ['collect', 'Collection'], ['set', 'Settings']] },
+    { id: 'notes', name: 'Notes', blurb: 'Notepad, reminders and lore',
+      parts: ['notes', 'remind', 'lore'],
+      tabs: [['notes', 'Notepad'], ['remind', 'Reminders'], ['lore', 'Lore']] },
+    { id: 'wardrobe', name: 'Wardrobe', blurb: 'Custom decor layers, and looks you can keep', parts: ['wardrobe'], tabs: [] },
+    { id: 'lookup', name: 'Item Lookup', blurb: 'Recipes, catalogue links, and your Buried piles and notes',
+      parts: ['lookup', 'buried'], tabs: [['lookup', 'Item Lookup'], ['buried', 'Buried']] },
+    { id: 'helpers', name: 'Helpers', blurb: 'Filter, CSS, explore bars, fishing, the puppy quest, pup lessons and socializing',
+      parts: ['hide', 'layouts', 'xbars', 'fishing', 'pupquest', 'lessons', 'social'],
+      tabs: [['hide', 'Filter'], ['layouts', 'CSS'], ['xbars', 'Explore'], ['fishing', 'Fishing'], ['pupquest', 'Puppy Quest'], ['lessons', 'Pup lessons'], ['social', 'Socializing']] }
+  ];
+  // The two halves of Studs, which have no module of their own.
+  const PART_INFO = {
+    stabRead: ['Stud Tab', 'reads the stud lines on your User Log'],
+    studTag: ['Possible Stud Match tag', 'marks a male who fits a stud plan, on his own page']
+  };
+  const groupOf = (part) => GROUPS.find((g) => g.parts.includes(part)) || null;
+  const groupOn = (g) => !g || core.enabled['g:' + g.id] !== false;
+  function partOn(id) {
+    // Studs used to be one switch: if it was off, both its halves start off.
+    if (core.enabled.studs === false && !('stabRead' in core.enabled)) { core.enabled.stabRead = false; core.enabled.studTag = false; }
+    return core.enabled[id] !== false && groupOn(groupOf(id));
+  }
+  const isOn = (m) => m.id === 'studs' ? partOn('stabRead') || partOn('studTag') : partOn(m.id);
 
   /* Whose wolf is on screen. Wolvden's header menu links to your own profile,
      and a wolf's page says "Owned by" followed by a link to its owner's. Lore is
@@ -1486,7 +1738,8 @@
   }
 
   // Which kind of Wolvden page this is. Offline test copies in dev/ say what they
-  // stand in for with <meta name="dk-fixture" content="den | wolf:<id> | hoard | trades">.
+  // stand in for with <meta name="dk-fixture" content="den | wolf:<id> | hoard | buried | trades | pupbegin">.
+  // The Buried tab is a Hoard page to everything else; only Buried itself tells them apart.
   function currentPage() {
     const meta = document.querySelector('meta[name="dk-fixture"]');
     const fake = meta ? meta.getAttribute('content') || '' : '';
@@ -1495,12 +1748,17 @@
     if (fake === 'den' || /^\/den(\/\d+)?\/?$/.test(path)) return { kind: 'den' };
     if ((m = fake.match(/^wolf:(\d+)$/)) || (m = path.match(/^\/wolf\/(\d+)/))) return { kind: 'wolf', id: m[1] };
     if ((m = fake.match(/^family:(\d+)$/)) || (m = path.match(/^\/family\/(\d+)/))) return { kind: 'family', id: m[1] };
-    if (fake === 'hoard' || /^\/hoard(\/|$)/.test(path)) return { kind: 'hoard' };
+    if ((m = fake.match(/^carrier:(\d+)$/)) || (m = path.match(/^\/carrier-report\/(\d+)/))) return { kind: 'carrier', id: m[1] };
+    if (fake === 'hoard' || fake === 'buried' || /^\/hoard(\/|$)/.test(path)) return { kind: 'hoard' };
     if (fake === 'trades' || /^\/trading-center\/manage(\/|$)/.test(path)) return { kind: 'trades' };
     if ((m = fake.match(/^trade:(\d+)$/)) || (m = path.match(/^\/trade\/(\d+)/))) return { kind: 'trade', id: m[1] };
     if (fake === 'fishing' || /^\/fishing(\/|$)/.test(path)) return { kind: 'fishing' };
     if (fake === 'enclave' || /^\/enclave(\/|$)/.test(path)) return { kind: 'enclave' };
     if (fake === 'pairlists' || /^\/pair-lists(\/|$)/.test(path)) return { kind: 'pairlists' };
+    // Puppy Training: /pup-training lists the lessons running, /pup-training/begin starts one.
+    if (fake === 'pupbegin' || /^\/pup-training\/begin(\/|$)/.test(path)) return { kind: 'pupbegin' };
+    if (fake === 'puptraining' || /^\/pup-training\/?$/.test(path)) return { kind: 'puptraining' };
+    if (fake === 'userlog' || /^\/user-log(\/|$)/.test(path)) return { kind: 'userlog' };
     // Exploring happens on a biome's own page, /biome/12 for the Glacier.
     if (fake === 'explore' || /^\/biome\/\d+/.test(path)) return { kind: 'explore' };
     if (fake === 'wardrobe' || /^\/(wardrobe|customi[sz]e)(\/|$)/.test(path)) return { kind: 'wardrobe' };
@@ -1578,6 +1836,7 @@
       const hit = hl && norm(name).includes(hl);
       ings.append(count + ' × ', catLink(name, name, hit ? 'dk-rc-hit' : null));
     });
+    if (!r.i.length) ings.append(h('span', { class: 'dk-muted', text: 'Ingredients not listed yet' }));
     return h('div', { class: 'dk-rc' },
       h('div', { class: 'dk-rc-top' },
         catLink(r.n, r.n, 'dk-rc-name'),
@@ -1597,9 +1856,13 @@
   }
 
   function setModuleOn(m, on) {
-    core.enabled[m.id] = on;
+    if (m.id === 'studs') { core.enabled.stabRead = on; core.enabled.studTag = on; }
+    else core.enabled[m.id] = on;
+    const g = groupOf(m.id === 'studs' ? 'studTag' : m.id);
+    if (on && g) core.enabled['g:' + g.id] = true;
     saveCore();
-    safely(m, on ? 'start' : 'stop');
+    safely(m, 'stop');
+    if (isOn(m)) safely(m, 'start');
   }
 
   // =============================================================== your things
@@ -1727,7 +1990,21 @@
 
   let lore = load('lore', {});
   let goals = load('goals', []);
+
+  /* A year in Twill: from 0.39.0 Twill notes, per year, how many goals you
+     finished, how many things you ticked in your Collection and how many
+     breeding projects you started. Counts only, nothing else: no dates of what,
+     no wolves. Next January's card can then count the year itself. */
+  function bumpYear(field, n) {
+    const log = load('yearLog', {});
+    if (!log.since) log.since = Date.now();
+    const y = String(new Date().getFullYear());
+    log[y] = log[y] || {};
+    log[y][field] = Math.max(0, (log[y][field] || 0) + (n == null ? 1 : n));
+    save('yearLog', log);
+  }
   // The next two hold wolves pinned in the tray and nothing else: see pruneToTray().
+  let carry = load('carry', {});   // wolf id -> { mutation name: 'has' | 'yes' | 'no' | '?' }, from its Carrier Report
   let ped = load('ped', {});    // wolf id -> { n, gen, coi, inst, lines, a: { id: { d: [depths], p: [slot paths], n } } }
   let coll = load('coll', {});  // wolf id -> { n, b: base, g: genetics, e: eyes, m: [markings] }
 
@@ -1769,10 +2046,40 @@
     save('lore', lore);
   }
 
-  // The fields of one wolf's lore you switched to Public, in your field order.
-  function publicFields(rec) {
-    const pub = new Set((rec && rec._pub) || []);
+  /* Add-ons (Canto) can show their own part at the top of a wolf's Lore panel,
+     so one wolf's lore is in one place, and can offer fields of their own for
+     the public Biography block. An add-on registers once with
+     window.twillLore.register({ publicFields(wolfId) -> [{ label, text }] }), or,
+     if it loads before Twill, pushes itself onto window.twillLoreQueue. Each time
+     the panel is drawn Twill fires 'twill:lore-slot' with { id, slot }: the
+     add-on puts its part in that slot. Only your own wolves have a panel. */
+  const loreAddons = [];
+  const loreChanged = () => window.dispatchEvent(new CustomEvent('twill:lore-changed'));
+  window.twillLore = {
+    version: 1,
+    register(addon) { if (addon && !loreAddons.includes(addon)) { loreAddons.push(addon); loreChanged(); } },
+    slot: (id) => document.querySelector('#dk-lore .dk-lore-addons[data-wolf="' + String(id).replace(/\D/g, '') + '"]'),
+    changed: loreChanged
+  };
+  for (const a of (Array.isArray(window.twillLoreQueue) ? window.twillLoreQueue : [])) window.twillLore.register(a);
+  function addonPublic(id) {
     const out = [];
+    for (const a of loreAddons) {
+      try {
+        const got = a && typeof a.publicFields === 'function' ? a.publicFields(String(id)) : [];
+        for (const x of Array.isArray(got) ? got : []) {
+          if (x && x.label && x.text) out.push({ label: String(x.label).slice(0, 60), text: String(x.text).slice(0, 2000) });
+        }
+      } catch (e) { console.warn('[Twill] lore add-on', e); }
+    }
+    return out;
+  }
+
+  // The fields of one wolf's lore you switched to Public, in your field order,
+  // after any an add-on made public for the same wolf.
+  function publicFields(rec, id) {
+    const pub = new Set((rec && rec._pub) || []);
+    const out = id ? addonPublic(id) : [];
     for (const f of loreFields()) {
       if (!pub.has(f.id) || !rec[f.id]) continue;
       const ref = f.type === 'wolf' ? wolfRef(rec[f.id]) : null;
@@ -1821,7 +2128,7 @@
     tray = load('tray', []);
     proj = load('proj', {});
     const keep = new Set([...tray, ...projWolfIds()]);
-    for (const [key, set] of [['coll', (v) => { coll = v; }], ['ped', (v) => { ped = v; }]]) {
+    for (const [key, set] of [['coll', (v) => { coll = v; }], ['ped', (v) => { ped = v; }], ['carry', (v) => { carry = v; }]]) {
       const all = load(key, {});
       const gone = Object.keys(all).filter((id) => !keep.has(id));
       for (const id of gone) delete all[id];
@@ -1833,6 +2140,41 @@
     }
   }
   pruneToTray();
+
+  /* A wolf's Carrier Report: one line for each recessive mutation, with a picture whose words say how
+     it stands. Read only while you are on it, and kept only for a wolf in the tray or a project, as
+     its genes and tree are. Wording that isn't recognised counts as not tested, never as a no. */
+  function readCarrierReport(main) {
+    const table = [...main.querySelectorAll('table')].find((t) => /Genetic Mutation/i.test(t.textContent) && /Status/i.test(t.textContent));
+    if (!table) return null;
+    const out = {};
+    for (const tr of table.querySelectorAll('tr')) {
+      const td = tr.querySelectorAll('td');
+      if (td.length !== 2 || tr.classList.contains('subheader')) continue;
+      const name = td[0].textContent.replace(/\s+/g, ' ').trim().slice(0, 40), img = td[1].querySelector('img');
+      if (!name) continue;
+      const say = [td[1].textContent, ...(img ? ['alt', 'title', 'data-original-title'].map((a) => img.getAttribute(a)) : [])].filter(Boolean).join(' ').replace(/\s+/g, ' ').toLowerCase();
+      out[name] = /not (been )?tested|untested/.test(say) ? '?'
+        : /has this mutation/.test(say) ? 'has'
+          : /\b(not|non|no|isn.t)\b[^.!]*carr/.test(say) || /non-?carrier/.test(say) ? 'no'
+            : /carrier|carries/.test(say) ? 'yes' : '?';
+    }
+    return Object.keys(out).length ? { out, table } : null;
+  }
+  function noteCarrierReport(page) {
+    const main = document.querySelector('#main');
+    if (!main || page.kind !== 'carrier' || !isKept(page.id)) return;
+    const r = readCarrierReport(main);
+    if (!r) return;
+    carry = load('carry', {});
+    carry[page.id] = r.out;
+    save('carry', carry);
+    const old = main.querySelector('.dk-carry-note');
+    if (old) old.remove();
+    const inProj = projWolfIds().has(page.id);
+    r.table.after(h('p', { class: 'dk-carry-note small text-muted', text: 'Twill read this report for ' + (inProj ? 'your breeding projects.' : 'your Tray.') }));
+  }
+  noteCarrierReport(currentPage());
 
   /* Combo hunting. A pup can only reach a combo marking when one parent brings
      each of its two colours, on the same shape, in the same slot. Both halves of
@@ -2040,9 +2382,65 @@
   /* Reading comfort: a reading font and spacing, reduced motion, and how
      players' custom den layouts are treated. The fonts are only ever ones
      already on this computer; Twill never downloads a font. */
-  const COMFORT_DEFAULTS = { font: '', ls: 0, ws: 0, lh: 0, scope: 'twill', motion: 'auto', calm: true, layouts: 'ask', ruler: false };
+  const COMFORT_DEFAULTS = { font: '', ls: 0, ws: 0, lh: 0, scope: 'twill', motion: 'auto', calm: true, layouts: 'ask', ruler: false,
+    big: true, bigAll: false };
   let comfort = Object.assign({}, COMFORT_DEFAULTS, load('comfort', {}));
   const saveComfort = () => save('comfort', comfort);
+
+  /* Magic (Look & comfort › Magic): small touches that are only for delight.
+     Each has its own switch; "All the magic" sets every one at once. Nothing
+     here reads anything new from Wolvden: the sky and seasons are worked out from
+     Wolvden's own clock, and the rest from what Twill already shows. With reduced
+     motion on (Comfort), none of the moving ones appear. */
+  const MAGIC = [
+    ['sky', 'Wolvden sky', 'dawn, day, dusk and night, under the header', 'hub'],
+    ['weather', 'Seasonal weather', 'in the header: petals, fireflies, leaves, snow', 'hub'],
+    ['moon', 'Lunar Dreams moon', 'a moon card during the event', 'hub'],
+    ['shimmer', 'Stud Match shimmer', 'on a male wolf’s page', 'moment'],
+    ['glow', 'Gold glow', 'a finished set or goal', 'moment'],
+    ['cake', 'Rolloverversary', 'your rollover card becomes a cake, with milestones', 'hub'],
+    ['season', 'Season on Helpers', 'a blossom, firefly, leaf or snowflake on the open tab', 'hub'],
+    ['sunset', 'Sunset tag', 'on Begin a Lesson, for a pup on its last day', 'hub'],
+    ['undo', 'Undo ring', 'after a backup comes back, a ring that runs down with the day', 'moment'],
+    ['ripple', 'Tray ripple', 'one ripple when a wolf joins the Tray', 'moment'],
+    ['parcel', 'Tied with string', 'the file you save is tied up like a parcel', 'moment'],
+    ['star', 'Finished stat star', 'on Begin a Lesson, when a pup has all three lessons in a stat', 'moment']
+  ];
+  const MAGIC_DEFAULTS = { sky: false, weather: true, moon: true, shimmer: true, glow: true, cake: true, season: true, undo: true, star: true, sunset: true, ripple: true, parcel: true };
+  let magic = Object.assign({}, MAGIC_DEFAULTS, load('magic', {}));
+  const saveMagic = () => save('magic', magic);
+  const magicOn = (k) => !!magic[k];
+
+  /* Wolvden's clock: fixed MST (UTC-7, no daylight saving). Seasons are six real
+     days, from Spring on 9 July 2026. Each 120-minute cycle is dawn, day, dusk,
+     night, with day and night lengths set by the season. Where a cycle starts
+     depends on the season too: Spring's dawn is 55 minutes past (day 17:00 to
+     17:55), Summer's longer day starts earlier, at 45 (dawn 16:45, day 16:50 to
+     18:10, read from the Cooldowns page on 7 Dec 2026), and Winter's short day
+     later, at 70 (dawn 17:10, day 17:15 to 17:45, read on 23 Dec 2026). Each time you open
+     Cooldowns, Twill reads its Time of Day row and keeps that season's start. */
+  const WV_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+  const WV_PHASES = { Spring: [5, 55, 5, 55], Summer: [5, 80, 5, 30], Autumn: [5, 55, 5, 55], Winter: [5, 30, 5, 80] };
+  const WV_ANCHOR = { Spring: 55, Summer: 45, Autumn: 55, Winter: 70 };
+  const wvAnchor = (season) => {
+    const kept = load('wvAnchor', null);
+    const v = kept && Number.isFinite(kept[season]) ? kept[season] : WV_ANCHOR[season];
+    return ((v % 120) + 120) % 120;
+  };
+  function wolvdenClock(t) {
+    const ms = (t || Date.now()) - 7 * 3600e3;
+    const day = Math.floor(ms / 864e5) - Date.UTC(2026, 6, 9) / 864e5;
+    const season = WV_SEASONS[((Math.floor(day / 6) % 4) + 4) % 4];
+    const mins = (((ms % 864e5) + 864e5) % 864e5) / 6e4;
+    const pos = (((mins - wvAnchor(season)) % 120) + 120) % 120;
+    const names = ['dawn', 'day', 'dusk', 'night'], len = WV_PHASES[season];
+    let at = 0;
+    for (let i = 0; i < 4; i++) {
+      if (pos < at + len[i]) return { season, dayIn: ((day % 6) + 6) % 6, phase: names[i], next: names[(i + 1) % 4], left: Math.ceil(at + len[i] - pos), frac: (pos - at) / len[i] };
+      at += len[i];
+    }
+    return { season, dayIn: 0, phase: 'night', next: 'dawn', left: 1, frac: 1 };
+  }
 
   // Fonts known to be easier to read. The first three are free to install;
   // the rest come with most computers.
@@ -2063,17 +2461,17 @@
 
   // Everything Twill draws, for spacing and for calming motion.
   const TWILL_ROOTS = ['#dk-hub', '#dk-np', '#dk-bp', '#dk-den', '#dk-pop', '#dk-tc', '#dk-ped', '#dk-lore', '#dk-tray',
-    '#dk-launch', '.dk-slip', '.dk-pq-slip', '.dk-pq-fit', '.dk-pl-bar', '.dk-rm-slip', '.dk-lay-slip'];
+    '#dk-launch', '.dk-slip', '.dk-pq-slip', '.dk-pq-fit', '.dk-pl-bar', '.dk-so-bar', '.dk-so-head', '.dk-so', '.dk-rm-slip', '.dk-lay-slip'];
   const withKids = (sel) => TWILL_ROOTS.map((r) => r + sel).join(', ');
 
   const sysCalm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const motionOn = () => comfort.motion === 'on' || (comfort.motion === 'auto' && !!(sysCalm && sysCalm.matches));
   const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || 0));
 
-  /* Reading ruler: a soft band on the line under the pointer in a forum post or a
-     wolf's bio, with the rest of that block dimmed a little, so it's easier to
+  /* Reading ruler: a soft band on the line under the pointer in a forum post, a
+     wolf's bio, a player's profile or a message, with the rest of that block dimmed a little, so it's easier to
      keep your place. It draws over the page and never touches it. */
-  const RULER_TEXT = 'td.forum-post, .wolf-bio';
+  const RULER_TEXT = 'td.forum-post, .wolf-bio, #fraProfileHTML, #main table.text-break td.right.text-break';
   let rulerBox = null, rulerBand = null, rulerAt = null, rulerFrame = 0;
   // The line under a point: one character from the caret there, measured.
   function rulerLine(x, y) {
@@ -2152,6 +2550,22 @@
         ' background: color-mix(in srgb, var(--dk-accent, #93b46a) 16%, transparent);' +
         ' box-shadow: 0 0 0 1px color-mix(in srgb, var(--dk-accent, #93b46a) 35%, transparent), 0 0 0 9999px rgba(0, 0, 0, .18); }');
     } else if (rulerBox) rulerBox.hidden = true;
+    // Bigger buttons and rows: more room for a thumb. On phones and narrow
+    // windows unless switched off, and on a computer too if you ask.
+    if (comfort.big || comfort.bigAll) {
+      const big = '#dk-hub .dk-row { padding: 16px 0 !important; }' +
+        ' #dk-hub .dk-chev { padding: 12px 10px !important; font-size: 19px !important; }' +
+        ' #dk-hub .dk-btn, #dk-hub .dk-chip, #dk-hub select, #dk-hub input[type="text"], #dk-hub input[type="number"],' +
+        ' #dk-hub input[type="search"], #dk-bp .dk-btn, #dk-np .dk-btn, #dk-lore .dk-btn { min-height: 44px !important; font-size: 14px !important; }' +
+        ' #dk-hub .dk-btn, #dk-bp .dk-btn, #dk-np .dk-btn, #dk-lore .dk-btn { padding: 8px 16px !important; }' +
+        ' #dk-hub .dk-seg button { min-height: 40px !important; }' +
+        ' #dk-hub .dk-gl { padding: 11px 22px 11px 12px !important; }' +
+        ' #dk-hub .dk-gl-mv, #dk-lore .dk-lore-pub { min-width: 36px; min-height: 36px !important; }' +
+        ' #dk-tray .dk-tray-chip { padding: 8px 8px 8px 12px !important; font-size: 14px !important; }' +
+        ' #dk-tray .dk-tray-x { padding: 6px 9px !important; font-size: 17px !important; }' +
+        ' #dk-tray .dk-pin { padding: 8px 14px !important; font-size: 13px !important; }';
+      css.push(comfort.bigAll ? big : '@media (max-width: 600px) { ' + big + ' }');
+    }
     comfortEl.textContent = css.join('\n');
     if (!comfortEl.isConnected) document.head.appendChild(comfortEl);
   }
@@ -2172,7 +2586,157 @@
     const r = load('remind', {});
     return r && typeof r === 'object' && !Array.isArray(r) ? r : {};
   }
+  /* Your rollover count (from 0.39.0). Wolvden never says when you roll over,
+     but every wolf ages half a month with each rollover. Each time you open
+     your own den, Twill reads your wolves' ages; if they've gone up since last
+     time, it adds the difference to a count kept for your account. A wolf's own
+     page (Age in Rollovers) keeps that wolf's age up to date too. Read-only:
+     only ages already on the page in front of you.
+     roll = { n: count, since, seen: last den read, ages: { id: [age, n then] }, ms, msAt } */
+  const ROLL_MS = [24, 50, 100, 150, 250, 500, 750, 1000, 1500, 2000];
+  let rollFresh = false;
+  function rollState() {
+    const r = load('roll', null);
+    return r && typeof r === 'object' && r.ages && typeof r.n === 'number' ? r : null;
+  }
+  function denIsMine() {
+    const me = myProfileId();
+    const tab = document.querySelector('#main .nav-tabs a[href*="/profile/"]');
+    const m = tab && profileOf(tab);
+    return me && m ? m[1] === me : null;
+  }
+  // Ages on your den, in rollovers: "3y 1½m" is 37.5 months, 75 rollovers.
+  function denAges() {
+    const out = {};
+    for (const c of document.querySelectorAll('table[data-cave-key] .card, table[data-cave-key] tbody > tr')) {
+      if (c.tagName === 'TR' && c.querySelector('.card')) continue;
+      const a = c.querySelector('a[href*="/wolf/"]');
+      const id = a && (a.getAttribute('href').match(/\/wolf\/(\d+)/) || [])[1];
+      if (!id) continue;
+      for (const sm of c.querySelectorAll('small')) {
+        const m = sm.textContent.match(/(\d+)\s*y\s*(\d+)\s*(½)?\s*m/);
+        if (m) { out[id] = (Number(m[1]) * 12 + Number(m[2])) * 2 + (m[3] ? 1 : 0); break; }
+      }
+    }
+    return out;
+  }
+  /* Cooldowns: the Cooldowns page, kept as it was when you last opened it, so
+     the glance card can count down from that visit. Only the page you opened
+     is read; nothing is fetched. */
+  const CD_PERSONAL = ['Hunting', 'Scouting', 'Herbalism', 'Socializing', 'Foraging', 'Questing'];
+  function cdSeconds(t) {
+    const x = String(t || '');
+    const n = (re) => Number((x.match(re) || [])[1]) || 0;
+    return n(/(\d+)\s*days?/i) * 86400 + n(/(\d+)\s*hours?/i) * 3600 + n(/(\d+)\s*minutes?/i) * 60 + n(/(\d+)\s*seconds?/i);
+  }
+  function cooldownsTick() {
+    if (!/^\/cooldowns(\/|$)/.test(location.pathname) && !document.querySelector('meta[name="dk-fixture"][content="cooldowns"]')) return;
+    const kept = { at: Date.now(), mine: [], game: [] };
+    for (const tr of document.querySelectorAll('#main table tr')) {
+      const td = [...tr.querySelectorAll('td')].map((c) => c.textContent.replace(/\s+/g, ' ').trim());
+      if (td.length < 3) continue;
+      if (CD_PERSONAL.includes(td[0])) {
+        const ready = /^ready$/i.test(td[2]);
+        const secs = cdSeconds(td[2]);
+        kept.mine.push({ n: td[0], ready, secs, note: !ready && !secs ? td[2] : '' });
+      } else if (td[0] === 'Season' || /^Weather\b/.test(td[0])) {
+        kept.game.push({ n: td[0], now: td[1], secs: cdSeconds(td[2]) });
+      }
+    }
+    if (kept.mine.length) save('cooldowns', kept);
+  }
+
+  function wvClockTick() {
+    if (!/^\/cooldowns(\/|$)/.test(location.pathname) && !document.querySelector('meta[name="dk-fixture"][content="cooldowns"]')) return;
+    for (const tr of document.querySelectorAll('#main table tr')) {
+      const td = tr.querySelectorAll('td');
+      if (td.length < 3 || !/^\s*Time of Day\s*$/i.test(td[0].textContent)) continue;
+      const phase = (td[1].textContent.match(/\b(dawn|day|dusk|night)\b/i) || [])[1];
+      const left = td[2].textContent.match(/(?:(\d+)\s*hours?)?[\s,]*(?:(\d+)\s*minutes?)?/i);
+      const n = left ? (Number(left[1]) || 0) * 60 + (Number(left[2]) || 0) : NaN;
+      if (!phase || !Number.isFinite(n) || n <= 0 || n > 120) return;
+      const now = Date.now();
+      const season = wolvdenClock(now).season;
+      const len = WV_PHASES[season];
+      const i = ['dawn', 'day', 'dusk', 'night'].indexOf(phase.toLowerCase());
+      const ends = len.slice(0, i + 1).reduce((a, b) => a + b, 0);
+      const changeAt = (((now + n * 6e4 - 7 * 3600e3) % 864e5) + 864e5) % 864e5 / 6e4;
+      // Wolvden's phases sit on 5-minute marks; the page only shows whole minutes.
+      const anchor = (Math.round((((changeAt - ends) % 120) + 120) % 120 / 5) * 5) % 120;
+      const kept = load('wvAnchor', null) || {};
+      if (kept[season] !== anchor) { kept[season] = anchor; save('wvAnchor', kept); }
+      return;
+    }
+  }
+
+  function rollTick() {
+    const p = currentPage();
+    let st = rollState();
+    if (p.kind === 'wolf' && st) {
+      const age = Number(wolfPageRow('Age in Rollovers'));
+      if (Number.isInteger(age) && age >= 0) { st.ages[p.id] = [age, st.n]; save('roll', st); }
+      return;
+    }
+    if (p.kind !== 'den' || denIsMine() !== true) return;
+    const ages = denAges();
+    const ids = Object.keys(ages);
+    if (!ids.length) return;
+    const now = Date.now();
+    if (!st) {
+      st = { n: 0, since: now, seen: now, ages: {} };
+      rollFresh = true;
+    } else {
+      // How far each wolf has aged past what Twill expected. They all agree
+      // unless a wolf is new to the den, so the most common answer wins.
+      const votes = {};
+      for (const id of ids) {
+        const a = st.ages[id];
+        if (!a) continue;
+        const d = ages[id] - (a[0] + st.n - a[1]);
+        if (d >= 0 && d < 1000) votes[d] = (votes[d] || 0) + 1;
+      }
+      const best = Object.entries(votes).sort((x, y) => y[1] - x[1] || x[0] - y[0])[0];
+      const d = best ? Number(best[0]) : 0;
+      if (d > 0) {
+        const passed = ROLL_MS.filter((m) => m > st.n && m <= st.n + d).pop();
+        st.n += d;
+        if (passed) { st.ms = passed; st.msAt = now; }
+      }
+      st.seen = now;
+    }
+    for (const id of ids) st.ages[id] = [ages[id], st.n];
+    save('roll', st);
+  }
+  // A wolf's age now, in rollovers: from its page if you're on it, otherwise
+  // from its last reading plus the rollovers counted since. null if unknown.
+  function wolfAgeNow(id) {
+    const p = currentPage();
+    if (p.kind === 'wolf' && p.id === String(id)) {
+      const age = Number(wolfPageRow('Age in Rollovers'));
+      if (Number.isInteger(age) && age >= 0) return age;
+    }
+    const st = rollState();
+    const a = st && st.ages[id];
+    return a ? a[0] + st.n - a[1] : null;
+  }
+  // Rollovers left on a rollover reminder: r.rn is due at your account's count,
+  // r.ro at the wolf r.w's age. null when Twill can't count it yet.
+  function rollLeft(r) {
+    const st = rollState();
+    if (r.rn != null) return st ? r.rn - st.n : null;
+    const age = wolfAgeNow(r.w);
+    return age == null ? null : r.ro - age;
+  }
+  // Your den hasn't been opened for a while, so a rollover may not be counted yet.
+  const rollStale = () => { const st = rollState(); return !st || Date.now() - (st.seen || 0) > 20 * 36e5; };
   function reminderDue(r) {
+    if (r && (r.rn != null || r.ro != null)) {
+      const left = rollLeft(r);
+      const ro = (n) => n === 1 ? 'a rollover' : n + ' rollovers';
+      if (left == null) return { now: false, days: null, text: 'in rollovers: open ' + (r.rn != null ? 'your den' : 'its page') + ' to count' };
+      return { now: left <= 0, days: left, roll: true,
+        text: left < 0 ? 'due ' + ro(-left) + ' ago' : left === 0 ? 'due now' : 'in ' + ro(left) };
+    }
     const m = r && String(r.d || '').match(/^(\d{4})-(\d\d)-(\d\d)$/);
     if (!m) return { now: false, days: null, text: '' };
     const t = new Date();
@@ -2186,7 +2750,7 @@
   // The backup nudge counts from your last backup, or from the first day Twill
   // ran here if you have never made one.
   if (!load('firstSeen', null)) save('firstSeen', Date.now());
-  const BACKUP_KEYS = ['lore', 'notes', 'proj', 'goals', 'have', 'wish', 'remind', 'hide', 'layoutsOff', 'post', 'gifts', 'snips'];
+  const BACKUP_KEYS = ['lore', 'notes', 'proj', 'goals', 'have', 'wish', 'remind', 'roll', 'studtab', 'studPlans', 'hide', 'layoutsOff', 'post', 'gifts', 'snips'];
   function backupNudge() {
     const every = Number(load('backupEvery', 14));
     if (!every) return null;
@@ -2207,15 +2771,19 @@
   const fontList = h('datalist', { id: 'dk-fonts' }, ...FONT_SUGGESTIONS.map((f) => h('option', { value: f })));
   document.body.append(launch, hub, fontList);
 
+  let trayPlace = () => {};      // puts the Tray where it belongs, set by the Tray module
   let newsDot = false;           // the What's new dot on the corner button
   let screen = 'home';           // 'home' | 'look' | a module id
   let helpFrom = '';             // the screen the "?" was pressed on, to go back to
   let saveAsOpen = false;        // the inline "name your theme" row on Look
   let pairIds = [];              // the two wolves the tray sent to the Pairing screen
 
+  // Named by the shade of the stag itself, not the background it suits: members
+  // read "light" as a light stag. The keys stay as they were (light is the dark
+  // stag, made for light dens) so nobody's saved button changes.
   const BUTTONS = {
-    light:  ['Mark, light',  TWILL_MARK],
-    dark:   ['Mark, dark',   TWILL_MARK_DARK],
+    dark:   ['Mark, light',  TWILL_MARK_DARK],
+    light:  ['Mark, dark',   TWILL_MARK],
     full:   ['Mark, full colour', TWILL_MARK_FULL],
     label:  ['Button with the name', null]
   };
@@ -2228,7 +2796,7 @@
   }
 
   function placeUi() {
-    const c = ['br', 'bl', 'tr', 'tl'].includes(core.corner) ? core.corner : 'br';
+    const c = nowCorner();
     const b = BUTTONS[core.button] ? core.button : 'full';
     launch.className = 'dk-c-' + c + (b === 'label' ? ''
       : ' dk-b-mark dk-b-' + b + (core.buttonPlate ? ' dk-b-plate' : ''));
@@ -2243,7 +2811,149 @@
     }
     hub.className = 'dk-c-' + c;
     if (newsDot) launch.classList.add('dk-new');
+    // The button sits 12px in from the corner, and the hub keeps an 8px gap
+    // past its far edge. Measured rather than worked out, so the plate, the
+    // border and the labelled button are all counted. If the button is not
+    // laid out yet, its height is estimated from the size setting instead.
+    const size = Math.min(72, Math.max(20, Number(core.buttonSize) || 40));
+    const tall = launch.offsetHeight || (b === 'label' ? 30 : size + (core.buttonPlate ? 14 : 2));
+    hubOff = 12 + tall + 8;
+    hub.style.setProperty('--dk-hub-off', hubOff + 'px');
+    placeLaunch();
+    placeHub();
+    trayPlace();
   }
+
+  /* Dragging, with a mouse or a finger. A press that hardly moves is still a press. */
+  function dragging(el, from, begin, onMove, onEnd) {
+    let held = false;   // tells the browser the finger is ours, or it takes the next tap as "stop scrolling"
+    el.addEventListener('touchmove', (e) => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary || !from(e)) return;
+      if (e.pointerType === 'mouse') e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY, id = e.pointerId, slack = e.pointerType === 'mouse' ? 4 : 8;
+      const start = begin();
+      let going = false;
+      held = true;
+      const move = (ev) => {
+        if (ev.pointerId !== id || (!going && Math.hypot(ev.clientX - x0, ev.clientY - y0) < slack)) return;
+        going = true;
+        onMove(start, ev.clientX - x0, ev.clientY - y0);
+      };
+      const up = (ev) => {
+        if (ev.pointerId !== id) return;
+        held = false;
+        for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(k, f);
+        if (onEnd) onEnd(going, ev);
+      };
+      for (const [k, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(k, f);
+    });
+  }
+
+  /* The button can be dragged off its corner. The spot is kept (markPos) as a distance from the
+     nearest corner, so turning a phone keeps it near the same edge, and it is always pulled back
+     on screen. Picking a corner in Look & comfort puts it back. */
+  let hubOff = 50;
+  const markSpot = () => {
+    const p = load('markPos', null);
+    return p && ['br', 'bl', 'tr', 'tl'].includes(p.c) && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
+  };
+  function nowCorner() {
+    const p = markSpot();
+    return p ? p.c : ['br', 'bl', 'tr', 'tl'].includes(core.corner) ? core.corner : 'br';
+  }
+  function placeLaunch() {
+    const p = markSpot();
+    if (!p) { Object.assign(launch.style, { left: '', top: '', right: '', bottom: '' }); return; }
+    const x = Math.max(4, Math.min(p.x, window.innerWidth - launch.offsetWidth - 4)) + 'px';
+    const y = Math.max(4, Math.min(p.y, window.innerHeight - launch.offsetHeight - 4)) + 'px';
+    Object.assign(launch.style, p.c[0] === 't' ? { top: y, bottom: 'auto' } : { top: 'auto', bottom: y },
+      p.c[1] === 'l' ? { left: x, right: 'auto' } : { left: 'auto', right: x });
+  }
+  function turnTo(c) {   // the hub and the button both wear the corner they belong to
+    for (const el of [launch, hub]) { el.classList.remove('dk-c-br', 'dk-c-bl', 'dk-c-tr', 'dk-c-tl'); el.classList.add('dk-c-' + c); }
+  }
+  let markMoved = false;   // the click that ends a drag doesn't open the hub
+  dragging(launch, () => true, () => { markMoved = false; return launch.getBoundingClientRect(); }, (r, dx, dy) => {
+    markMoved = true;
+    const W = window.innerWidth, H = window.innerHeight;
+    const x = Math.max(4, Math.min(r.left + dx, W - r.width - 4)), y = Math.max(4, Math.min(r.top + dy, H - r.height - 4));
+    const top = y + r.height / 2 < H / 2, left = x + r.width / 2 < W / 2;
+    save('markPos', { c: (top ? 't' : 'b') + (left ? 'l' : 'r'), x: left ? x : W - x - r.width, y: top ? y : H - y - r.height });
+    turnTo(nowCorner());
+    placeLaunch();
+    placeHub();
+    trayPlace();
+  }, (went, ev) => {
+    if (!went && ev.type === 'pointerup' && ev.pointerType === 'touch') toggleHub();
+    setTimeout(() => { markMoved = false; }, 60);
+  });
+  // A finger's tap is answered above: after a quick swipe, phones can swallow the click they'd normally send.
+  launch.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); });
+  const markHome = () => { del('markPos'); placeUi(); };
+
+  /* The hub can be dragged anywhere by its title bar, like the Tray and the Notepad.
+     The spot is kept (hubPos, from the top left of the screen) and always pulled back
+     on screen. Double-click or double-tap the bar to put it back by the stag. On a phone
+     the hub spans the screen, so it moves up and down (hubTop) and is as tall as the room
+     left beneath it; everything in it can still be scrolled to. */
+  const hubSpans = () => matchMedia('(max-width: 600px)').matches;   // the page's own width: a wide page can make innerWidth bigger than the phone
+  /* Hub width, in Look & comfort: a share of the screen on a phone. A narrower hub opens on the side
+     the button is on, re-wraps to fit, and can be dragged sideways too (hubX). Canto follows it. */
+  const HUB_WIDTHS = [[100, 'Full'], [75, 'Three quarters'], [60, 'Narrow'], [50, 'Half']];
+  const hubShare = () => (HUB_WIDTHS.some(([v]) => v === core.hubWidth) ? core.hubWidth : 100);
+  function placeHub() {
+    if (hub.hidden) return;
+    Object.assign(hub.style, { left: '', top: '', right: '', bottom: '', maxHeight: '', width: '' });
+    if (hubSpans()) {
+      if (hubShare() < 100) {
+        const W = window.innerWidth, w = Math.max(200, Math.round((W - 16) * hubShare() / 100)), x = load('hubX', null);
+        hub.style.width = w + 'px';
+        if (Number.isFinite(x)) Object.assign(hub.style, { left: Math.max(4, Math.min(x, W - w - 4)) + 'px', right: 'auto' });
+        else hub.style[nowCorner()[1] === 'l' ? 'right' : 'left'] = 'auto';
+      }
+      const t = load('hubTop', null);
+      if (t == null) return;
+      const H = window.innerHeight, y = Math.max(4, Math.min(Number(t) || 0, H - 180));
+      Object.assign(hub.style, { top: y + 'px', bottom: 'auto', maxHeight: Math.min(H * 0.8, H - y - 8) + 'px' });
+      return;
+    }
+    const z = parseFloat(getComputedStyle(hub).zoom) || 1;   // Text size zooms the hub, and its left and top with it
+    const pos = load('hubPos', null), w = hub.offsetWidth * z, ht = hub.offsetHeight * z;
+    if (pos) {
+      const x = Math.max(4, Math.min(Number(pos.x) || 0, window.innerWidth - w - 4));
+      const y = Math.max(4, Math.min(Number(pos.y) || 0, window.innerHeight - ht - 4));
+      Object.assign(hub.style, { left: x / z + 'px', top: y / z + 'px', right: 'auto', bottom: 'auto' });
+      return;
+    }
+    // Beside a button that was dragged somewhere: past it if there's room, over it if there isn't.
+    const m = markSpot();
+    if (!m) return;
+    const x = Math.max(4, Math.min(m.x, window.innerWidth - w - 4)), y = Math.max(4, Math.min(m.y + hubOff - 12, window.innerHeight - ht - 4));
+    hub.style[m.c[1] === 'l' ? 'left' : 'right'] = x / z + 'px';
+    hub.style[m.c[0] === 't' ? 'top' : 'bottom'] = y / z + 'px';
+  }
+  const hubHome = () => { del('hubPos'); del('hubTop'); del('hubX'); placeHub(); };
+  const onBar = (e) => e.target.closest('.dk-head') && !e.target.closest('button, a, input, select');
+  let barTap = 0;
+  dragging(hub, onBar, () => hub.getBoundingClientRect(), (r, dx, dy) => {
+    barTap = 0;
+    if (hubSpans()) {
+      save('hubTop', Math.max(4, Math.min(r.top + dy, window.innerHeight - 180)));
+      if (hubShare() < 100) save('hubX', Math.max(4, Math.min(r.left + dx, window.innerWidth - r.width - 4)));
+    }
+    else save('hubPos', { x: r.left + dx, y: r.top + dy });
+    placeHub();
+  }, (went, ev) => {
+    // A double tap: phones don't all send dblclick.
+    if (went || ev.type !== 'pointerup' || ev.pointerType === 'mouse') return;
+    if (ev.timeStamp - barTap < 350) { barTap = 0; hubHome(); } else barTap = ev.timeStamp;
+  });
+  hub.addEventListener('dblclick', (e) => { if (onBar(e)) hubHome(); });
+  // The bar moves away on a double tap, so the finger's click must not land on whatever was behind it.
+  hub.addEventListener('touchend', (e) => { if (onBar(e) && e.cancelable) e.preventDefault(); });
+  window.addEventListener('resize', () => { if (markSpot()) placeLaunch(); placeHub(); });
+  if (window.ResizeObserver) new ResizeObserver(placeHub).observe(hub);   // a taller screen of the hub is kept on screen too
 
   function toggleHub(force) {
     hub.hidden = force == null ? !hub.hidden : !force;
@@ -2254,7 +2964,7 @@
     }
   }
 
-  launch.addEventListener('click', () => toggleHub());
+  launch.addEventListener('click', () => { if (markMoved) { markMoved = false; return; } toggleHub(); });
 
   /* What's new. Shown once per version to players who had Twill before it;
      someone installing for the first time has nothing to catch up on. It is
@@ -2264,7 +2974,7 @@
       title: 'Light and dark',
       go: 'look',
       items: [
-        'A sun and moon in the header swaps between light and dark. Auto follows your computer.',
+        'A sun and moon in the header swap between light and dark. Auto follows your computer.',
         'Two new starting themes, Vellum and Antler Night, and the themes are now sorted into Light and Dark.',
         '24 seasonal themes, a light and a dark one for every month, that turn up in their own month.',
         'A font picker, and a guide to adding your own font.',
@@ -2289,7 +2999,7 @@
       go: 'pupquest',
       items: [
         'A kept Enclave Puppy Quest now sits in the sidebar under Melvin’s Missions on every page, so it’s always in view.',
-        'Rather keep it in the hub only? Modules › Puppy quest has the switch.'
+        'Rather keep it in the hub only? Modules › Puppy Quest has the switch.'
       ]
     },
     '0.37.2': {
@@ -2301,7 +3011,7 @@
         'New guides: Fishing (what can bite in each biome, time and weather) and Events (Halloween Spectacle, Lunar Dreams, Coigreach, December Festivities and The Matchmaker), under Guides.',
         'Start a breeding project from the Tray: New project on the tray strip, or + From the Tray in Breeding projects.',
         'Hide users is now called Filter, since it folds topics and posts by keyword as well as by player. Your settings are unchanged.',
-        'Copy for Discord: a button beside + Tray on a wolf’s page. Tick what goes in, then paste a tidy message into Discord. Switch it off in Modules › Tray.',
+        'Copy for Discord: a button beside + Tray on a wolf’s page. Tick what goes in, then paste a tidy message into Discord. Switch it off in Pack › Settings.',
         'Price notes in the Shopping List: write Goldenseal = haggle first and the note shows on that item’s tag. Only you see them.'
       ]
     },
@@ -2422,7 +3132,7 @@
       go: 'home',
       title: 'A home page for the hub',
       items: [
-        'The hub opens on a home page: what’s happening now, your Puppy quest, the next step in a project, your Goals and the Tray, each a tap away. Below, everything is grouped into Your pack, Writing and Settings.',
+        'The hub opens on a home page: what’s happening now, your Puppy Quest, the next step in a project, your Goals and the Tray, each a tap away. Below, everything is grouped into Your pack, Writing and Settings.',
         'Look and Comfort share one screen, and Backup now sits in Help & About.',
         'Pair breedings are read from Pair Lists, nothing to type: a ring there, and a small one at the top of Breeding projects saying how many are left and when it was read.',
         '“Have a look” on these cards now takes you to what’s new, not to Look.'
@@ -2433,6 +3143,31 @@
       go: 'xbars',
       items: [
         'During a lunar event the Explore bars show your Lunar Essence too, on its own row under the others, in Wolvden’s own blue. Outside an event it stays out of the way. Switch it off in Explore bars settings.'
+      ]
+    },
+    '0.39.0': {
+      go: 'modules',
+      title: 'The New Year drop',
+      items: [
+        'Twill’s 20 modules are 7 now: Pack, Budget, Coat & Colour, Notes, Wardrobe, Item Lookup and Helpers, with tabs inside. Every part keeps its own switch, in its module’s Settings.',
+        'Budget: Cones, the Shopping List as three small lists, Store Front with what to relist, and a Stud Tab of what your studs earn and what you pay in stud fees, read from your User Log, with a record you keep of your Breeding Male’s refreshes, pups and sales.',
+        'A Stud Planner for your next Breeding Male, in Pack. Open any male’s page and Twill marks him a Possible Stud Match if he fits.',
+        'A Cooldowns card for your glances: what’s ready, and what’s next, from your last visit to the Cooldowns page.',
+        'Sets in your Collection: every applicator set with how many of its markings you’ve ticked.',
+        'In the Wardrobe, Compare two saved looks side by side, and a Layer order fold to move your custom layers above or below Wolvden’s own.',
+        'In January, a card with your year in Twill, and Goals offers a fresh start that puts last year’s finished goals away.',
+        'Bigger buttons on phones, in Comfort. Canto’s lore now sits inside Twill’s Lore panel when you have both.',
+        'The hub button’s marks are named by the stag’s own shade now: Mark, light is the pale stag. Yours stays as it was.',
+        'Reminders in rollovers: “in 20 rollovers” on a wolf’s page, or for your account in the hub. Twill counts your rollovers from your wolves’ ages each time you open your den, and a Rollovers with Twill card can join your glances.',
+        'Backup saves everything to a file in one press, with Canto’s packs in the same file or their own. Open it in any other browser to carry on there: Twill shows what’s inside first, lets you add notes, goals and your Collection to what’s there, and keeps an Undo for a day.',
+        'Pup lessons on Puppy Training: every pup’s lessons at a glance on Begin a Lesson, the pups growing up soonest first, and which pups need the lesson you pick.',
+        'Socializing groups your wolves by type and shows who goes with whom as you build a group. Pick numbers, dots or just headings in Helpers.',
+        'The reading ruler works on profiles and messages too.',
+        'In the Stud Tab, follow mutations in his pups too, and leave any stud line, or a whole past stud, out of your totals. You can count it again whenever you like.',
+        'Clear on the Tray takes every wolf out in one tap, with Undo for 15 seconds. Drag the hub by its title bar, or the button itself, to move them, on a phone too; double-click or double-tap the bar to put the hub back.',
+        'Hub width, in Look & comfort: on a phone, make the hubs narrower. They open on the side your button is on, handy if part of your screen doesn\u2019t work.',
+        'Breeding projects can aim for a marking type in any colour, a colour in any type, typed eyes or a mutation, and the COI limit has an exactly 0% option. The Stud Planner takes marking types, typed eyes and any mutation too.',
+        'Open a wolf’s Carrier Report while it’s in your Tray or a breeding project and Twill remembers what it carries, so a recessive mutation goal can count hidden carriers.'
       ]
     },
     '0.38.2': {
@@ -2530,9 +3265,11 @@
     if (e.storageArea !== localStorage || !e.key || !e.key.startsWith(PREFIX)) return;
     const key = e.key.slice(PREFIX.length);
     if (key === 'ped') ped = load('ped', {});
+    if (key === 'carry') carry = load('carry', {});
     else if (key === 'coll') coll = load('coll', {});
     else if (key === 'tray') tray = load('tray', []);
     else if (key === 'have') have = loadHave();
+    else if (key === 'studPlans') { studPlans = load('studPlans', []); const m = modules.find((x) => x.id === 'studs'); if (m && m.reload) safely(m, 'reload'); }
     else if (key === 'proj') {
       proj = load('proj', {});
       const m = modules.find((x) => x.id === 'breed');
@@ -2551,17 +3288,64 @@
   // Where the current screen appends its contents.
   let sheet = null;
 
+  // Magic: the sky strip under the hub's header, kept current while the hub is open.
+  function skyStrip() {
+    const c = wolvdenClock();
+    const orb = h('i', { class: 'dk-sky-orb ' + (c.phase === 'night' ? 'dk-moon' : 'dk-sun') });
+    orb.style.left = 'calc(' + Math.round(8 + c.frac * 84) + '% - 8px)';
+    return h('div', { class: 'dk-sky dk-sky-' + c.phase, 'aria-label': 'Wolvden ' + c.season + ', ' + c.phase },
+      orb, h('span', { text: c.season + '  ·  ' + c.phase }), h('span', { text: c.next + ' in ' + c.left + ' min' }));
+  }
+  setInterval(() => {
+    if (hub.hidden || !magicOn('sky')) return;
+    const el = hub.querySelector('.dk-sky');
+    if (el) el.replaceWith(skyStrip());
+  }, 30000);
+
+  // Magic: a small blossom, firefly, leaf or snowflake on the open Helpers tab, by Wolvden's season.
+  const SEASON_ART = {
+    Spring: [0, 72, 144, 216, 288].map((a) => '<ellipse cx="12" cy="6.4" rx="3.4" ry="4.8" fill="#f0a3ba" transform="rotate(' + a + ' 12 12)"/>').join('') + '<circle cx="12" cy="12" r="2.6" fill="#f3d06a"/>',
+    Summer: '<circle cx="12" cy="12" r="10" fill="#d9ec5a" opacity=".35"/><circle cx="12" cy="12" r="6" fill="#e2f06a" opacity=".6"/><circle cx="12" cy="12" r="3" fill="#fbffce" stroke="#a5b52c" stroke-width=".8"/>',
+    Autumn: '<path d="M4 20C3 10 10 4 21 3c0 11-6 17-15 15.5z" fill="#d9853f"/><path d="M3 21.5C8 15 12 11 17 7" stroke="#8a4a1c" stroke-width="1.4" fill="none"/>',
+    Winter: '<g stroke="#6fa9d6" stroke-width="1.9" stroke-linecap="round" fill="none">' + [0, 60, 120].map((a) => '<path transform="rotate(' + a + ' 12 12)" d="M12 2v20M9 4.5l3 3 3-3M9 19.5l3-3 3 3"/>').join('') + '</g>'
+  };
+  const seasonBit = () => h('span', { class: 'dk-seasonbit', 'aria-hidden': 'true', innerHTML: '<svg viewBox="0 0 24 24">' + SEASON_ART[wolvdenClock().season] + '</svg>' });
+
+  // Magic: the season's weather in the header: petals, fireflies, leaves or snow.
+  function weatherLayer() {
+    if (!magicOn('weather') || motionOn()) return null;
+    const season = wolvdenClock().season;
+    const box = h('div', { class: 'dk-wx dk-wx-' + season.toLowerCase(), 'aria-hidden': 'true' });
+    if (season === 'Summer') {
+      // Fireflies flash as real ones do: a quick swell, a slower fade, a long uneven dark.
+      [[10, 12, 6.3, 4.1, ''], [24, 21, 9.1, 5.3, 'dk-dbl'], [37, 9, 7.4, 4.7, ''], [51, 18, 11.2, 6.1, ''], [63, 7, 8.3, 3.9, 'dk-dbl'], [75, 22, 6.9, 5.7, ''], [88, 13, 10.4, 4.4, '']]
+        .forEach(([x, y, d, r, k], i) => box.append(h('i', { class: 'dk-ff ' + k,
+          style: 'left:' + x + '%;top:' + y + 'px;--d:' + d + 's;--r:' + r + 's;animation-delay:-' + ((i * 2.9) % d).toFixed(1) + 's,-' + (i * 0.7).toFixed(1) + 's' })));
+    } else {
+      for (let i = 0; i < 9; i++) box.append(h('i', { style: 'left:' + ((i * 53) % 100) + '%;animation-delay:-' + ((i * 0.83) % 7).toFixed(2) + 's;animation-duration:' + (6 + (i % 4)) + 's' }));
+    }
+    return box;
+  }
+
   function render() {
     if (hub.hidden) return;
+    redirectScreen();
+    const grp = screen.startsWith('g:') ? GROUPS.find((g) => 'g:' + g.id === screen) : null;
+    if (screen.startsWith('g:') && !grp) screen = 'home';
     hub.classList.toggle('dk-hub-wide', screen === 'compare');
     hub.classList.toggle('dk-hub-mid', screen === 'compose');
     const mod = modules.find((m) => m.id === screen);
     const title = screen === 'home' ? 'Twill'
-      : screen === 'look' || screen === 'comfort' ? 'Look & comfort'
+      : grp ? grp.name
+      : screen === 'look' || screen === 'comfort' || screen === 'magic' ? 'Look & comfort'
       : screen === 'quest' ? 'Enclave Puppy Quest'
       : screen === 'goals' ? 'Goals'
       : screen === 'glances' ? 'Your glances'
+      : screen === 'goalsyear' ? 'Goals of ' + goalsYearView
+      : screen === 'studs' ? 'Studs'
+      : screen === 'studedit' ? (studEditId ? 'Edit stud plan' : 'New stud plan')
       : screen === 'backup' ? 'Backup'
+      : screen === 'restore' ? 'Bring a copy back'
       : screen === 'recipes' ? 'Recipes'
       : screen === 'modules' ? 'Modules'
       : screen === 'collection' ? 'Collection'
@@ -2584,13 +3368,17 @@
       : screen === 'event' ? ((EVENT_GUIDES.find((x) => x.id === eventId) || {}).n || 'Events')
       : (mod ? mod.name : 'Twill');
 
-    if (screen !== 'about' && screen !== 'backup') helpFrom = '';
+    if (screen !== 'about' && screen !== 'backup' && screen !== 'restore') helpFrom = '';
     hub.textContent = '';
     const head = h('div', { class: 'dk-head' });
     if (screen !== 'home') {
       const upTo = screen === 'event' ? 'events'
         : ['herbs', 'scout', 'rates', 'ills', 'prey', 'bonds', 'battle', 'friend', 'roles', 'fish', 'events'].includes(screen) ? 'guides'
           : screen === 'backup' ? 'about'
+          : screen === 'restore' ? 'backup'
+            : screen === 'goalsyear' ? 'goals'
+            : screen === 'studedit' ? 'g:pack'
+            : screen === 'recipes' ? 'g:lookup'
             : screen === 'about' ? (helpFrom || 'home') : 'home';
       head.append(h('button', {
         type: 'button', text: '‹', title: 'Back', 'aria-label': 'Back',
@@ -2599,7 +3387,7 @@
     }
     // The mark takes you home from anywhere. The "?" opens Help, About & Backup
     // from any screen, like Canto's, and pressing it again goes back to where you were.
-    const atHelp = screen === 'about' || screen === 'backup';
+    const atHelp = screen === 'about' || screen === 'backup' || screen === 'restore';
     head.append(
       h('button', {
         type: 'button', class: 'dk-mark', title: 'Home', 'aria-label': 'Home',
@@ -2622,14 +3410,19 @@
       })
     );
     sheet = h('div', { class: 'dk-body' });
-    hub.append(head, sheet);
+    const wx = weatherLayer();
+    if (wx) head.prepend(wx);
+    hub.append(head);
+    if (magicOn('sky')) hub.append(skyStrip());
+    hub.append(sheet);
 
     if (screen === 'home') renderHome();
-    else if (screen === 'look' || screen === 'comfort') {
-      // Look and Comfort share one screen, with a switch at the top.
+    else if (grp) renderGroup(grp);
+    else if (screen === 'look' || screen === 'comfort' || screen === 'magic') {
+      // Look, Comfort and Magic share one screen, with a switch at the top.
       const tab = (to, label) => h('button', { type: 'button', 'aria-pressed': String(screen === to), onclick: () => { screen = to; render(); } }, label);
-      sheet.append(h('div', { class: 'dk-seg', style: 'margin:0 0 10px' }, tab('look', 'Look'), tab('comfort', 'Comfort')));
-      if (screen === 'look') renderLook(); else renderComfort();
+      sheet.append(h('div', { class: 'dk-seg', style: 'margin:0 0 10px' }, tab('look', 'Look'), tab('comfort', 'Comfort'), tab('magic', 'Magic')));
+      if (screen === 'look') renderLook(); else if (screen === 'comfort') renderComfort(); else renderMagic();
     }
     else if (screen === 'quest') {
       const q = load('pupquest', null);
@@ -2638,7 +3431,11 @@
     }
     else if (screen === 'goals') renderGoals(sheet);
     else if (screen === 'glances') renderGlanceEdit();
+    else if (screen === 'goalsyear') renderGoalsYear();
+    else if (screen === 'studs') renderStuds(sheet);
+    else if (screen === 'studedit') renderStudEdit();
     else if (screen === 'backup') renderBackup();
+    else if (screen === 'restore') renderRestore();
     else if (screen === 'recipes') renderRecipes();
     else if (screen === 'modules') renderModules();
     else if (screen === 'collection') renderCollection();
@@ -3103,7 +3900,8 @@
       id: 'lunar', n: 'Lunar Dreams', lunar: true,
       intro: 'One week every month, from 00:00 on the third Friday to 23:59 the Thursday after. Everything is open from the first day; there are no tiers.',
       // Notes for particular weeks, from the wiki's calendar.
-      special: { '2026-11': 'Pennant, the new combo base: one parent Penumbra, the other Antumbra, bred at night. New REM eyes, and Unfolded applicators filling in Antumbra and Penumbra shapes so Pennant markings can breed. These applicators retire after this event and come back at a real-life lunar event, announced ahead.' },
+      special: { '2026-11': 'Pennant, the new combo base: one parent Penumbra, the other Antumbra, bred at night. New REM eyes, and Unfolded applicators filling in Antumbra and Penumbra shapes so Pennant markings can breed. These applicators retire after this event and come back at a real-life lunar event, announced ahead.',
+        '2026-12': 'Morpheus, a new Special Light base, with Ker skin, nose and claws to match, and new Dreamcore eyes. No new markings this time. The Pennant set has left the shop until a real-life lunar event, and the Morpheus set retires after January’s. The next real-life lunar events are in February 2027: an annular solar eclipse on the 6th and a penumbral lunar eclipse on the 20th and 21st.' },
       sections: [
         ['Lunar Essence  ·  your steps in the Dreamlands', null, [
           ['Gather it by day', 'up to 100 a day', 'Exploring normally at dawn, day or dusk: each step has a half chance of 1 essence. Not at night.'],
@@ -3674,7 +4472,7 @@
       learn(TWILL_SITE, 'The full write up', 'everything Twill does, and how to install it'),
       h('div', { class: 'dk-lb', text: 'Your data' }),
       h('div', { class: 'dk-row dk-link', onclick: () => { screen = 'backup'; render(); } },
-        h('div', { class: 'dk-t' }, h('strong', { text: 'Backup' }), h('span', { text: 'save or restore everything Twill keeps' })),
+        h('div', { class: 'dk-t' }, h('strong', { text: 'Backup' }), h('span', { text: 'save a copy, bring one back, or move to another browser' })),
         h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': 'Backup' })),
       h('div', { class: 'dk-lb', text: 'About' }));
     sheet.append(
@@ -3688,8 +4486,8 @@
         h('a', { href: TWILL_CHANGES + '?v=' + encodeURIComponent(SHOWN_VERSION), target: '_blank', rel: 'noopener noreferrer', text: 'What’s changed: the Twill Field Guide ›' })),
       h('div', { class: 'dk-note', style: 'margin-top:10px',
         text: 'Twill reads the page you already have open, allows you to expand on details you otherwise would need a separate document to do and gives you space to grow your pack in a lore rich environment.' }),
-      h('div', { class: 'dk-note', text: 'Hover over a gene and get expanded details on where it comes from, how it might look bred with another marking and if they can be a combo. Maybe you want to add more detail to your wolf that you simply do not have the ability to see at a glance without a separate lore document. Breeding challenges and planning your pack has become easier than ever.' }),
-      h('div', { class: 'dk-note', text: 'Twill will never play the game for you, we leave that to you!' }),
+      h('div', { class: 'dk-note', text: 'Hover over a gene and get expanded details on where it comes from, how it might look bred with another marking and if they can be a combo. Maybe you want to add more detail to your wolf that you simply do not have the ability to see at a glance without a separate lore document. Breeding challenges and planning your pack have become easier than ever.' }),
+      h('div', { class: 'dk-note', text: 'Twill will never play the game for you. We leave that to you!' }),
 
       h('div', { class: 'dk-lb', text: 'Society of Fur' }),
       h('div', { class: 'dk-about-sof' },
@@ -3724,6 +4522,25 @@
     );
   }
 
+  /* A secret: type the toolkit's maker's name into the search and the orange
+     butterfly from the Field Guide floats across the hub, once. */
+  let butterflyFlown = false;
+  function secretButterfly(q) {
+    const hit = norm(q) === 'fallowe';
+    if (!hit) { butterflyFlown = false; return; }
+    if (butterflyFlown || motionOn()) return;
+    butterflyFlown = true;
+    const NS = 'http://www.w3.org/2000/svg';
+    const wrap = document.createElement('div');
+    wrap.className = 'dk-bfly';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<svg viewBox="0 0 24 20" xmlns="' + NS + '"><g class="dk-wl"><path d="M12 10 C6 0 0 2 1 8 C2 12 8 12 12 10Z" fill="#e8852c"/><path d="M12 10 C8 13 3 16 5 19 C8 20 11 15 12 10Z" fill="#c9661c"/><circle cx="5" cy="6" r="1.2" fill="#fbe3c4"/></g>' +
+      '<g class="dk-wr"><path d="M12 10 C18 0 24 2 23 8 C22 12 16 12 12 10Z" fill="#e8852c"/><path d="M12 10 C16 13 21 16 19 19 C16 20 13 15 12 10Z" fill="#c9661c"/><circle cx="19" cy="6" r="1.2" fill="#fbe3c4"/></g>' +
+      '<rect x="11.3" y="5" width="1.4" height="11" rx=".7" fill="#3a2a1a"/></svg>';
+    hub.append(wrap);
+    setTimeout(() => wrap.remove(), 16500);
+  }
+
   // Home is the search box and your goals. The module switches moved to their own
   // screen, so the first thing the hub shows is what you came to do.
   let homeQuery = '';
@@ -3749,6 +4566,7 @@
           h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Have a look', onclick: () => { save('seenVersion', VERSION); markNews(); screen = n.go || 'home'; render(); } }),
           h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Got it', onclick: done }))));
     }
+    if (freshBrowser()) sheet.append(freshCard());
     const nudge = backupNudge();
     if (nudge) {
       sheet.append(h('div', { class: 'dk-nudge', role: 'status' },
@@ -3759,7 +4577,6 @@
           h('button', { type: 'button', class: 'dk-btn', text: 'In a week', onclick: () => { save('backupSnooze', Date.now() + 7 * 864e5); render(); } }),
           h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Don’t remind me', onclick: () => { save('backupEvery', 0); render(); } }))));
     }
-    sheet.append(find, results, rest);
 
     const paint = () => {
       homeQuery = find.value;
@@ -3768,32 +4585,960 @@
       if (homeQuery.trim()) renderSearch(results, homeQuery);
     };
     let t = null;
-    find.addEventListener('input', () => { clearTimeout(t); t = setTimeout(paint, 120); });
+    find.addEventListener('input', () => { clearTimeout(t); t = setTimeout(paint, 120); secretButterfly(find.value); });
 
+    sevenNote(sheet);
+    sheet.append(find, results, rest);
     renderGlance(rest);
+    homeRows(rest);
 
-    const on = modules.filter(isOn).length;
     const row = (label, go, sub) => rest.append(h('div', { class: 'dk-row dk-link', onclick: go },
       h('div', { class: 'dk-t' }, h('strong', { text: label }), sub ? h('span', { text: sub }) : null),
       h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': label })
     ));
-    const group = (t) => rest.append(h('div', { class: 'dk-lb', text: t }));
-    group('Your pack');
-    const bp = modules.find((m) => m.id === 'breed');
-    if (bp) {
-      const n = (Array.isArray(proj.list) ? proj.list : []).length;
-      row('Breeding projects', () => { if (!isOn(bp)) setModuleOn(bp, true); toggleHub(false); bp.open(); },
-        (n ? n + ' of ' + PROJ_MAX + ' projects' : 'plan pairings toward a goal') + '  ·  Alt+B');
-    }
-    row('Collection', () => { screen = 'collection'; render(); }, haveCount() ? haveCount().toLocaleString('en-GB') + ' ticked' : 'a checklist you tick yourself');
-    row('Guides', () => { screen = 'guides'; render(); }, '9 references, kept offline');
-    group('Writing');
+    rest.append(h('div', { class: 'dk-lb', text: 'More' }));
+    row('Guides', () => { screen = 'guides'; render(); }, '11 references, kept offline');
     row('Compose a post', () => { screen = 'compose'; render(); }, 'checks what Wolvden will strip');
-    group('Settings');
-    row('Modules', () => { screen = 'modules'; render(); }, on + ' of ' + modules.length + ' on');
+    row('Modules', () => { screen = 'modules'; render(); }, GROUPS.filter(groupOn).length + ' of ' + GROUPS.length + ' on');
     row('Look & comfort', () => { screen = 'look'; render(); }, themeLabel() + '  ·  fonts, spacing, motion');
 
         paint();
+  }
+
+  // ============================================================ marking types
+
+  const markTitle = (x) => String(x).replace(/\b\w/g, (c) => c.toUpperCase());
+  // A marking's colour and shape. A few combo colours have no base of their own, so both lists count.
+  // Built on first use, since the genetics tables come later in the file.
+  let COLOURS = [], MARK_COLOURS = [], DEVS = {};
+  const TYPES = {};
+  const splitMark = (n) => { markTables(); const k = norm(n), c = COLOURS.find((x) => k.startsWith(x + ' ')); return c ? [c, k.slice(c.length + 1)] : ['', k]; };
+  function markTables() {
+    if (COLOURS.length) return;
+    COLOURS = [...new Set([...Object.keys(GENETICS.bases), ...Object.keys(GENETICS.combos)])].sort((x, y) => y.length - x.length);
+    for (const m of Object.keys(GENETICS.marks)) { const [c, t] = splitMark(m); if (c) (TYPES[t] = TYPES[t] || []).push(c); }
+    MARK_COLOURS = [...new Set(Object.values(TYPES).flat())].sort();
+    DEVS = GENETICS.devs || {};
+  }
+  // A type with the types that deviate from it: Cape, Half Cape, Cape Ticking, Half Cape Ticking.
+  const familyOf = (t) => { markTables(); const root = DEVS[t] || t; return Object.keys(TYPES).filter((x) => (DEVS[x] || x) === root).sort((a, b) => (a === root ? -1 : b === root ? 1 : a.localeCompare(b))); };
+  const ANY_MUT = 'Any mutation';
+  const mutOf = (v) => Object.values(GENETICS.muts).find((m) => norm(m.n) === norm(v));
+  // Does this marking name answer a type or colour goal?
+  function markFits(name, g) {
+    const [c, t] = splitMark(name);
+    if (g.k === 'col') return c === norm(g.v);
+    return (g.x ? familyOf(norm(g.v)).includes(t) : t === norm(g.v)) && (!g.c || c === norm(g.c));
+  }
+
+  /* A marking by type, by colour, or both, for breeding goals and stud plans. read() answers
+     { t, c, x } (type, colour, deviations count too), or { err } with what to say. */
+  function markPicker(id, checkClass) {
+    markTables();
+    const type = h('select', { 'aria-label': 'Marking type' }, h('option', { value: '', text: 'Any type' }),
+      ...Object.keys(TYPES).sort().map((t) => h('option', { value: t, text: markTitle(t) })));
+    const dl = h('datalist', { id });
+    const inp = h('input', { type: 'text', placeholder: 'Any colour', 'aria-label': 'Marking colour', spellcheck: false, maxLength: 40 });
+    inp.setAttribute('list', id);
+    const tick = h('input', { type: 'checkbox' }), devTxt = h('span'), dev = h('label', { class: checkClass + ' dk-gf-dev' }, tick, devTxt);
+    const upd = () => {
+      const t = type.value, fam = t ? familyOf(t).filter((x) => x !== t) : [];
+      dev.hidden = !fam.length;
+      if (!fam.length) tick.checked = false;
+      devTxt.textContent = ' Count its deviations too: ' + fam.map(markTitle).join(', ');
+      dl.textContent = '';
+      for (const c of t ? [...new Set((tick.checked ? familyOf(t) : [t]).flatMap((x) => TYPES[x]))].sort() : MARK_COLOURS) dl.append(h('option', { value: markTitle(c) }));
+    };
+    type.addEventListener('change', upd); tick.addEventListener('change', upd); upd();
+    const read = () => {
+      const t = type.value, typed = inp.value.trim(), c = MARK_COLOURS.find((x) => x === norm(typed)) || '';
+      if (typed && !c) return { err: 'Twill doesn\u2019t know a marking colour called \u201c' + typed + '\u201d.' };
+      if (!t && !c) return { err: 'Pick a type, a colour, or both.' };
+      if (t && c && !(tick.checked ? familyOf(t) : [t]).some((x) => TYPES[x].includes(c))) {
+        const n = TYPES[t].length;
+        return { err: 'There\u2019s no ' + markTitle(c + ' ' + t) + '. ' + markTitle(t) + ' comes in ' + n + (n === 1 ? ' colour' : ' colours') + '; the colour box lists them.' };
+      }
+      return { t: markTitle(t), c: markTitle(c), x: tick.checked ? 1 : 0 };
+    };
+    return { type, inp, dl, dev, read };
+  }
+  const markAskLabel = (g) => (g.t ? (g.c ? g.c + ' ' : 'Any ') + g.t + (g.x ? ' or a deviation' : '') : 'Any ' + g.c + ' marking');
+  const markAskFits = (name, g) => markFits(name, g.t ? { k: 'type', v: g.t, c: g.c, x: g.x } : { k: 'col', v: g.c });
+
+  // ============================================================ stud planner
+
+  /* Stud Planner: plans for the pack's next Breeding Male. He holds the role for
+     life, so players plan his replacement months ahead. Each plan is a list of
+     traits you ask for, in your order of preference. On a male wolf's page Twill
+     checks the plans that are on against what that page shows and, if he fits,
+     puts a small "Possible Stud Match" by his name. Nothing about him is kept:
+     the check is made fresh from the page each time. */
+  let studPlans = load('studPlans', []);
+  const saveStuds = () => save('studPlans', studPlans);
+  const STUD_STATS = [['STR', 'Strength'], ['SPD', 'Speed'], ['AGI', 'Agility'], ['WIS', 'Wisdom'], ['SMR', 'Smarts'], ['TOT', 'Total']];
+  const STUD_TONES = ['Warm', 'Cool', 'Muted', 'Monochrome', 'Special'];
+  const STUD_SHADES = ['Light', 'Medium', 'Dark'];
+  const STUD_TIERS = ['I', 'II', 'III'];
+  const STUD_GROUPS = ['Aggressive', 'Friendly', 'Romantic', 'Stoic'];
+  const STUD_NEED = [['all', 'every trait fits'], ['one', 'all but one'], ['most', 'most fit']];
+  const studId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const orList = (xs, word) => (xs.length <= 2 ? xs.join(' ' + (word || 'or') + ' ') : xs.slice(0, -1).join(', ') + ' ' + (word || 'or') + ' ' + xs[xs.length - 1]);
+
+  // A plan with every part present, whatever an older or hand-edited copy lacks.
+  function studFix(p) {
+    const d = { id: studId(), n: '', on: true, when: '', notes: '', base: {}, eyes: [], marks: {}, pers: {}, stats: {}, gen: 0, mut: 'any', muts: [], need: 'all' };
+    const o = Object.assign(d, p && typeof p === 'object' ? p : {});
+    o.base = Object.assign({ mode: 'group', tone: [], shade: [], tier: [], names: [] }, o.base);
+    o.marks = Object.assign({ mode: 'exact', names: [], types: [], all: true }, o.marks);
+    o.marks.types = (Array.isArray(o.marks.types) ? o.marks.types : []).filter((g) => g && (g.t || g.c));
+    o.pers = Object.assign({ mode: 'exact', names: [], groups: [] }, o.pers);
+    for (const k of ['eyes', 'muts']) if (!Array.isArray(o[k])) o[k] = [];
+    if (!o.stats || typeof o.stats !== 'object') o.stats = {};
+    return o;
+  }
+  const studList = () => (Array.isArray(studPlans) ? studPlans : []).map(studFix);
+
+  // The Birth Stats table on a wolf's page: the stats he was born with, when he
+  // was bred in game. null when the page has none.
+  function birthStats() {
+    const main = document.querySelector('#main');
+    if (!main) return null;
+    const th = [...main.querySelectorAll('th')].find((x) => /Birth Stats/i.test(x.textContent));
+    const table = th && th.closest('table');
+    if (!table) return null;
+    const rows = [...table.querySelectorAll('tr')];
+    const out = {};
+    const KEY = { strength: 'STR', speed: 'SPD', agility: 'AGI', wisdom: 'WIS', smarts: 'SMR', total: 'TOT' };
+    for (let i = 0; i < rows.length - 1; i++) {
+      const labs = [...rows[i].children].map((c) => KEY[c.textContent.trim().toLowerCase()]);
+      if (!labs.some(Boolean)) continue;
+      const vals = [...rows[i + 1].children].map((c) => Number(c.textContent.replace(/[^\d]/g, '')));
+      labs.forEach((k, j) => { if (k && Number.isFinite(vals[j]) && rows[i + 1].children[j].textContent.trim()) out[k] = vals[j]; });
+      i++;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  const isMaleRec = (w) => !!w && !/female/i.test(w.sx || '') && /male/i.test(w.sx || '');
+  const baseGroup = (name) => ((GENETICS.bases[norm(name)] || {}).g || '');
+
+  /* A plan's traits, each checked on its own: ok is true when he fits, false
+     when he doesn't, and null when this page can't tell (his generation is on
+     his Family tab), which leaves that trait out of the count. */
+  function studTraits(p) {
+    const t = [];
+    const b = p.base;
+    if (b.mode === 'exact' && b.names.length) {
+      t.push({ label: orList(b.names) + ' base', test: (w) => (w.b ? { ok: b.names.some((n) => norm(n) === norm(w.b)), say: w.b + ' base' } : null) });
+    } else if (b.mode !== 'exact' && (b.tone.length || b.shade.length || b.tier.length)) {
+      const label = [orList(b.tone), orList(b.shade)].filter(Boolean).join(' ') + (b.tier.length ? ' ' + b.tier.join('/') : '') + ' base';
+      t.push({ label, test: (w) => {
+        const g = baseGroup(w.b);
+        if (!g) return null;
+        const [tone, shade, tier] = g.split(' ');
+        const ok = (!b.tone.length || b.tone.includes(tone)) && (!b.shade.length || b.shade.includes(shade)) && (!b.tier.length || b.tier.includes(tier || ''));
+        return { ok, say: ok ? g : w.b + ' (' + g + ')' };
+      } });
+    }
+    if (p.eyes.length) {
+      t.push({ label: orList(p.eyes) + ' eyes', test: (w) => (w.e ? { ok: p.eyes.some((n) => norm(n) === norm(w.e)), say: w.e + ' eyes' } : null) });
+    }
+    const m = p.marks;
+    if (m.mode === 'type' && m.types.length) {
+      t.push({ label: orList(m.types.map(markAskLabel), m.all ? 'and' : 'or'), test: (w) => {
+        const his = (w.m || []).map((x) => x[1]);
+        const has = (g) => his.filter((x) => markAskFits(x, g));
+        const got = m.types.filter((g) => has(g).length);
+        const ok = m.all ? got.length === m.types.length : got.length > 0;
+        if (ok) return { ok, say: [...new Set(got.flatMap(has))].join(', ') };
+        return { ok, say: his.length ? 'no ' + orList(m.types.filter((g) => !got.includes(g)).map((g) => markAskLabel(g).replace(/^Any /, '')), 'or') : 'no markings' };
+      } });
+    } else if (m.names.length) {
+      const colour = m.mode === 'colour';
+      const label = colour
+        ? (m.all && m.names.length > 1 ? orList(m.names, 'and') + ' markings' : orList(m.names) + ' marking')
+        : (m.all ? orList(m.names, 'and') : orList(m.names));
+      t.push({ label, test: (w) => {
+        const his = (w.m || []).map((x) => x[1]);
+        const has = (n) => his.filter((x) => (colour ? norm(x).startsWith(norm(n) + ' ') : norm(x) === norm(n)));
+        const got = m.names.filter((n) => has(n).length);
+        const ok = m.all ? got.length === m.names.length : got.length > 0;
+        const shown = [...new Set(got.flatMap(has))];
+        if (ok) return { ok, say: shown.join(', ') };
+        const missing = m.names.filter((n) => !got.includes(n));
+        return { ok, say: his.length ? 'no ' + orList(missing, m.all ? 'or' : 'or') + (colour ? ' marking' : '') : 'no markings' };
+      } });
+    }
+    const pe = p.pers;
+    if (pe.mode === 'group' ? pe.groups.length : pe.names.length) {
+      const group = pe.mode === 'group';
+      const want = group ? pe.groups : pe.names;
+      t.push({ label: orList(want), test: (w) => {
+        if (!w.pe) return null;
+        const d = ((PERSONALITY.p || {})[norm(w.pe)] || {}).d || '';
+        const ok = group ? want.includes(d) : want.some((n) => norm(n) === norm(w.pe));
+        return { ok, say: group && d ? w.pe + ' (' + d + ')' : w.pe };
+      } });
+    }
+    for (const [k, word] of STUD_STATS) {
+      const min = Number(p.stats[k]) || 0;
+      if (min <= 0) continue;
+      t.push({ label: word + ' ' + min + '+', test: (w, ctx) => {
+        const v = ctx.stats && ctx.stats[k];
+        if (v == null) return null;
+        return { ok: v >= min, say: v >= min ? word + ' ' + v : word.toLowerCase() + ' ' + v + ', wanted ' + min + '+' };
+      } });
+    }
+    if (Number(p.gen) > 0) {
+      t.push({ label: 'up to ' + ordinal(Number(p.gen)) + ' gen', test: (w, ctx) => {
+        if (ctx.gen == null) return null;
+        const ok = ctx.gen <= Number(p.gen);
+        return { ok, say: ordinal(ctx.gen) + ' generation' + (ok ? '' : ', wanted up to ' + ordinal(Number(p.gen))) };
+      } });
+    }
+    if (p.mut === 'none') {
+      t.push({ label: 'no mutation', test: (w) => ({ ok: !(w.mu || []).length, say: (w.mu || []).length ? 'has ' + orList(w.mu, 'and') : 'no mutation' }) });
+    } else if (p.mut === 'has') {
+      t.push({ label: 'any mutation', test: (w) => ({ ok: (w.mu || []).length > 0, say: (w.mu || []).length ? orList(w.mu, 'and') : 'no mutation' }) });
+    } else if (p.mut === 'some' && p.muts.length) {
+      t.push({ label: orList(p.muts), test: (w) => {
+        const hit = (w.mu || []).filter((x) => p.muts.some((n) => norm(n) === norm(x)));
+        return { ok: hit.length > 0, say: hit.length ? hit.join(', ') : (w.mu || []).length ? 'has ' + orList(w.mu, 'and') : 'no mutation' };
+      } });
+    }
+    return t;
+  }
+  const studNeed = (p, n) => (p.need === 'one' ? Math.max(1, n - 1) : p.need === 'most' ? Math.floor(n / 2) + 1 : n);
+  function studCheck(p, w, ctx) {
+    const res = studTraits(p).map((t) => {
+      let r = null;
+      try { r = t.test(w, ctx || {}); } catch { r = null; }
+      return { label: t.label, ok: r ? r.ok : null, say: r ? r.say : t.label };
+    });
+    const known = res.filter((r) => r.ok !== null);
+    const fits = known.filter((r) => r.ok).length;
+    const need = studNeed(p, known.length);
+    return { res, fits, known: known.length, total: res.length, need, match: known.length > 0 && fits >= need };
+  }
+  // What a wolf's own page can tell the planner. His generation is only known
+  // if Twill already holds his family tree (a wolf in the tray or a project).
+  function studCtx(id) {
+    const g = id && ped && ped[id] ? genNum(ped[id]) : null;
+    return { stats: birthStats(), gen: g };
+  }
+
+  // --- the hub screens: your plans, and one plan's editor
+  // ============================================================ stud tab
+  /* Stud Tab: what your studs earn and what you pay in stud fees, read from the
+     User Log pages you open yourself (filtered by "stud"). Each line is kept
+     once, by its kind, time and wolves. A fee leaves when a request is sent and
+     comes back when it's removed or rejected, so each request is followed from its Sent
+     line, matched by the stud and your wolf. Nothing is fetched: older lines
+     only arrive when you open older log pages. A line can be left out of every
+     total: it stays kept, marked out, so reading its page again can't count it. */
+  const STAB_KINDS = [
+    ['earn', /^Accepted a stud request between/i],
+    ['sent', /^Sent a stud request to/i],
+    ['back', /^Removed a stud request to/i],
+    ['acc', /^Had a stud request accepted from/i],
+    ['rej', /^The stud request to .+ was rejected/i]
+  ];
+  // What can be followed in his pups. A pup has one base and one pair of eyes, but any number of markings, and up to 3 mutations.
+  const STAB_TRAITS = [['base', 'Bases', 'Base'], ['eyes', 'Eyes', 'Eyes'], ['mark', 'Markings', 'Marking'], ['mut', 'Mutations', 'Mutation']];
+  const stabTraitNames = (k) => (k === 'base' ? Object.values(GENETICS.bases).map((x) => x.n) : k === 'eyes' ? Object.values(GENETICS.eyes).map((x) => x.n)
+    : k === 'mut' ? Object.values(GENETICS.muts).map((x) => x.n)
+    : Object.keys(GENETICS.marks).map((n) => n.replace(/(^|[\s-])\w/g, (c) => c.toUpperCase())));
+  const STAB_ORDER = { sent: 0, earn: 1, acc: 2, back: 3, rej: 3 };
+  function stabLoad() {
+    const s = load('studtab', null) || {};
+    const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+    return {
+      rows: s.rows && typeof s.rows === 'object' ? s.rows : {},
+      names: s.names && typeof s.names === 'object' ? s.names : {},
+      male: s.male && /^\d+$/.test(String(s.male)) ? String(s.male) : '',
+      costs: Object.fromEntries(Object.entries(s.costs && typeof s.costs === 'object' && !Array.isArray(s.costs) ? s.costs : {})
+        .map(([id, l]) => [id, (Array.isArray(l) ? l : []).filter((c) => c && (c.sc || c.gc))])),
+      before: Object.fromEntries(Object.entries(s.before && typeof s.before === 'object' ? s.before : {})
+        .map(([id, b]) => [id, { sc: num(b && b.sc), gc: num(b && b.gc) }])),
+      hand: (Array.isArray(s.hand) ? s.hand : []).filter((x) => x && (x.sc || x.gc)),
+      // Each Breeding Male's own record, kept by hand: refreshes, pups, what they carried, and sales.
+      pups: Object.fromEntries(Object.entries(s.pups && typeof s.pups === 'object' && !Array.isArray(s.pups) ? s.pups : {}).map(([id, p]) => [id, {
+        ref: num(p && p.ref), total: num(p && p.total), any: num(p && p.any),
+        on: (p && Array.isArray(p.on) ? p.on : []).filter((x) => x && x.n && STAB_TRAITS.some(([k]) => k === x.k)).map((x) => ({ k: x.k, n: String(x.n), c: num(x.c) })),
+        sold: (p && Array.isArray(p.sold) ? p.sold : []).filter((x) => x && (x.sc || x.gc))
+      }])),
+      sales: !!s.sales,
+      look: s.look === 'ring' ? 'ring' : 'heart'
+    };
+  }
+  // His record, made the first time something is added to it.
+  const stabPups = (s, id) => (s.pups[id] = s.pups[id] || { ref: 0, total: 0, any: 0, on: [], sold: [] });
+  const stabSave = (s) => save('studtab', s);
+  function stabFee(text) {
+    const m = String(text).match(/(?:\bfor|fee was|and was)\s+([\d,]+)\s*(SC|GC)\b/i);
+    if (!m) return null;
+    const n = Number(m[1].replace(/,/g, ''));
+    return m[2].toUpperCase() === 'GC' ? { sc: 0, gc: n } : { sc: n, gc: 0 };
+  }
+  // The stud lines in the User Log table in front of you.
+  function stabReadLog() {
+    const out = [];
+    for (const tr of document.querySelectorAll('table tbody tr')) {
+      const td = tr.querySelectorAll('td');
+      if (td.length < 2) continue;
+      const text = td[0].textContent.replace(/\s+/g, ' ').trim();
+      const kind = (STAB_KINDS.find(([, re]) => re.test(text)) || [])[0];
+      if (!kind) continue;
+      const at = td[1].textContent.trim();
+      if (!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(at)) continue;
+      const ids = [...td[0].querySelectorAll('a[href*="/wolf/"]')]
+        .map((a) => (String(a.getAttribute('href')).match(/\/wolf\/(\d+)/) || [])[1]).filter(Boolean);
+      if (ids.length < 2) continue;
+      const fee = stabFee(text);
+      if (kind !== 'acc' && !fee) continue;
+      // earn: a is your stud, b the other wolf. Every other kind: a is the stud, b your wolf.
+      const row = { k: kind, a: ids[0], b: ids[1], at };
+      if (fee) { row.sc = fee.sc; row.gc = fee.gc; }
+      out.push({ key: kind + '|' + at + '|' + ids[0] + '|' + ids[1], row, cell: td[0] });
+    }
+    return out;
+  }
+  const stabZ = () => ({ sc: 0, gc: 0 });
+  const stabAdd = (t, r, sign) => { t.sc += (sign || 1) * (Number(r.sc) || 0); t.gc += (sign || 1) * (Number(r.gc) || 0); };
+  function stabSum(s) {
+    const rows = Object.values(s.rows).filter((r) => r && r.at && STAB_ORDER[r.k] != null)
+      .sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : STAB_ORDER[x.k] - STAB_ORDER[y.k]));
+    const t = { earned: stabZ(), paid: stabZ(), sent: stabZ(), back: stabZ(), wait: stabZ(), handEarned: stabZ(), handPaid: stabZ(),
+      nEarn: 0, nSent: 0, nBack: 0, nRej: 0, nWait: 0, nPaid: 0, nOut: 0, out: stabZ(), unknown: 0, byStud: {}, months: {},
+      week: { earned: stabZ(), paid: stabZ() }, month: { earned: stabZ(), paid: stabZ() }, latestStud: '', from: (rows.find((r) => !r.out) || { at: '' }).at };
+    const weekAgo = Date.now() - 7 * 864e5;
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    const when = (at) => new Date(String(at).replace(' ', 'T')).getTime();
+    const mon = (at) => { const m = String(at).slice(0, 7); return (t.months[m] = t.months[m] || { earned: stabZ(), paid: stabZ() }); };
+    const count = (side, at, r) => {
+      stabAdd(mon(at)[side], r);
+      if (when(at) >= weekAgo) stabAdd(t.week[side], r);
+      if (String(at).slice(0, 7) === thisMonth) stabAdd(t.month[side], r);
+    };
+    const open = {};
+    for (const r of rows) {
+      const pair = r.a + '|' + r.b;
+      if (r.k === 'earn' && r.out) { t.nOut++; stabAdd(t.out, r); continue; }
+      if (r.k === 'earn') {
+        stabAdd(t.earned, r); t.nEarn++;
+        stabAdd((t.byStud[r.a] = t.byStud[r.a] || stabZ()), r);
+        count('earned', r.at, r);
+        t.latestStud = r.a;
+      } else if (r.k === 'sent') {
+        (open[pair] = open[pair] || []).push(r);
+        stabAdd(t.sent, r); t.nSent++;
+      } else if (r.k === 'back' || r.k === 'rej') {
+        const q = open[pair];
+        if (q && q.length) { stabAdd(t.back, q.shift()); if (r.k === 'rej') t.nRej++; else t.nBack++; }
+      } else if (r.k === 'acc') {
+        const q = open[pair];
+        if (q && q.length) { const f = q.shift(); stabAdd(t.paid, f); t.nPaid++; count('paid', r.at, f); } else t.unknown++;
+      }
+    }
+    for (const q of Object.values(open)) for (const f of q) { stabAdd(t.wait, f); t.nWait++; }
+    for (const x of s.hand) {
+      const side = x.k === 'earned' ? 'earned' : 'paid';
+      stabAdd(side === 'earned' ? t.handEarned : t.handPaid, x);
+      if (/^\d{4}-\d\d-\d\d/.test(x.at || '')) count(side, x.at, x);
+    }
+    t.allEarned = stabZ(); stabAdd(t.allEarned, t.earned); stabAdd(t.allEarned, t.handEarned);
+    t.allPaid = stabZ(); stabAdd(t.allPaid, t.paid); stabAdd(t.allPaid, t.handPaid);
+    return t;
+  }
+  let stabTicks = () => {};   // redraws the ticks on an open User Log, set by the Studs module
+  const stabMoney = (v) => {
+    const p = [];
+    if (v.sc) p.push(Math.round(v.sc).toLocaleString('en-GB') + ' SC');
+    if (v.gc) p.push(Math.round(v.gc).toLocaleString('en-GB') + ' GC');
+    return p.length ? p.join(' + ') : '0 SC';
+  };
+  // Your Breeding Male: the one you linked, else the stud on your newest "Accepted" line.
+  function stabMale(s, t) {
+    const id = s.male || t.latestStud;
+    if (!id) return null;
+    const c = load('coll', {});
+    const n = s.names[id] || (c[id] && c[id].n) || '';
+    const earned = stabZ();
+    stabAdd(earned, t.byStud[id] || stabZ()); stabAdd(earned, s.before[id] || stabZ());
+    const cost = stabZ();
+    for (const x of s.costs[id] || []) stabAdd(cost, x);
+    // Puppy sales only count towards what he cost when the player turns that on.
+    const sold = stabZ(), back = stabZ();
+    for (const x of (s.pups[id] || { sold: [] }).sold) stabAdd(sold, x);
+    stabAdd(back, earned);
+    if (s.sales) stabAdd(back, sold);
+    const parts = [];
+    if (cost.sc) parts.push(back.sc / cost.sc);
+    if (cost.gc) parts.push(back.gc / cost.gc);
+    const frac = parts.length ? Math.min(1, ...parts) : null;
+    return { id, n, linked: !!s.male, earned, sold, back, cost, frac, full: frac != null && frac >= 1 };
+  }
+  // "7 of 10 GC · 3 to go", per currency he cost.
+  function stabProgressText(m) {
+    const bits = [], left = [];
+    for (const [k, u] of [['sc', 'SC'], ['gc', 'GC']]) {
+      if (!m.cost[k]) continue;
+      bits.push(Math.min(m.back[k], m.cost[k]).toLocaleString('en-GB') + ' of ' + m.cost[k].toLocaleString('en-GB') + ' ' + u);
+      if (m.back[k] < m.cost[k]) left.push((m.cost[k] - m.back[k]).toLocaleString('en-GB') + ' ' + u);
+    }
+    return bits.join(', ') + (left.length ? '  ·  ' + left.join(' + ') + ' to go' : '');
+  }
+  const STAB_HEART = 'M24 42 C10 32 4 24 4 16 C4 9 9 5 15 5 C19 5 22 7 24 10 C26 7 29 5 33 5 C39 5 44 9 44 16 C44 24 38 32 24 42 Z';
+  function stabIcon(m, look) {
+    const pct = Math.round((m.frac || 0) * 100);
+    if (look === 'ring') {
+      const c = 2 * Math.PI * 20;
+      const mid = m.full ? '<path class="dk-st-tick" d="M18 24.5 l4 4 l8 -9"/>'
+        : '<text x="24" y="27.5" text-anchor="middle" class="dk-st-pct">' + pct + '%</text>';
+      return h('span', { class: 'dk-st-ico' + (m.full ? ' dk-st-full' : ''), 'aria-hidden': 'true', innerHTML:
+        '<svg viewBox="0 0 48 48"><circle class="dk-st-track" cx="24" cy="24" r="20"/>' +
+        '<circle class="dk-st-arc" cx="24" cy="24" r="20" stroke-dasharray="' + (c * pct / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 24 24)"/>' +
+        '<circle class="dk-st-mid" cx="24" cy="24" r="15"/>' + mid + '</svg>' });
+    }
+    const y = (42 - 37 * pct / 100).toFixed(1);
+    const fill = m.full ? '<rect class="dk-st-fill" x="0" y="0" width="48" height="48"/>'
+      : '<path class="dk-st-fill' + (motionOn() ? '' : ' dk-st-wave') + '" d="M-10 ' + y + ' q6 -3 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V48 H-10 Z"/>';
+    return h('span', { class: 'dk-st-ico' + (m.full ? ' dk-st-full' + (motionOn() ? '' : ' dk-st-beat') : ''), 'aria-hidden': 'true', innerHTML:
+      '<svg viewBox="0 0 48 48"><defs><clipPath id="dk-st-clip"><path d="' + STAB_HEART + '"/></clipPath></defs><g class="dk-st-g">' +
+      '<path class="dk-st-bg" d="' + STAB_HEART + '"/><g clip-path="url(#dk-st-clip)">' + fill + '</g>' +
+      '<path class="dk-st-line" d="' + STAB_HEART + '"/></g></svg>' });
+  }
+
+  let stabView = { cur: 'sc', link: false };
+  // The Stud Tab in small tabs (Overview, Your stud, Pups, By month, By hand), and the
+  // Studs Settings tab, where the set-once things live.
+  const STAB_PARTS = [['over', 'Overview'], ['stud', 'Your stud'], ['pups', 'Pups'], ['month', 'By month'], ['hand', 'By hand']];
+  function stabKit(s) {
+    const redo = () => { stabSave(s); render(); };
+    const lb = (text) => h('div', { class: 'dk-lb', text });
+    const line = (a, b, cls) => h('div', { class: 'dk-st-line2' + (cls ? ' ' + cls : '') }, typeof a === 'string' ? h('span', { text: a }) : a, typeof b === 'string' ? h('span', { class: 'dk-st-m', text: b }) : b);
+    const numIn = (v, label) => h('input', { type: 'number', min: 0, step: 1, value: v || '', placeholder: '0', 'aria-label': label, class: 'dk-st-num' });
+    const curSeg = (get, set) => {
+      const a = h('button', { type: 'button', text: 'SC' }), b = h('button', { type: 'button', text: 'GC' });
+      const show = () => { a.setAttribute('aria-pressed', String(get() === 'sc')); b.setAttribute('aria-pressed', String(get() === 'gc')); };
+      a.onclick = () => { set('sc'); show(); }; b.onclick = () => { set('gc'); show(); };
+      show();
+      return h('div', { class: 'dk-seg dk-st-seg', role: 'group', 'aria-label': 'Silver or Gold Cones' }, a, b);
+    };
+    // − 7 +, or type it. Keeps the keyboard where it was after the redraw.
+    const step = (v, label, set, min) => {
+      const low = min || 0;
+      const go = (n, which) => {
+        set(Math.max(low, Math.min(99999, Math.round(Number(n) || 0))));
+        redo();
+        const el = [...hub.querySelectorAll('[data-dk-step]')].find((x) => x.dataset.dkStep === label + which);
+        if (el && !el.disabled) el.focus();
+      };
+      const inp = h('input', { type: 'number', min: low, step: 1, value: v, 'aria-label': label, 'data-dk-step': label + '=' });
+      inp.addEventListener('change', () => go(inp.value, '='));
+      return h('span', { class: 'dk-st-step' },
+        h('button', { type: 'button', text: '−', disabled: v <= low, 'aria-label': 'One fewer: ' + label, 'data-dk-step': label + '-', onclick: () => go(v - 1, '-') }), inp,
+        h('button', { type: 'button', text: '+', 'aria-label': 'One more: ' + label, 'data-dk-step': label + '+', onclick: () => go(v + 1, '+') }));
+    };
+    const noMale = () => [h('div', { class: 'dk-empty', text: 'No Breeding Male yet. Link him in Settings, or Twill uses the stud on your newest “Accepted” line once it has read one.' }),
+      h('div', { class: 'dk-btns' }, h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Link him in Settings', onclick: () => { save('studsTab', 'set'); render(); } }))];
+    return { redo, lb, line, numIn, curSeg, step, noMale };
+  }
+
+  /* Pups: how many he's had, how many carried the bases, eyes, markings and mutations you follow, and
+     what you sold them for. All by hand, and kept for each Breeding Male on his own. */
+  function renderStudPups(box, s, m) {
+    const { redo, lb, line, numIn, curSeg, step, noMale } = stabKit(s);
+    if (!m) { box.append(...noMale()); return; }
+    const p = stabPups(s, m.id);
+    const sum = (k) => p.on.filter((x) => x.k === k).reduce((a, x) => a + x.c, 0);
+    // There can't be fewer pups than the ones already counted below.
+    const least = () => Math.max(0, sum('base'), sum('eyes'), p.any, ...p.on.map((x) => x.c));
+    box.append(line(h('b', { text: 'Pups so far' }), step(p.total, 'Pups so far', (n) => { p.total = n; }, least())),
+      h('div', { class: 'dk-st-m', text: p.on.length ? 'Add each pup here, then tap + on what it had.' : 'Count his pups here, then follow the bases, eyes, markings or mutations you hope he passes on.' }));
+    const pct = (c) => (p.total ? Math.round(c / p.total * 100) : 0);
+    for (const [k, title] of STAB_TRAITS) {
+      const mine = p.on.filter((x) => x.k === k);
+      // Mutations always show, with a count of every mutated pup, named or not.
+      if (!mine.length && k !== 'mut') continue;
+      const most = () => Math.max(0, ...mine.map((x) => x.c));
+      box.append(lb(title));
+      const grid = h('div', { class: 'dk-st-pups' });
+      const bar = (c, dim) => h('span', { class: 'dk-gl-bar' + (dim ? ' dk-st-dim' : ''), 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct(c) + '%' }));
+      if (k === 'mut') {
+        grid.append(h('b', { class: 'dk-st-tn', text: 'Any mutation' }), bar(p.any), h('span', { class: 'dk-st-m', text: pct(p.any) + '%' }),
+          step(p.any, 'Pups with any mutation', (n) => { p.any = n; p.total = Math.max(p.total, least()); }, most()), h('span'));
+      }
+      for (const x of mine) {
+        grid.append(h('span', { class: 'dk-st-tn', text: x.n }), bar(x.c), h('span', { class: 'dk-st-m', text: pct(x.c) + '%' }),
+          step(x.c, x.n + ' ' + title.toLowerCase(), (n) => { x.c = n; if (k === 'mut') p.any = Math.max(p.any, most()); p.total = Math.max(p.total, least()); }),
+          h('button', { type: 'button', class: 'dk-st-x', text: '×', title: 'Stop following', 'aria-label': 'Stop following ' + x.n, onclick: () => {
+            if (x.c && !confirm('Stop following ' + x.n + '? Its count of ' + x.c + ' goes too.')) return;
+            p.on.splice(p.on.indexOf(x), 1); redo();
+          } }));
+      }
+      if (k !== 'mark' && k !== 'mut') {
+        const other = Math.max(0, p.total - sum(k));
+        grid.append(h('span', { class: 'dk-st-m', text: 'Other' }), bar(other, true), h('span', { class: 'dk-st-m', text: pct(other) + '%' }), h('span', { class: 'dk-st-m dk-st-oth', text: String(other) }), h('span'));
+      }
+      box.append(grid);
+      if (k === 'mark') box.append(h('div', { class: 'dk-st-m', text: 'A pup can have several markings, so these don’t add up to 100%.' }));
+      if (k === 'mut' && mine.length) box.append(h('div', { class: 'dk-st-m', text: 'A pup can have up to 3 mutations, so these don’t add up to 100%.' }));
+    }
+
+    // Follow something new: the kind, then a name Twill knows.
+    const kind = h('select', { 'aria-label': 'What to follow', style: 'flex:none;width:auto' }, ...STAB_TRAITS.map(([k, , one]) => h('option', { value: k, text: one, selected: stabView.trait === k })));
+    const dl = h('datalist', { id: 'dk-st-names' });
+    const inp = h('input', { type: 'text', spellcheck: false, 'aria-label': 'Name to follow', style: 'flex:1;min-width:110px' });
+    inp.setAttribute('list', 'dk-st-names');
+    const err = h('div', { class: 'dk-st-m dk-st-err', 'aria-live': 'polite' });
+    const fill = () => {
+      stabView.trait = kind.value;
+      dl.textContent = ''; for (const n of stabTraitNames(kind.value)) dl.append(h('option', { value: n }));
+      inp.placeholder = { base: 'e.g. Moonloss', eyes: 'Eye colour', mark: 'Marking name', mut: 'e.g. Melanism' }[kind.value];
+    };
+    kind.addEventListener('change', fill); fill();
+    const follow = () => {
+      const want = inp.value.replace(/\s+/g, ' ').trim();
+      if (!want) { inp.focus(); return; }
+      const hit = stabTraitNames(kind.value).find((n) => n.toLowerCase() === want.toLowerCase());
+      if (!hit) { err.textContent = 'Twill doesn’t know “' + want + '”. Check the spelling, or the kind beside it.'; return; }
+      if (p.on.some((x) => x.k === kind.value && x.n === hit)) { err.textContent = 'You already follow ' + hit + '.'; return; }
+      p.on.push({ k: kind.value, n: hit, c: 0 }); redo();
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); follow(); } });
+    box.append(lb('Follow a trait'), h('div', { class: 'dk-st-add' }, kind, inp, dl, h('button', { type: 'button', class: 'dk-btn', text: '+ Follow', onclick: follow })), err);
+
+    box.append(lb('Pups sold' + (p.sold.length ? '  ·  ' + stabMoney(m.sold) : '')));
+    p.sold.forEach((x, i) => box.append(line(x.n || 'A pup', h('span', { class: 'dk-st-m' },
+      stabMoney(x) + (x.at ? '  ·  ' + new Date(x.at + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''), ' ',
+      h('button', { type: 'button', class: 'dk-st-x', text: '×', title: 'Remove', 'aria-label': 'Remove ' + (x.n || 'this sale'), onclick: () => { p.sold.splice(i, 1); redo(); } })))));
+    const what = h('input', { type: 'text', maxLength: 80, placeholder: 'What you sold', 'aria-label': 'What you sold', style: 'flex:1;min-width:110px' });
+    const amt = numIn('', 'What it sold for');
+    const sell = () => {
+      const n = Math.max(0, Math.round(Number(amt.value) || 0));
+      if (!n) { amt.focus(); return; }
+      const c = stabView.soldCur || 'sc';
+      p.sold.unshift({ n: what.value.trim(), sc: c === 'sc' ? n : 0, gc: c === 'gc' ? n : 0, at: new Date().toISOString().slice(0, 10) });
+      redo();
+    };
+    for (const el of [what, amt]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sell(); } });
+    box.append(h('div', { class: 'dk-st-add' }, what, amt, curSeg(() => stabView.soldCur || 'sc', (v) => { stabView.soldCur = v; }), h('button', { type: 'button', class: 'dk-btn', text: '+ Add', onclick: sell })));
+    box.append(h('div', { class: 'dk-st-line2 dk-st-sw' }, h('span', { text: 'Count sales towards what he’s earned back' }),
+      h('button', { type: 'button', class: 'dk-switch', role: 'switch', 'aria-checked': String(s.sales), 'aria-label': 'Count sales towards what he’s earned back',
+        onclick: () => { s.sales = !s.sales; redo(); } })));
+  }
+
+  /* What's counted: every line your studs earned from, under its stud, newest first.
+     Any line, or a whole stud, can be left out of the totals and counted again later. */
+  function renderStabLines(box, s, t, redo) {
+    const all = Object.values(s.rows).filter((r) => r && r.k === 'earn' && r.at).sort((a, b) => (a.at < b.at ? 1 : -1));
+    if (!all.length) return;
+    if (t.nOut) box.append(h('div', { class: 'dk-st-m', text: t.nOut + (t.nOut === 1 ? ' line' : ' lines') + ' left out, ' + stabMoney(t.out) + '.' }));
+    const open = !!stabView.lines;
+    const put = (list, out) => { for (const r of list) if (out) r.out = 1; else delete r.out; redo(); stabTicks(); };
+    box.append(h('div', { class: 'dk-lb' }, h('button', { type: 'button', class: 'dk-hfold', 'aria-expanded': String(open), onclick: () => { stabView.lines = !open; render(); } },
+      h('i', { text: open ? '▾' : '▸' }), 'What’s counted', h('em', { text: (t.nOut ? t.nEarn + ' of ' : '') + all.length + (all.length === 1 ? ' line' : ' lines') }))));
+    if (!open) return;
+    const coll = load('coll', {});
+    // The log never gives a name, so a wolf Twill hasn't met shows its number. Either way it links to its page.
+    const link = (id) => h('a', { href: '/wolf/' + id, text: s.names[id] || (coll[id] && coll[id].n) || '#' + id });
+    const whole = stabView.whole = stabView.whole || {};
+    for (const id of new Set(all.map((r) => r.a))) {
+      const mine = all.filter((r) => r.a === id), counted = mine.filter((r) => !r.out), sum = stabZ();
+      for (const r of counted) stabAdd(sum, r);
+      box.append(h('div', { class: 'dk-st-line2 dk-st-stud' }, h('span', {}, h('b', {}, link(id)), h('span', { class: 'dk-st-m', text: '  ' + stabMoney(sum) })),
+        h('button', { type: 'button', class: 'dk-st-link', text: counted.length ? 'leave all out' : 'count all', onclick: () => put(mine, !!counted.length) })));
+      for (const r of whole[id] ? mine : mine.slice(0, 10)) {
+        const say = r.out ? 'Count it again' : 'Leave it out';
+        box.append(h('div', { class: 'dk-st-line2 dk-st-ln' + (r.out ? ' dk-st-out' : '') },
+          h('span', { class: 'dk-st-m' }, new Date(r.at.replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '  ·  ', link(r.b)),
+          h('span', { class: 'dk-st-m' }, h(r.out ? 's' : 'span', { text: stabMoney(r) }), ' ',
+            h('button', { type: 'button', class: 'dk-st-x', text: r.out ? '↺' : '×', title: say, 'aria-label': say + ': ' + r.at + ', ' + stabMoney(r), onclick: () => put([r], !r.out) }))));
+      }
+      if (mine.length > 10 && !whole[id]) box.append(h('button', { type: 'button', class: 'dk-st-link', style: 'margin-left:12px', text: 'show ' + (mine.length - 10) + ' more', onclick: () => { whole[id] = true; render(); } }));
+    }
+  }
+
+  function renderStudTab(box) {
+    const s = stabLoad();
+    const t = stabSum(s);
+    const m = stabMale(s, t);
+    const { redo, lb, line, numIn, curSeg, step, noMale } = stabKit(s);
+    if (!partOn('stabRead')) box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'The Stud Tab is switched off in Budget › Settings, so your User Log isn’t read. Everything you have is kept.' }));
+    const part = (STAB_PARTS.find(([k]) => k === load('stabPart', 'over')) || STAB_PARTS[0])[0];
+    box.append(h('div', { class: 'dk-st-sub', role: 'tablist', 'aria-label': 'Stud Tab' }, ...STAB_PARTS.map(([k, name]) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(part === k), text: name, onclick: () => { save('stabPart', k); render(); } }))));
+    const nothing = !Object.keys(s.rows).length && !s.hand.length;
+
+    if (part === 'over') {
+      if (nothing) {
+        box.append(h('div', { class: 'dk-empty', text: 'Open your User Log and type stud in the Keyword box. Twill reads the stud lines on each page you open, and keeps each one once. Older pages add older lines.' }));
+        return;
+      }
+      box.append(lb('So far'));
+      const bal = (k) => t.allEarned[k] - t.allPaid[k];
+      const word = (k, u) => {
+        const v = bal(k);
+        return h('b', { class: v > 0 ? 'dk-st-up' : v < 0 ? 'dk-st-down' : '', text: v === 0 ? 'even' : Math.abs(v).toLocaleString('en-GB') + ' ' + u + (v > 0 ? ' ahead' : ' behind') });
+      };
+      box.append(h('div', { class: 'dk-st-bal' },
+        h('span'), h('span', { class: 'dk-st-m', text: 'Silver Cones' }), h('span', { class: 'dk-st-m', text: 'Gold Cones' }),
+        h('span', { class: 'dk-st-m', text: 'Your studs earned' }), h('b', { text: t.allEarned.sc.toLocaleString('en-GB') + ' SC' }), h('b', { text: t.allEarned.gc.toLocaleString('en-GB') + ' GC' }),
+        h('span', { class: 'dk-st-m', text: 'You paid in stud fees' }), h('b', { text: t.allPaid.sc.toLocaleString('en-GB') + ' SC' }), h('b', { text: t.allPaid.gc.toLocaleString('en-GB') + ' GC' }),
+        h('span', { class: 'dk-st-m', text: 'So you’re' }), word('sc', 'SC'), word('gc', 'GC')));
+      const since = t.from ? new Date(t.from.replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      box.append(h('div', { class: 'dk-st-m', style: 'margin-top:4px', text:
+        'From ' + t.nPaid + (t.nPaid === 1 ? ' request of yours a stud accepted' : ' requests of yours that studs accepted') + ', and ' +
+        t.nEarn + (t.nEarn === 1 ? ' request your studs accepted' : ' requests your studs accepted') + (since ? ', back to ' + since : '') + '.  ' +
+        'Last 7 days: earned ' + stabMoney(t.week.earned) + ', paid ' + stabMoney(t.week.paid) + '.' }));
+      renderStabLines(box, s, t, redo);
+      if (t.nSent || t.unknown) {
+        box.append(lb('Fees you paid'));
+        box.append(h('div', { class: 'dk-st-flow' },
+          h('span', { text: 'Paid' }), h('span', { class: 'dk-st-m', text: t.nPaid + ' accepted' }), h('b', { text: stabMoney(t.paid) }),
+          h('span', { text: 'Waiting' }), h('span', { class: 'dk-st-m', text: t.nWait + ' not answered yet' }), h('b', { text: stabMoney(t.wait) })));
+        if (t.unknown) box.append(h('div', { class: 'dk-st-m', text: t.unknown + (t.unknown === 1 ? ' accepted request’s fee isn’t' : ' accepted requests’ fees aren’t') + ' known yet: open older log pages to find the “Sent” line.' }));
+      }
+      return;
+    }
+
+    if (part === 'stud') {
+      if (!m) { box.append(...noMale()); return; }
+      box.append(h('div', { class: 'dk-st-who' },
+        h('div', { class: 'dk-st-nm', text: m.n || '#' + m.id }),
+        h('div', { class: 'dk-st-m' }, m.n ? h('a', { href: 'https://www.wolvden.com/wolf/' + m.id, text: '#' + m.id }) : h('a', { href: 'https://www.wolvden.com/wolf/' + m.id, text: 'Open his page' }),
+          m.n ? '  ·  your Breeding Male' : ' once and his name shows here')));
+      box.append(line('He’s earned', stabMoney(m.earned)));
+      box.append(line('What he cost you', m.cost.sc || m.cost.gc ? stabMoney(m.cost) : 'nothing added yet'));
+      const costs = (s.costs[m.id] = s.costs[m.id] || []);
+      costs.forEach((c, i) => box.append(line(h('span', { class: 'dk-st-m', style: 'padding-left:12px', text: c.n || 'A cost' }),
+        h('span', { class: 'dk-st-m' }, stabMoney(c), ' ', h('button', { type: 'button', class: 'dk-st-x', text: '×', title: 'Remove', 'aria-label': 'Remove ' + (c.n || 'this cost'),
+          onclick: () => { costs.splice(i, 1); redo(); } })))));
+      let cur = 'gc';
+      const what = h('input', { type: 'text', maxLength: 80, placeholder: 'What it was, e.g. the stud fee to breed his mother', 'aria-label': 'What the cost was', style: 'flex:1;min-width:150px' });
+      const amt = numIn('', 'How much');
+      const add = () => {
+        const n = Math.max(0, Math.round(Number(amt.value) || 0));
+        if (!n) { amt.focus(); return; }
+        costs.push({ n: what.value.trim(), sc: cur === 'sc' ? n : 0, gc: cur === 'gc' ? n : 0 });
+        redo();
+      };
+      box.append(h('div', { class: 'dk-st-add' }, what, amt, curSeg(() => cur, (v) => { cur = v; }), h('button', { type: 'button', class: 'dk-btn', text: '+ Add a cost', onclick: add })));
+      const rec = stabPups(s, m.id);
+      box.append(line('Slots refreshed', step(rec.ref, 'Slots refreshed', (n) => { rec.ref = n; })));
+      if (s.sales && (m.sold.sc || m.sold.gc)) box.append(line('Pups sold', stabMoney(m.sold)));
+      if (m.frac != null) {
+        box.append(line(h('b', { class: m.full ? 'dk-st-up' : '', text: m.full ? 'He’s paid for himself' : Math.round(m.frac * 100) + '% of what he cost, earned back' }), stabProgressText(m)),
+          h('span', { class: 'dk-gl-bar' }, h('i', { style: 'width:' + Math.round(m.frac * 100) + '%' })));
+      }
+      return;
+    }
+
+    if (part === 'pups') { renderStudPups(box, s, m); return; }
+
+    if (part === 'month') {
+      const months = Object.keys(t.months).sort().slice(-6);
+      if (!months.length) { box.append(h('div', { class: 'dk-empty', text: 'Nothing to chart yet. Open your User Log and search stud.' })); return; }
+      const k = stabView.cur;
+      box.append(curSeg(() => stabView.cur, (v) => { stabView.cur = v; render(); }));
+      const max = Math.max(1, ...months.map((x) => Math.max(t.months[x].earned[k], t.months[x].paid[k])));
+      const u = k.toUpperCase();
+      box.append(h('div', { class: 'dk-st-months' }, ...months.map((x) => {
+        const e = t.months[x].earned[k], p = t.months[x].paid[k];
+        return h('div', { class: 'dk-st-mo', title: x + ': earned ' + e.toLocaleString('en-GB') + ' ' + u + ', paid ' + p.toLocaleString('en-GB') + ' ' + u },
+          h('i', { class: 'dk-st-e', style: 'height:' + Math.round(e / max * 100) + '%' }), h('i', { class: 'dk-st-p', style: 'height:' + Math.round(p / max * 100) + '%' }));
+      })), h('div', { class: 'dk-st-ml' }, ...months.map((x) => h('span', { text: new Date(x + '-01T12:00').toLocaleDateString('en-GB', { month: 'short' }) }))),
+      h('div', { class: 'dk-st-key' }, h('span', {}, h('i', { class: 'dk-st-e' }), 'earned'), h('span', {}, h('i', { class: 'dk-st-p' }), 'paid')));
+      return;
+    }
+
+    // part === 'hand'
+    box.append(h('div', { class: 'dk-st-m', style: 'margin-bottom:6px', text: 'For anything your User Log doesn’t show.' }));
+    s.hand.forEach((x, i) => box.append(line((x.k === 'earned' ? 'Earned' : 'Paid') + (x.n ? '  ·  ' + x.n : ''),
+      h('span', { class: 'dk-st-m' }, stabMoney(x) + (x.at ? '  ·  ' + new Date(x.at + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''), ' ',
+        h('button', { type: 'button', class: 'dk-st-x', text: '×', title: 'Remove', 'aria-label': 'Remove this fee', onclick: () => { s.hand.splice(i, 1); redo(); } })))));
+    let side = 'paid', cur = 'sc';
+    const bp = h('button', { type: 'button', text: 'Paid' }), be = h('button', { type: 'button', text: 'Earned' });
+    const showSide = () => { bp.setAttribute('aria-pressed', String(side === 'paid')); be.setAttribute('aria-pressed', String(side === 'earned')); };
+    bp.onclick = () => { side = 'paid'; showSide(); }; be.onclick = () => { side = 'earned'; showSide(); };
+    showSide();
+    const amt = numIn('', 'How much');
+    const what = h('input', { type: 'text', maxLength: 80, placeholder: 'What it was for', 'aria-label': 'What the fee was for', style: 'flex:1;min-width:120px' });
+    const add = () => {
+      const n = Math.max(0, Math.round(Number(amt.value) || 0));
+      if (!n) { amt.focus(); return; }
+      s.hand.push({ k: side, n: what.value.trim(), sc: cur === 'sc' ? n : 0, gc: cur === 'gc' ? n : 0, at: new Date().toISOString().slice(0, 10) });
+      redo();
+    };
+    box.append(h('div', { class: 'dk-st-add' }, h('div', { class: 'dk-seg dk-st-seg', role: 'group', 'aria-label': 'Paid or earned' }, bp, be), amt,
+      curSeg(() => cur, (v) => { cur = v; }), what, h('button', { type: 'button', class: 'dk-btn', text: 'Add', onclick: add })));
+  }
+
+  function renderStudSettings(box) {
+    const s = stabLoad();
+    const t = stabSum(s);
+    const m = stabMale(s, t);
+    const { redo, lb, line, numIn } = stabKit(s);
+
+    box.append(lb('Your Breeding Male'));
+    const linkBox = () => {
+      const inp = h('input', { type: 'text', placeholder: 'Paste his page link, e.g. wolvden.com/wolf/17165630', 'aria-label': 'Link to your Breeding Male’s page', style: 'flex:1;min-width:160px' });
+      const go = () => {
+        const id = (inp.value.match(/\/wolf\/(\d+)/) || inp.value.trim().match(/^#?(\d{3,})$/) || [])[1];
+        if (!id) { inp.focus(); inp.select(); return; }
+        s.male = id; stabView.link = false; redo();
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      const row = h('div', { class: 'dk-st-add' }, inp, h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Link him', onclick: go }));
+      if (m) row.append(h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Cancel', onclick: () => { stabView.link = false; render(); } }));
+      return row;
+    };
+    if (m && !stabView.link) {
+      const change = h('button', { type: 'button', class: 'dk-st-link', text: 'change', onclick: () => { stabView.link = true; render(); } });
+      const unlink = s.male ? h('button', { type: 'button', class: 'dk-st-link', text: 'unlink', onclick: () => { s.male = ''; redo(); } }) : null;
+      box.append(line(h('span', {}, h('b', { text: m.n || '#' + m.id }), m.n ? h('span', { class: 'dk-st-m', text: '  #' + m.id }) : null),
+        h('span', { class: 'dk-st-m' }, change, unlink ? '  ·  ' : '', unlink)));
+      box.append(h('div', { class: 'dk-st-m', text: m.linked ? 'Linked by you. Unlink, and Twill uses the stud on your newest “Accepted” line.'
+        : 'The stud on your newest “Accepted” line. Change it to link a different wolf.' }));
+    } else {
+      box.append(linkBox());
+      if (!m) box.append(h('div', { class: 'dk-st-m', text: 'Or Twill uses the stud on your newest “Accepted” line, once it has read one.' }));
+    }
+
+    if (m) {
+      box.append(lb('Earned before Twill could see'));
+      const was = s.before[m.id] || stabZ();
+      const sc = numIn(was.sc, 'Silver Cones he earned before Twill could see'), gc = numIn(was.gc, 'Gold Cones he earned before Twill could see');
+      const keep = () => { s.before[m.id] = { sc: Math.max(0, Math.round(Number(sc.value) || 0)), gc: Math.max(0, Math.round(Number(gc.value) || 0)) }; redo(); };
+      sc.addEventListener('change', keep); gc.addEventListener('change', keep);
+      box.append(h('div', { class: 'dk-st-add' }, sc, h('span', { class: 'dk-st-m', text: 'SC' }), gc, h('span', { class: 'dk-st-m', text: 'GC' })),
+        h('div', { class: 'dk-st-m', text: 'For his earnings on log pages you’ll never open.' }));
+    }
+
+    box.append(lb('His glance card'));
+    const bh = h('button', { type: 'button', text: 'Heart', 'aria-pressed': String(s.look === 'heart'), onclick: () => { s.look = 'heart'; redo(); } });
+    const br = h('button', { type: 'button', text: 'Ring', 'aria-pressed': String(s.look === 'ring'), onclick: () => { s.look = 'ring'; redo(); } });
+    box.append(h('div', { class: 'dk-st-add' }, h('div', { class: 'dk-seg dk-st-seg', role: 'group', 'aria-label': 'Heart or ring' }, bh, br),
+      h('span', { class: 'dk-st-m', text: 'fills as he earns back what he cost' })));
+
+  }
+
+  let studEditId = '', studDraft = null;
+  function renderStuds(box) {
+    studPlans = load('studPlans', []);
+    const list = studList();
+    box.append(h('div', { class: 'dk-sp-tag', text: 'Know him when you see him.' }));
+    if (!partOn('studTag')) box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'The Possible Stud Match tag is switched off in Pack › Settings, so wolf pages aren’t checked. Your plans are kept.' }));
+    box.append(h('div', { class: 'dk-lb', text: 'Your stud plans' }));
+    if (!list.length) box.append(h('div', { class: 'dk-empty', text: 'No plans yet. Describe the Breeding Male you’d like one day, and Twill marks any male who fits when you open his page.' }));
+    const move = (i, d) => {
+      const j = i + d;
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      studPlans = list; saveStuds(); render();
+    };
+    list.forEach((p, i) => {
+      const traits = studTraits(p);
+      const seg = h('div', { class: 'dk-seg dk-sp-onoff' },
+        h('button', { type: 'button', 'aria-pressed': String(p.on !== false), onclick: () => { p.on = true; studPlans = list; saveStuds(); render(); } }, 'On'),
+        h('button', { type: 'button', 'aria-pressed': String(p.on === false), onclick: () => { p.on = false; studPlans = list; saveStuds(); render(); } }, 'Off'));
+      const act = (text, fn, extra) => h('button', Object.assign({ type: 'button', class: 'dk-sp-act', text, onclick: fn }, extra || {}));
+      box.append(h('div', { class: 'dk-sp-plan' + (p.on === false ? ' dk-sp-off' : '') },
+        h('div', { class: 'dk-sp-top' }, h('span', { class: 'dk-sp-n', text: String(i + 1) }), h('b', { text: p.n || 'Untitled plan' }), seg),
+        h('div', { class: 'dk-sp-when', text: (p.when ? 'hoping for: ' + p.when : 'no date') + '  ·  ' + traits.length + (traits.length === 1 ? ' trait' : ' traits') }),
+        traits.length ? h('div', { class: 'dk-sp-pills' }, ...traits.map((t) => h('span', { text: t.label }))) : h('div', { class: 'dk-sp-when', text: 'No traits yet: press Edit to add some.' }),
+        p.notes ? h('div', { class: 'dk-sp-notes', text: p.notes }) : null,
+        h('div', { class: 'dk-sp-acts' },
+          act('Edit', () => { studEditId = p.id; studDraft = JSON.parse(JSON.stringify(p)); screen = 'studedit'; render(); }),
+          act('Copy', () => { const c = JSON.parse(JSON.stringify(p)); c.id = studId(); c.n = (p.n || 'Untitled plan') + ' (copy)'; list.splice(i + 1, 0, c); studPlans = list; saveStuds(); render(); }),
+          act('Delete', () => { if (!confirm('Delete the stud plan “' + (p.n || 'Untitled plan') + '”?')) return; list.splice(i, 1); studPlans = list; saveStuds(); render(); }),
+          act('↑', () => move(i, -1), { title: 'Move up', 'aria-label': 'Move up', disabled: i === 0 }),
+          act('↓', () => move(i, 1), { title: 'Move down', 'aria-label': 'Move down', disabled: i === list.length - 1 }))));
+    });
+    box.append(h('div', { class: 'dk-btns' }, h('button', { type: 'button', class: 'dk-btn dk-primary', text: '+ New stud plan',
+      onclick: () => { studEditId = ''; studDraft = studFix({}); screen = 'studedit'; render(); } })));
+    box.append(h('div', { class: 'dk-note', text: 'Only male wolves are checked, on their own page. Pups and adolescents can match too, since he can grow into the role. If he fits more than one plan, the highest on your list shows first. Nothing about him is kept.' }));
+  }
+
+  function renderStudEdit() {
+    if (!studDraft) { screen = 'g:pack'; render(); return; }
+    const p = studDraft = studFix(studDraft);
+    const box = h('div', {});
+    sheet.append(box);
+    const scroller = () => [sheet, hub];
+    const paint = () => {
+      const ys = scroller().map((el) => el.scrollTop);
+      box.textContent = '';
+      build();
+      scroller().forEach((el, i) => { el.scrollTop = ys[i]; });
+    };
+    const lb = (text, small) => h('div', { class: 'dk-lb dk-sp-lb' }, text, small ? h('small', { text: small }) : null);
+    const seg = (opts, cur, set) => h('div', { class: 'dk-seg dk-sp-seg' }, ...opts.map(([v, text]) =>
+      h('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => { set(v); paint(); } }, text)));
+    const togs = (opts, arr, anyText) => h('div', { class: 'dk-sp-togs' },
+      anyText ? h('button', { type: 'button', class: 'dk-sp-tog', 'aria-pressed': String(!arr.length), onclick: () => { arr.length = 0; paint(); } }, anyText) : null,
+      ...opts.map((o) => h('button', { type: 'button', class: 'dk-sp-tog', 'aria-pressed': String(arr.includes(o)),
+        onclick: () => { const k = arr.indexOf(o); if (k >= 0) arr.splice(k, 1); else arr.push(o); paint(); } }, o)));
+    let listN = 0;
+    // Chips of names Twill knows, with a box to add one more.
+    const picker = (arr, names, placeholder, own) => {
+      const wrap = h('div', {});
+      const chips = h('div', { class: 'dk-sp-chips' }, ...arr.map((n, i) => h('span', { class: 'dk-sp-chip' }, n,
+        h('button', { type: 'button', text: '×', 'aria-label': 'Remove ' + n, onclick: () => { arr.splice(i, 1); paint(); } }))));
+      const id = 'dk-sp-names-' + (listN++);
+      const dl = h('datalist', { id }, ...names().map((n) => h('option', { value: n })));
+      const inp = h('input', { type: 'text', placeholder, spellcheck: false, 'aria-label': placeholder });
+      inp.setAttribute('list', id);
+      const err = h('div', { class: 'dk-sp-err', 'aria-live': 'polite' });
+      const add = () => {
+        // own: a name Twill doesn’t know is kept just as typed.
+        const hit = names().find((n) => norm(n) === norm(inp.value)) || (own ? inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) : '');
+        if (!hit) { err.textContent = inp.value.trim() ? 'Twill doesn’t know “' + inp.value.trim() + '”.' : ''; return; }
+        if (!arr.some((n) => norm(n) === norm(hit))) arr.push(hit);
+        paint();
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+      wrap.append(...(arr.length ? [chips] : []), h('div', { class: 'dk-sp-add' }, inp, dl, h('button', { type: 'button', class: 'dk-btn', text: 'Add', onclick: add })), err);
+      return wrap;
+    };
+    const titled = (x) => x.replace(/\b\w/g, (c) => c.toUpperCase());
+    // Markings by type, with a colour if one is wanted.
+    const typePicker = (arr) => {
+      const f = markPicker('dk-sp-type-col', 'dk-sp-dev');
+      const err = h('div', { class: 'dk-sp-err', 'aria-live': 'polite' });
+      const add = () => {
+        const r = f.read();
+        if (r.err) { err.textContent = r.err; return; }
+        if (!arr.some((g) => g.t === r.t && g.c === r.c && !!g.x === !!r.x)) arr.push(r);
+        paint();
+      };
+      f.inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+      const chips = h('div', { class: 'dk-sp-chips' }, ...arr.map((g, i) => h('span', { class: 'dk-sp-chip' }, markAskLabel(g),
+        h('button', { type: 'button', text: '×', 'aria-label': 'Remove ' + markAskLabel(g), onclick: () => { arr.splice(i, 1); paint(); } }))));
+      return h('div', {}, arr.length ? chips : null, h('div', { class: 'dk-sp-type' }, f.type), h('div', { class: 'dk-sp-add' }, f.inp, f.dl, h('button', { type: 'button', class: 'dk-btn', text: 'Add', 'aria-label': 'Add marking type', onclick: add })), f.dev, err);
+    };
+    const NAMES = {
+      colours: () => { markTables(); return MARK_COLOURS.map(markTitle); },
+      bases: () => Object.values(GENETICS.bases).map((x) => x.n),
+      eyes: () => Object.values(GENETICS.eyes).map((x) => x.n),
+      marks: () => Object.keys(GENETICS.marks).map(titled),
+      pers: () => Object.values(PERSONALITY.p || {}).map((x) => x.n),
+      muts: () => Object.values(GENETICS.muts).map((x) => x.n)
+    };
+
+    function build() {
+      const text = (label, key, ph, small) => {
+        const inp = h('input', { type: 'text', value: p[key] || '', placeholder: ph || '', maxLength: 80, 'aria-label': label });
+        inp.addEventListener('input', () => { p[key] = inp.value.slice(0, 80); });
+        box.append(lb(label, small), inp);
+      };
+      text('Name', 'n', 'e.g. Pennant stud');
+      text('Hoping for', 'when', 'e.g. March 2027', 'optional');
+      const notes = h('textarea', { rows: 2, maxLength: 600, value: p.notes || '', 'aria-label': 'Notes', placeholder: 'Only for you' });
+      notes.addEventListener('input', () => { p.notes = notes.value.slice(0, 600); });
+      box.append(lb('Notes', 'optional, only for you'), notes);
+
+      // Base
+      const b = p.base;
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Base', 'a group, or exact bases'),
+        seg([['group', 'By group'], ['exact', 'Exact bases']], b.mode, (v) => { b.mode = v; })));
+      if (b.mode === 'exact') box.append(picker(b.names, NAMES.bases, 'A base, e.g. Glacier'));
+      else {
+        box.append(h('div', { class: 'dk-sp-row' }, h('span', { text: 'Tone' }), togs(STUD_TONES, b.tone)),
+          h('div', { class: 'dk-sp-row' }, h('span', { text: 'Shade' }), togs(STUD_SHADES, b.shade)),
+          h('div', { class: 'dk-sp-row' }, h('span', { text: 'Tier' }), togs(STUD_TIERS, b.tier, 'Any')));
+        if (b.tone.length || b.shade.length || b.tier.length) {
+          const n = Object.values(GENETICS.bases).filter((x) => {
+            const [tone, shade, tier] = String(x.g || '').split(' ');
+            return (!b.tone.length || b.tone.includes(tone)) && (!b.shade.length || b.shade.includes(shade)) && (!b.tier.length || b.tier.includes(tier || ''));
+          }).length;
+          box.append(h('div', { class: 'dk-sp-m', text: 'That’s ' + n + (n === 1 ? ' base.' : ' bases.') }));
+        }
+      }
+
+      // Eyes
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Eyes', 'any of these')), picker(p.eyes, NAMES.eyes, 'Type an eye colour, e.g. Ice', true));
+
+      // Markings
+      const m = p.marks;
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Markings'),
+        seg([['exact', 'Exact'], ['type', 'Type'], ['colour', 'Colour, any shape']], m.mode, (v) => { if (v !== m.mode) { m.names.length = 0; m.types.length = 0; } m.mode = v; })));
+      if (m.mode === 'type') box.append(typePicker(m.types));
+      else box.append(picker(m.names, m.mode === 'colour' ? NAMES.colours : NAMES.marks, m.mode === 'colour' ? 'A colour, e.g. Antumbra' : 'A marking, e.g. Argent Cape'));
+      if ((m.mode === 'type' ? m.types : m.names).length > 1) box.append(seg([[true, 'All of them'], [false, 'Any one']], !!m.all, (v) => { m.all = v; }));
+
+      // Personality
+      const pe = p.pers;
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Personality'), seg([['exact', 'Exact'], ['group', 'Group']], pe.mode, (v) => { pe.mode = v; })));
+      if (pe.mode === 'group') box.append(togs(STUD_GROUPS, pe.groups));
+      else box.append(picker(pe.names, NAMES.pers, 'A personality, e.g. Humble'));
+
+      // Birth stats
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Birth stats', 'at least, empty for any')));
+      const grid = h('div', { class: 'dk-sp-stats' });
+      for (const [k, word] of STUD_STATS) {
+        const inp = h('input', { type: 'number', min: 0, max: 9999, step: 1, value: p.stats[k] ? String(p.stats[k]) : '', placeholder: 'any', 'aria-label': word + ', at least' });
+        inp.addEventListener('change', () => { const v = Math.max(0, Math.round(Number(inp.value) || 0)); if (v) p.stats[k] = v; else delete p.stats[k]; paint(); });
+        grid.append(h('label', { class: 'dk-sp-stat' }, h('span', { text: word }), inp));
+      }
+      box.append(grid);
+
+      // Generation
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Generation', 'checked on his Family tab'),
+        seg([[0, 'Any'], [1, 'Up to']], Number(p.gen) > 0 ? 1 : 0, (v) => { p.gen = v ? (Number(p.gen) || 4) : 0; })));
+      if (Number(p.gen) > 0) {
+        const g = h('input', { type: 'number', min: 1, max: 99, step: 1, value: String(p.gen), 'aria-label': 'Up to which generation' });
+        g.addEventListener('change', () => { p.gen = Math.max(1, Math.min(99, Math.round(Number(g.value) || 1))); paint(); });
+        box.append(h('div', { class: 'dk-sp-row' }, h('span', { text: 'Up to the' }), g, h('span', { text: ordinal(Number(p.gen)).replace(/^\d+/, '') + ' generation' })));
+      }
+
+      // Mutation
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('Mutation'),
+        seg([['any', 'Don’t mind'], ['none', 'None'], ['has', 'Any'], ['some', 'One of']], p.mut, (v) => { p.mut = v; })));
+      if (p.mut === 'some') box.append(picker(p.muts, NAMES.muts, 'A mutation'));
+
+      // How close counts
+      const n = studTraits(p).length;
+      box.append(h('div', { class: 'dk-sp-sec' }, lb('He’s a match when'), seg(STUD_NEED, p.need, (v) => { p.need = v; })),
+        h('div', { class: 'dk-sp-m', text: n ? 'This plan has ' + n + (n === 1 ? ' trait' : ' traits') + ', so ' + studNeed(p, n) + ' must fit.' : 'Add a trait or two above.' }));
+
+      // Check the wolf on this page, live.
+      const page = currentPage();
+      const w = page.kind === 'wolf' ? readWolfPage() : null;
+      if (w && n) {
+        const chk = h('div', { class: 'dk-sp-check' }, h('b', { text: 'Check ' + (w.n || 'this wolf') + ' (the wolf on this page)' }));
+        if (!isMaleRec(w)) chk.append(h('div', { class: 'dk-sp-m', text: 'Only male wolves are checked.' }));
+        else {
+          const r = studCheck(p, w, studCtx(page.id));
+          studLines(r).forEach((x) => chk.append(x));
+          chk.append(h('div', { class: 'dk-sp-m', text: r.fits + ' of ' + r.known + (r.known === 1 ? ' trait' : ' traits') + (r.match ? ': a Possible Stud Match' : ': not a match') }));
+        }
+        box.append(chk);
+      }
+
+      box.append(h('div', { class: 'dk-btns' },
+        h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Save', onclick: () => {
+          const list = studList();
+          const k = list.findIndex((x) => x.id === p.id);
+          if (k >= 0) list[k] = p; else list.push(p);
+          studPlans = list; saveStuds();
+          studDraft = null; screen = 'g:pack'; render();
+        } }),
+        h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Cancel', onclick: () => { studDraft = null; screen = 'g:pack'; render(); } })));
+    }
+    build();
+  }
+
+  // The ✓ and ✗ lines for a check, shared by the editor and the page's hover.
+  function studLines(r) {
+    const ok = r.res.filter((x) => x.ok === true).map((x) => x.say);
+    const no = r.res.filter((x) => x.ok === false).map((x) => x.say);
+    const un = r.res.filter((x) => x.ok === null);
+    const out = [];
+    if (ok.length) out.push(h('div', { class: 'dk-sp-ok', text: '✓ ' + ok.join('  ·  ') }));
+    if (no.length) out.push(h('div', { class: 'dk-sp-no', text: '✗ ' + no.join('  ·  ') }));
+    for (const x of un) out.push(h('div', { class: 'dk-sp-un', text: '? ' + x.label + (/gen$/.test(x.label) ? ': open his Family tab with him in the Tray to check' : ': not on this page') }));
+    return out;
   }
 
   /* The top of the hub's home screen: a few small cards saying what's going on,
@@ -3803,16 +5548,22 @@
   // show and in what order (Edit, beside the greeting); a card with nothing to
   // say still hides itself.
   const GLANCES = [
-    ['now', 'Happening now'], ['soon', 'Coming up'], ['quest', 'Puppy quest'], ['next', 'Next in a project'],
-    ['goals', 'Goals'], ['tray', 'Tray'], ['remind', 'Reminders'], ['wish', 'Shopping list'], ['notes', 'Notepad'],
-    ['coll', 'Collection'], ['backup', 'Backup'], ['pairs', 'Pair breedings'], ['gifts', 'December gifts']
+    ['roll', 'Rollovers with Twill'], ['stabm', 'Your Breeding Male'], ['now', 'Happening now'], ['moon', 'Lunar Dreams moon'],
+    ['soon', 'Coming up'], ['quest', 'Puppy Quest'], ['next', 'Next in a project'], ['remind', 'Reminders'], ['gifts', 'December gifts'],
+    ['goals', 'Goals'], ['backup', 'Backup'], ['pairs', 'Pair breedings'], ['stab', 'Stud Tab'], ['tray', 'Tray'], ['wish', 'Shopping list'],
+    ['notes', 'Notepad'], ['coll', 'Collection'], ['studs', 'Stud Planner'], ['cool', 'Cooldowns']
   ];
+  const GLANCE_OFF_AT_FIRST = ['roll', 'stab', 'stabm', 'cool'];
   function glancePrefs() {
     const g = load('glances', null) || {};
     const known = GLANCES.map(([id]) => id);
     const order = (Array.isArray(g.order) ? g.order : []).filter((id) => known.includes(id));
     for (const id of known) if (!order.includes(id)) order.push(id);
-    return { order, off: (Array.isArray(g.off) ? g.off : []).filter((id) => known.includes(id)) };
+    const off = (Array.isArray(g.off) ? g.off : []).filter((id) => known.includes(id));
+    // Newer cards that start switched off, until you tick them in Edit.
+    const seen = Array.isArray(g.seen) ? g.seen : [];
+    for (const id of GLANCE_OFF_AT_FIRST) if (!seen.includes(id) && !off.includes(id)) off.push(id);
+    return { order, off, seen: known.slice() };
   }
 
   /* The top of the hub's home screen: small cards saying what's going on,
@@ -3827,6 +5578,7 @@
       h('span', {}, now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), '  ·  ',
         h('button', { type: 'button', class: 'dk-gl-edit', text: 'Edit', title: 'Choose which cards show, and their order',
           onclick: () => { screen = 'glances'; render(); } }))));
+    yearCard(box);
     const grid = h('div', { class: 'dk-glance' });
     box.append(grid);
     const card = (key, value, sub, go, cls) => grid.append(h('button', { type: 'button', class: 'dk-gl' + (cls ? ' ' + cls : ''), onclick: go },
@@ -3859,7 +5611,7 @@
         const q = load('pupquest', null);
         const pq = modules.find((x) => x.id === 'pupquest');
         if (!q || !Array.isArray(q.req) || !q.req.length || (pq && !isOn(pq))) return;
-        card('Puppy quest', q.req.slice(0, 2).join(' or ') + (q.req.length > 2 ? ' (+' + (q.req.length - 2) + ')' : ''),
+        card('Puppy Quest', q.req.slice(0, 2).join(' or ') + (q.req.length > 2 ? ' (+' + (q.req.length - 2) + ')' : ''),
           questWhen(q).short, () => { screen = 'quest'; render(); });
       },
       next() {
@@ -3879,13 +5631,31 @@
         card('Tray', pl(inTray.length, 'wolf', 'wolves'), inTray.slice(0, 3).map((id) => (coll[id] && coll[id].n) || '#' + id).join(', ') + (inTray.length > 3 ? '…' : ''),
           () => { screen = 'tray'; render(); });
       },
+      cool() {
+        const c = load('cooldowns', null);
+        if (!c || !Array.isArray(c.mine) || !c.mine.length) return;
+        const gone = Math.floor((Date.now() - c.at) / 1000);
+        const left = (x) => Math.max(0, x.secs - gone);
+        const span = (sec) => sec >= 86400 ? pl(Math.round(sec / 86400), 'day', 'days') : sec >= 3600 ? pl(Math.round(sec / 3600), 'hour', 'hours') : pl(Math.max(1, Math.ceil(sec / 60)), 'min', 'min');
+        const ready = c.mine.filter((x) => !x.note && (x.ready || left(x) === 0));
+        const wait = c.mine.filter((x) => !x.note && !x.ready && left(x) > 0).sort((a, b) => left(a) - left(b));
+        const game = (c.game || []).filter((x) => x.secs && left(x) > 0).sort((a, b) => (a.n === 'Season') - (b.n === 'Season')).map((x) => x.n === 'Season'
+          ? x.now + ' ends in ' + span(left(x))
+          : (x.n.match(/\((.+)\)/) || [, ''])[1] + ' weather changes in ' + span(left(x)));
+        card('Cooldowns', ready.length ? ready.length + ' ready  ·  ' + ready.map((x) => x.n).join(', ') : 'Nothing ready yet',
+          h('span', { class: 'dk-gl-m' },
+            wait.length ? h('span', { style: 'display:block', text: wait.map((x) => x.n + ' in ' + span(left(x))).join('  ·  ') }) : null,
+            game.length ? h('span', { style: 'display:block', text: game.join('  ·  ').replace(/^ weather/, 'Weather') }) : null),
+          () => { location.href = '/cooldowns'; }, 'dk-gl-wide');
+      },
       remind() {
         const all = Object.values(remindersAll()).filter((r) => r && r.t);
         if (!mod('remind') || !all.length) return;
         // The one due soonest first, then the newest.
         const first = all.slice().sort((a, b) => ((reminderDue(a).days ?? 1e9) - (reminderDue(b).days ?? 1e9)) || ((b.at || 0) - (a.at || 0)))[0];
         const due = reminderDue(first).text;
-        card('Reminders', pl(all.length, 'wolf', 'wolves'), (first.n ? first.n + ': ' : '') + first.t + (due ? '  ·  ' + due : ''),
+        const acct = all.some((r) => r.rn != null);
+        card('Reminders', acct ? pl(all.length, 'reminder', 'reminders') : pl(all.length, 'wolf', 'wolves'), (first.n ? first.n + ': ' : '') + first.t + (due ? '  ·  ' + due : ''),
           () => { screen = 'remind'; render(); });
       },
       wish() {
@@ -3900,7 +5670,7 @@
         const nt = mod('notes');
         if (!nt || !list.length) return;
         const n = list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
-        const text = String(n.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+        const text = String(n.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
         card('Notepad', n.title || 'Untitled note', text ? '“' + text.slice(0, 48) + (text.length > 48 ? '…' : '') + '”' : 'an empty note',
           () => { toggleHub(false); nt.open(); });
       },
@@ -3925,6 +5695,84 @@
         card('Pair breedings', Math.max(0, seen.c - seen.u) + ' of ' + seen.c + ' left', 'read from Pair Lists',
           bp ? () => { toggleHub(false); bp.open(); } : () => {});
       },
+      studs() {
+        const list = studList();
+        if (!list.length) return;
+        const on = list.filter((p) => p.on !== false);
+        card('Stud Planner', pl(on.length, 'plan on', 'plans on'), on.length ? 'first choice: ' + (on[0].n || 'Untitled plan') : 'all switched off',
+          () => { save('studsTab', 'plan'); screen = 'studs'; render(); });
+      },
+      stab() {
+        if (!mod('studs')) return;
+        const s = stabLoad();
+        if (!Object.keys(s.rows).length && !s.hand.length) return;
+        const t = stabSum(s);
+        const v = (k, u) => {
+          const n = t.allEarned[k] - t.allPaid[k];
+          return h('b', { class: n > 0 ? 'dk-st-up' : n < 0 ? 'dk-st-down' : '', text: (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB') + ' ' + u });
+        };
+        grid.append(h('button', { type: 'button', class: 'dk-gl', onclick: () => { save('studsTab', 'tab'); screen = 'studs'; render(); } },
+          h('span', { class: 'dk-gl-c', 'aria-hidden': 'true', text: '›' }), h('span', { class: 'dk-gl-k', text: 'Stud Tab' }),
+          h('span', { class: 'dk-gl-v dk-st-pills' }, v('sc', 'SC'), ' ', v('gc', 'GC')),
+          h('span', { class: 'dk-gl-m', text: 'this month: earned ' + stabMoney(t.month.earned) + ', paid ' + stabMoney(t.month.paid) })));
+      },
+      stabm() {
+        if (!mod('studs')) return;
+        const s = stabLoad();
+        const m = stabMale(s, stabSum(s));
+        if (!m || m.frac == null) return;
+        const v = m.full ? h('span', { class: 'dk-gl-v' }, h('b', { text: 'He’s paid for himself' }))
+          : h('span', { class: 'dk-gl-v' }, h('b', { text: Math.round(m.frac * 100) + '%' }), ' of what he cost, earned back');
+        grid.append(h('button', { type: 'button', class: 'dk-gl dk-gl-wide dk-gl-stud', onclick: () => { save('studsTab', 'tab'); screen = 'studs'; render(); } },
+          stabIcon(m, s.look), h('span', { class: 'dk-st-txt' }, h('span', { class: 'dk-gl-k', text: m.n || 'Your Breeding Male' }), v,
+            h('span', { class: 'dk-gl-m', text: m.full ? 'earned ' + stabMoney(m.back) + '  ·  cost ' + stabMoney(m.cost) : stabProgressText(m) }))));
+      },
+      moon() {
+        if (!magicOn('moon')) return;
+        const x = runs.find((r) => r.ev.lunar && r.r.on);
+        if (!x) return;
+        const d = Math.min(7, Math.max(1, daysBetween(x.r.start, now) + 1));
+        const PHASE = ['Waxing crescent', 'First quarter', 'Waxing gibbous', 'Waxing gibbous', 'Waxing gibbous', 'Nearly full', 'Full moon'];
+        const lit = Math.round(d / 7 * 100);
+        const disc = h('span', { class: 'dk-moon-disc', 'aria-hidden': 'true' },
+          h('i', { class: 'dk-moon-lit', style: 'clip-path:inset(0 0 0 ' + (100 - lit) + '%)' }),
+          h('i', { class: 'dk-crater', style: 'left:58%;top:22%;width:17%;height:17%' }), h('i', { class: 'dk-crater', style: 'left:66%;top:58%;width:11%;height:11%' }));
+        const stars = [[12, 18, 0], [70, 22, 1], [88, 62, 1.8], [40, 78, 0.5], [60, 8, 2.2]]
+          .map(([x2, y, dl]) => h('i', { class: 'dk-twk', style: 'left:' + x2 + '%;top:' + y + '%;animation-delay:-' + dl + 's' }));
+        grid.append(h('button', { type: 'button', class: 'dk-gl dk-gl-wide dk-gl-moon', onclick: () => { eventId = x.ev.id; screen = 'event'; render(); } },
+          ...stars, disc, h('span', { class: 'dk-moon-t' }, h('span', { class: 'dk-gl-k', text: 'Lunar Dreams' }),
+            h('span', { class: 'dk-gl-v', text: PHASE[d - 1] + '  ·  day ' + d + ' of 7' }),
+            h('span', { class: 'dk-gl-m', text: d === 7 ? 'ends tonight at 23:59' : 'ends Thursday at 23:59' }))));
+      },
+      roll() {
+        const st = rollState();
+        if (!st) return;
+        const since = new Date(st.since).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        const next = ROLL_MS.find((m) => m > st.n) || (Math.floor(st.n / 1000) + 1) * 1000;
+        const open = () => { if (mod('remind')) { screen = 'remind'; render(); } };
+        if (!magicOn('cake')) {
+          card('With Twill', pl(st.n, 'rollover', 'rollovers'), 'since ' + since + '  ·  ' + next + ' next', open);
+          return;
+        }
+        // Rolloverversary: every 24 rollovers is a Wolvden year with Twill.
+        const yrs = Math.floor(st.n / 24), into = st.n % 24;
+        const at = ROLL_MS.findIndex((m) => m > st.n);
+        const from = Math.max(0, (at < 0 ? ROLL_MS.length : at) - 3);
+        const today = new Date().toDateString();
+        const glow = st.msAt && new Date(st.msAt).toDateString() === today && magicOn('glow');
+        const cake = h('span', { class: 'dk-cake', 'aria-hidden': 'true', innerHTML:
+          '<svg viewBox="0 0 46 46"><path class="dk-flame" d="M23 4c2.6 3 3.2 5.4 1.6 7.4-.9 1.1-2.3 1.1-3.2 0-1.6-2-1-4.4 1.6-7.4z"/>' +
+          '<rect class="dk-cake-c" x="21.6" y="12" width="2.8" height="8" rx="1"/><rect class="dk-cake-t" x="8" y="20" width="30" height="9" rx="2"/>' +
+          '<path class="dk-cake-i" d="M8 24c3 2 5 2 7.5 0s5-2 7.5 0 5 2 7.5 0 5-2 7.5 0"/>' +
+          '<rect class="dk-cake-b" x="5" y="29" width="36" height="11" rx="2"/><rect class="dk-cake-p" x="3" y="40" width="40" height="2.4" rx="1.2"/></svg>' });
+        grid.append(h('button', { type: 'button', class: 'dk-gl dk-gl-wide dk-gl-cake' + (glow ? ' dk-glow' : ''), onclick: open },
+          cake, h('span', { class: 'dk-cake-txt' },
+            h('span', { class: 'dk-gl-k', text: yrs ? yrs + ' Wolvden ' + (yrs === 1 ? 'year' : 'years') + ' with Twill' : 'Rollovers with Twill' }),
+            h('span', { class: 'dk-gl-v' }, h('b', { text: String(st.n) }), st.n === 1 ? ' rollover together' : ' rollovers together'),
+            h('span', { class: 'dk-gl-bar' }, h('i', { style: 'width:' + Math.round(into / 24 * 1000) / 10 + '%' })),
+            h('span', { class: 'dk-gl-m', text: into + ' of 24 to your ' + ordinal(yrs + 1) + '  ·  ' + (24 - into) + ' to go' + (glow ? '  ·  ' + st.ms + ' reached today!' : '') }),
+            h('span', { class: 'dk-cake-ms' }, ...ROLL_MS.slice(from, from + 6).map((m) => h('span', { class: m <= st.n ? 'dk-on' : '', text: String(m) }))))));
+      },
       gifts() {
         if (now.getMonth() !== 11) return;
         const g = giftCount();
@@ -3938,6 +5786,42 @@
       try { draw[id](); } catch (e) { console.warn('[Twill] glance ' + id, e); }
     }
     if (!grid.childElementCount) grid.append(h('div', { class: 'dk-empty dk-gl-wide', text: 'Nothing to show. Press Edit to choose your cards.' }));
+  }
+
+  /* Your year with Twill: all of January, until you press Done. Where Twill has
+     kept the year's own counts (from 0.39.0 on) it uses those; before that it
+     can only give totals, and says so. */
+  function yearCard(box) {
+    const now = new Date();
+    if (now.getMonth() !== 0) return;
+    const yr = now.getFullYear() - 1;
+    if (load('yearCardDone', 0) >= yr) return;
+    const log = load('yearLog', {});
+    const whole = log.since && log.since <= new Date(yr, 0, 31).getTime() && log[yr];
+    const arch = (load('goalsArchive', {})[yr] || []).length;
+    const notes = (load('notes', {}).notes || []).length;
+    const lore = Object.keys(load('lore', {})).length;
+    const projects = (Array.isArray(proj.list) ? proj.list : []).length;
+    const stats = whole
+      ? [[log[yr].goals || 0, 'goals done'], [log[yr].projects || 0, 'breeding projects started'], [log[yr].ticks || 0, 'ticked in your Collection'],
+         [lore, 'wolves with lore'], [notes, 'notes'], [themeLabel(), 'your theme']]
+      : [[goals.filter((g) => g.done).length + arch, 'goals done'], [projects, 'breeding projects'], [haveCount(), 'ticked in your Collection'],
+         [lore, 'wolves with lore'], [notes, 'notes'], [themeLabel(), 'your theme']];
+    const fmtN = (x) => (typeof x === 'number' ? x.toLocaleString('en-GB') : x);
+    const card = h('div', { class: 'dk-year' },
+      h('div', { class: 'dk-muted', style: 'font-size:11px', text: 'Happy New Year!' }),
+      h('div', { class: 'dk-year-t', text: 'Your ' + yr + ' with Twill' }),
+      h('div', { class: 'dk-year-stats' }, ...stats.map(([n, t]) => h('div', { class: 'dk-year-s' }, h('b', { text: fmtN(n) }), h('span', { text: t })))),
+      whole ? null : h('div', { class: 'dk-muted', style: 'font-size:11px;margin-top:6px',
+        text: 'These are totals so far. From now on Twill keeps each year’s own counts, so next January’s is the year itself.' }));
+    const copy = h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Copy for Discord', onclick: async () => {
+      const txt = '**My ' + yr + ' with Twill**\n' + stats.map(([n, t]) => fmtN(n) + ' ' + t).join(' · ');
+      try { await navigator.clipboard.writeText(txt); copy.textContent = 'Copied'; } catch { copy.textContent = 'Couldn’t copy'; }
+      setTimeout(() => { copy.textContent = 'Copy for Discord'; }, 1400);
+    } });
+    card.append(h('div', { class: 'dk-btns', style: 'margin-top:8px' }, copy,
+      h('button', { type: 'button', class: 'dk-btn', text: 'Done', onclick: () => { save('yearCardDone', yr); render(); } })));
+    box.append(card);
   }
 
   // Edit: tick which glance cards show, and move them up or down.
@@ -3963,7 +5847,34 @@
   // Goals are yours to write. A goal can carry a counter, and where Twill
   // already counts the thing (markings ticked in your Collection) it fills that
   // in itself rather than asking you to keep score.
+  /* In January, Goals offers a fresh start: last year's finished goals are put
+     away in that year's list (goalsArchive), which can still be opened, and the
+     unfinished ones carry on. Nothing is deleted. */
+  let goalsYearView = '';
+  let glowGoal = null;   // Magic: the goal just ticked done, glowing once
   function renderGoals(box) {
+    const now = new Date(), y = now.getFullYear();
+    const done = goals.filter((g) => g.done);
+    if (now.getMonth() === 0 && done.length && load('goalsFresh', 0) < y) {
+      const later = load('goalsLater', 0) === y;
+      if (!later) {
+        box.append(h('div', { class: 'dk-gl-banner' },
+          h('b', { text: 'A fresh start for ' + y + '?' }),
+          h('div', { text: 'Put away your ' + done.length + ' finished goal' + (done.length === 1 ? '' : 's') + ' from ' + (y - 1) +
+            (goals.length > done.length ? ' and keep the ' + (goals.length - done.length) + ' you’re still working on.' : '.') }),
+          h('div', { class: 'dk-btns', style: 'margin-top:5px' },
+            h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Start ' + y, onclick: () => {
+              const arch = load('goalsArchive', {});
+              arch[y - 1] = (arch[y - 1] || []).concat(done);
+              save('goalsArchive', arch);
+              goals = goals.filter((g) => !g.done);
+              saveGoals();
+              save('goalsFresh', y);
+              render();
+            } }),
+            h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Not now', onclick: () => { save('goalsLater', y); render(); } }))));
+      }
+    }
     box.append(h('div', { class: 'dk-lb', text: 'Goals' }));
     const list = h('div');
     box.append(list);
@@ -3976,10 +5887,16 @@
       goals.forEach((g, i) => {
         const tick = h('input', {
           type: 'checkbox', checked: !!g.done, 'aria-label': 'Done: ' + g.text,
-          onchange: (e) => { g.done = e.target.checked; saveGoals(); paint(); }
+          onchange: (e) => {
+            g.done = e.target.checked;
+            if (g.done) g.doneAt = Date.now(); else delete g.doneAt;
+            bumpYear('goals', g.done ? 1 : -1);
+            glowGoal = g.done && magicOn('glow') ? g : null;
+            saveGoals(); paint();
+          }
         });
         const auto = goalProgress(g);
-        list.append(h('div', { class: 'dk-goal' + (g.done ? ' dk-done' : '') },
+        list.append(h('div', { class: 'dk-goal' + (g.done ? ' dk-done' : '') + (g === glowGoal ? ' dk-glow' : '') },
           tick,
           h('div', { class: 'dk-goal-t' },
             h('span', { text: g.text }),
@@ -4003,6 +5920,20 @@
     });
     box.append(input);
     paint();
+    const arch = load('goalsArchive', {});
+    const years = Object.keys(arch).filter((k) => (arch[k] || []).length).sort().reverse();
+    for (const yr of years) {
+      box.append(h('div', { class: 'dk-row dk-link', onclick: () => { goalsYearView = yr; screen = 'goalsyear'; render(); } },
+        h('div', { class: 'dk-t' }, h('strong', { text: yr }), h('span', { text: arch[yr].length + ' done' })),
+        h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': yr })));
+    }
+  }
+
+  // A put-away year of goals, to look back on.
+  function renderGoalsYear() {
+    const list = (load('goalsArchive', {})[goalsYearView] || []);
+    if (!list.length) { sheet.append(h('div', { class: 'dk-empty', text: 'Nothing put away for ' + goalsYearView + '.' })); return; }
+    for (const g of list) sheet.append(h('div', { class: 'dk-goal dk-done' }, h('span', { text: '✓' }), h('div', { class: 'dk-goal-t' }, h('span', { text: g.text }))));
   }
 
   const saveGoals = () => save('goals', goals);
@@ -4017,30 +5948,347 @@
     return null;
   }
 
-  function renderModules() {
+  /* Where an old screen now lives. Hints, glance cards and links all over Twill
+     still say screen = 'tray' or 'studs'; this sends each to its group and tab. */
+  function screenHome(s) {
+    if (s === 'studs') {
+      const t = load('studsTab', 'tab');
+      return t === 'plan' ? ['pack', 'breeding', 'plan'] : t === 'set' ? ['budget', 'set'] : ['budget', 'stab'];
+    }
+    if (s === 'collection') return ['coat', 'collect'];
+    if (s === 'wish') return ['budget', 'shop'];
+    if (s === 'stabRead') return ['budget', 'stab'];
+    if (s === 'studTag') return ['pack', 'set'];
+    const g = groupOf(s);
+    if (!g) return null;
+    if (!g.tabs.length) return [g.id];
+    for (const [k, , subs] of g.tabs) {
+      if (k === s) return [g.id, k];
+      if (subs && subs.some(([sk]) => sk === s)) return [g.id, k, s];
+    }
+    return [g.id];
+  }
+  function redirectScreen() {
+    const to = screenHome(screen);
+    if (!to) return;
+    const [g, tab, sub] = to;
+    if (tab) save('gtab:' + g, tab);
+    if (sub) save('gsub:' + g + ':' + tab, sub);
+    screen = 'g:' + g;
+  }
+
+  function setPartOn(id, on) {
+    core.enabled[id] = on;
+    saveCore();
+    const m = modules.find((x) => x.id === (PART_INFO[id] ? 'studs' : id));
+    if (!m) return;
+    safely(m, 'stop');
+    if (isOn(m)) safely(m, 'start');
+  }
+  function setGroupOn(g, on) {
+    core.enabled['g:' + g.id] = on;
+    saveCore();
     for (const m of modules) {
-      const on = isOn(m);
-      // A module with its own window (Notepad) opens that instead of a settings screen.
-      const open = m.open
-        ? () => { if (!isOn(m)) setModuleOn(m, true); toggleHub(false); m.open(); }
-        : () => { screen = m.id; render(); };
+      if (!g.parts.includes(m.id) && !(m.id === 'studs' && g.parts.some((p) => PART_INFO[p]))) continue;
+      safely(m, 'stop');
+      if (isOn(m)) safely(m, 'start');
+    }
+  }
+  const partName = (id) => PART_INFO[id] ? PART_INFO[id][0] : ((modules.find((m) => m.id === id) || {}).name || id);
+  const partBlurb = (id) => PART_INFO[id] ? PART_INFO[id][1] : ((modules.find((m) => m.id === id) || {}).blurb || '');
+  function partSwitchRow(id) {
+    const on = core.enabled[id] !== false;
+    return h('div', { class: 'dk-row' },
+      h('div', { class: 'dk-t' }, h('strong', { text: partName(id) }), h('span', { text: partBlurb(id) })),
+      h('button', { type: 'button', class: 'dk-switch', role: 'switch', 'aria-checked': String(on),
+        'aria-label': (on ? 'Turn off ' : 'Turn on ') + partName(id), onclick: () => { setPartOn(id, !on); render(); } }));
+  }
+  function smallTabs(list, cur, pick, label) {
+    return h('div', { class: 'dk-st-sub', role: 'tablist', 'aria-label': label }, ...list.map(([k, name]) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(cur === k), text: name, onclick: () => { pick(k); render(); } })));
+  }
+
+  /* A part whose panel is long gets small tabs without being rewritten: its
+     panel is drawn as it always was, then each piece is shown under the tab its
+     heading belongs to. Anything before the first heading sits under the first
+     tab. A heading Twill doesn't know keeps the tab it follows. */
+  const PART_SPLITS = {
+    wardrobe: [['wolf', 'On this wolf', ['Gene colours', 'About']], ['outfits', 'Outfits', ['Outfits']], ['custom', 'Custom decor', ['Custom decor']], ['layers', 'Layer order', ['Layer order']]],
+    hide: [['players', 'Players', ['Hidden players', 'Add someone']], ['words', 'Words', ['Fold chatter topics']], ['where', 'Where', ['What happens where', 'Stub']]],
+    remind: [['yours', 'Your reminders', ['Your reminders']], ['account', 'For your account', ['For your account']]],
+    lore: [['fields', 'Fields', ['Sections and fields', 'Add a field', 'This layout']], ['wolves', 'Your wolves', ['Your wolves', 'Written so far']], ['deleted', 'Deleted', ['Deleted']]]
+  };
+  function splitPanel(box, id, draw) {
+    const parts = PART_SPLITS[id];
+    const key = 'psub:' + id;
+    const cur = (parts.find(([k]) => k === load(key, parts[0][0])) || parts[0])[0];
+    box.append(smallTabs(parts.map(([k, n]) => [k, n]), cur, (k) => save(key, k), partName(id)));
+    const from = box.children.length;
+    draw(box);
+    let at = parts[0][0];
+    for (const el of [...box.children].slice(from)) {
+      if (el.classList.contains('dk-lb')) {
+        const t = el.textContent.trim();
+        const hit = parts.find(([, , heads]) => heads.some((x) => t.startsWith(x)));
+        if (hit) at = hit[0];
+      }
+      if (at !== cur) el.hidden = true;
+    }
+    if (![...box.children].slice(from).some((el) => !el.hidden)) box.append(h('div', { class: 'dk-empty', text: 'Nothing here yet.' }));
+  }
+
+  function renderPart(box, id, g) {
+    if (id === 'plan') { renderStuds(box); return; }
+    if (id === 'stab') { renderStudTab(box); return; }
+    if (id === 'relist') { renderRelist(box); return; }
+    if (id === 'cmonth' || id === 'cbymonth' || id === 'cwhere') { renderCones(box, id); return; }
+    if (id === 'buy' || id === 'stock' || id === 'price') {
+      const w = modules.find((x) => x.id === 'wish');
+      if (!partOn('wish')) box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'Shopping List tags are switched off in Budget › Settings. Your lists are kept.' }));
+      if (w) w.shop(box, id);
+      return;
+    }
+    if (id === 'collect') { renderCollection(); return; }
+    const m = modules.find((x) => x.id === id);
+    if (!m) return;
+    // Notes and Helpers have no Settings tab, so each part carries its own switch.
+    if (!g.tabs.some(([k]) => k === 'set') && g.parts.length > 1) box.append(partSwitchRow(id));
+    else if (!isOn(m) && groupOn(g)) box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: m.name + ' is switched off in ' + g.name + ' › Settings.' }));
+    if (m.open) {
+      box.append(h('div', { class: 'dk-btns', style: 'margin-top:0' }, h('button', { type: 'button', class: 'dk-btn dk-primary',
+        text: 'Open ' + m.name + (id === 'breed' ? '  (Alt+B)' : id === 'notes' ? '  (Alt+N)' : ''),
+        onclick: () => { if (!isOn(m)) setModuleOn(m, true); toggleHub(false); m.open(); } })));
+    }
+    if (!m.settings) return;
+    if (PART_SPLITS[id]) splitPanel(box, id, (b) => m.settings(b));
+    else m.settings(box);
+    if (id === 'lookup') {
+      box.append(h('div', { class: 'dk-row dk-link', style: 'padding-top:4px', onclick: () => { screen = 'recipes'; render(); } },
+        h('div', { class: 'dk-t' }, h('strong', { text: 'Recipes' }), h('span', { text: 'the full catalogue on its own' })),
+        h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': 'Recipes' })));
+    }
+  }
+
+  function renderGroupSettings(box, g) {
+    if (g.id === 'budget') renderStudSettings(box);
+    box.append(h('div', { class: 'dk-lb', text: g.id === 'budget' ? 'Parts' : 'Each part has its own switch' }));
+    for (const id of g.parts) box.append(partSwitchRow(id));
+  }
+
+  function renderGroup(g) {
+    const box = sheet;
+    if (!groupOn(g)) {
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0' }, g.name + ' is switched off in Modules, so none of it runs. Everything you have is kept.  ',
+        h('button', { type: 'button', class: 'dk-btn', text: 'Turn it on', onclick: () => { setGroupOn(g, true); render(); } })));
+    }
+    if (!g.tabs.length) { renderPart(box, g.parts[0], g); return; }
+    const key = 'gtab:' + g.id;
+    const tab = g.tabs.find(([k]) => k === load(key, g.tabs[0][0])) || g.tabs[0];
+    const bar = h('div', { class: 'dk-ctabs', role: 'tablist', 'aria-label': g.name });
+    for (const [k, name] of g.tabs) {
+      bar.append(h('button', { type: 'button', role: 'tab', class: 'dk-ctab', 'aria-selected': String(tab[0] === k),
+        onclick: () => { save(key, k); render(); } }, name, g.id === 'helpers' && tab[0] === k && magicOn('season') ? seasonBit() : null));
+    }
+    box.append(bar);
+    if (tab[0] === 'set') { renderGroupSettings(box, g); return; }
+    if (tab[2]) {
+      const sk = 'gsub:' + g.id + ':' + tab[0];
+      const sub = (tab[2].find(([k]) => k === load(sk, tab[2][0][0])) || tab[2][0])[0];
+      box.append(smallTabs(tab[2], sub, (k) => save(sk, k), tab[1]));
+      renderPart(box, sub, g);
+      return;
+    }
+    renderPart(box, tab[0], g);
+  }
+
+  /* Cones: what went out and came in. Twill reads only stud fees so far (from
+     the Stud Tab); the Currency Log's other kinds join once Twill can read it. */
+  function renderCones(box, part) {
+    const log = Object.values(conesLoad().rows);
+    if (log.length) { renderConesLog(box, part, log); return; }
+    const t = stabSum(stabLoad());
+    const sc = (z) => (z.sc || 0).toLocaleString('en-GB') + ' SC';
+    const gc = (z) => (z.gc || 0).toLocaleString('en-GB') + ' GC';
+    const cell = (text, b) => h(b ? 'b' : 'span', { text });
+    const grid = (rows) => h('div', { class: 'dk-cones' }, ...rows.flat());
+    const stand = (inn, out, f) => {
+      const d = (inn || 0) - (out || 0);
+      return d === 0 ? 'even' : f(Math.abs(d)) + (d > 0 ? ' up' : ' down');
+    };
+    if (part === 'cmonth') {
+      const m = t.month;
+      box.append(h('div', { class: 'dk-lb', style: 'margin-top:0', text: new Date().toLocaleDateString('en-GB', { month: 'long' }) + ', so far' }),
+        grid([[cell(''), cell('Silver Cones', 1), cell('Gold Cones', 1)],
+          [cell('Spent'), cell(sc(m.paid)), cell(gc(m.paid))],
+          [cell('Came in'), cell(sc(m.earned)), cell(gc(m.earned))],
+          [cell('So you’re'), cell(stand(m.earned.sc, m.paid.sc, (n) => n.toLocaleString('en-GB') + ' SC'), 1), cell(stand(m.earned.gc, m.paid.gc, (n) => n.toLocaleString('en-GB') + ' GC'), 1)]]),
+        h('div', { class: 'dk-st-m', style: 'margin-top:6px', text: 'Last 7 days: spent ' + sc(t.week.paid) + ', came in ' + sc(t.week.earned) + '.' }));
+    } else if (part === 'cbymonth') {
+      const ks = Object.keys(t.months).sort().slice(-6);
+      if (!ks.length) box.append(h('div', { class: 'dk-empty', text: 'Nothing counted yet.' }));
+      for (const k of ks) {
+        const m = t.months[k];
+        const name = new Date(k + '-01T12:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+        box.append(h('div', { class: 'dk-st-line2' }, h('b', { text: name }),
+          h('span', { class: 'dk-st-m', text: 'spent ' + sc(m.paid) + (m.paid.gc ? ', ' + gc(m.paid) : '') + '  ·  came in ' + sc(m.earned) + (m.earned.gc ? ', ' + gc(m.earned) : '') })));
+      }
+    } else {
+      box.append(grid([[cell(''), cell('Spent', 1), cell('Came in', 1)],
+        [cell('Stud fees'), cell(sc(t.paid) + (t.paid.gc ? ', ' + gc(t.paid) : '')), cell(sc(t.allEarned) + (t.allEarned.gc ? ', ' + gc(t.allEarned) : ''))]]));
+    }
+    box.append(h('div', { class: 'dk-note', text: 'Only stud fees are counted so far, from your Stud Tab. Open your Currency Log and Twill counts everything on it from then on.' }));
+  }
+
+  function renderConesLog(box, part, log) {
+    const z = () => ({ sc: 0, gc: 0 });
+    const tot = () => ({ out: z(), inn: z() });
+    const add = (t, r) => { for (const c of ['sc', 'gc']) { const v = r[c] || 0; if (v < 0) t.out[c] -= v; else t.inn[c] += v; } };
+    const f = (n, c) => n.toLocaleString('en-GB') + ' ' + c.toUpperCase();
+    const both = (x) => [x.sc ? f(x.sc, 'sc') : '', x.gc ? f(x.gc, 'gc') : ''].filter(Boolean).join(', ') || '0 SC';
+    const cell = (text, b) => h(b ? 'b' : 'span', { text });
+    const grid = (rows) => h('div', { class: 'dk-cones' }, ...rows.flat());
+    const stand = (t, c) => { const d = t.inn[c] - t.out[c]; return d === 0 ? 'even' : f(Math.abs(d), c) + (d > 0 ? ' up' : ' down'); };
+    const now = new Date();
+    const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const from = log.map((r) => r.at).sort()[0];
+    if (part === 'cmonth') {
+      const m = tot(), wk = tot();
+      const weekAgo = Date.now() - 7 * 864e5;
+      for (const r of log) {
+        if (r.at.slice(0, 7) === thisMonth) add(m, r);
+        if (new Date(r.at.replace(' ', 'T')).getTime() >= weekAgo) add(wk, r);
+      }
+      box.append(h('div', { class: 'dk-lb', style: 'margin-top:0', text: now.toLocaleDateString('en-GB', { month: 'long' }) + ', so far' }),
+        grid([[cell(''), cell('Silver Cones', 1), cell('Gold Cones', 1)],
+          [cell('Spent'), cell(f(m.out.sc, 'sc')), cell(f(m.out.gc, 'gc'))],
+          [cell('Came in'), cell(f(m.inn.sc, 'sc')), cell(f(m.inn.gc, 'gc'))],
+          [cell('So you’re'), cell(stand(m, 'sc'), 1), cell(stand(m, 'gc'), 1)]]),
+        h('div', { class: 'dk-st-m', style: 'margin-top:6px', text: 'Last 7 days: spent ' + both(wk.out) + ', came in ' + both(wk.inn) + '.' }));
+    } else if (part === 'cbymonth') {
+      const by = {};
+      for (const r of log) add((by[r.at.slice(0, 7)] = by[r.at.slice(0, 7)] || tot()), r);
+      for (const k of Object.keys(by).sort().slice(-6)) {
+        box.append(h('div', { class: 'dk-st-line2' }, h('b', { text: new Date(k + '-01T12:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) }),
+          h('span', { class: 'dk-st-m', text: 'spent ' + both(by[k].out) + '  ·  came in ' + both(by[k].inn) })));
+      }
+    } else {
+      const by = {};
+      for (const r of log) add((by[r.k] = by[r.k] || tot()), r);
+      const size = (t) => t.out.sc + t.inn.sc + (t.out.gc + t.inn.gc) * 100;
+      const rows = Object.entries(by).sort((a, b) => size(b[1]) - size(a[1]));
+      box.append(grid([[cell(''), cell('Spent', 1), cell('Came in', 1)],
+        ...rows.map(([k, t]) => [cell(k), cell(t.out.sc || t.out.gc ? both(t.out) : '·'), cell(t.inn.sc || t.inn.gc ? both(t.inn) : '·')])]));
+    }
+    box.append(h('div', { class: 'dk-note', text: 'From the Currency Log pages you’ve opened, since ' +
+      new Date(from.replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '. Open older pages to count further back.' }));
+  }
+
+  // Store Front's To relist tab: what the card on Manage Your Trades said last.
+  function renderRelist(box) {
+    const last = load('tradesLast', null);
+    if (!last || !Array.isArray(last.rows)) {
+      box.append(h('div', { class: 'dk-empty', text: 'Open Manage Your Trades and Twill notes here what needs relisting, from what you keep listed.' }));
+      return;
+    }
+    const when = new Date(last.at);
+    box.append(h('div', { class: 'dk-st-m', style: 'margin-bottom:4px', text: 'From your Manage Your Trades page, ' +
+      (new Date().toDateString() === when.toDateString() ? 'today at ' + when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+        : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '.' }));
+    if (!last.rows.length) box.append(h('div', { class: 'dk-empty', text: 'Nothing tracked yet. Add what you like to keep listed under Keep listed.' }));
+    for (const r of last.rows) {
+      box.append(h('div', { class: 'dk-st-line2' }, h('span', { text: r.name }),
+        h('span', { class: 'dk-st-m' }, h('span', { class: 'dk-tag ' + (r.need ? 'dk-warn' : 'dk-good'), text: r.need ? 'list ' + r.need + ' more' : 'stocked' }),
+          '  ' + r.have + ' of ' + r.keep + ' listed')));
+    }
+    if (Array.isArray(last.waiting) && last.waiting.length) {
+      box.append(h('div', { class: 'dk-lb', text: 'Offers waiting' }));
+      for (const t of last.waiting) box.append(h('div', { class: 'dk-st-line2' }, h('a', { href: t.href, text: t.title }), h('span', { class: 'dk-st-m', text: t.offers + (t.offers === 1 ? ' offer' : ' offers') })));
+    }
+    const short = last.rows.filter((r) => r.need > 0);
+    if (short.length) {
+      const copy = h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Copy what to list', onclick: async () => {
+        try { await navigator.clipboard.writeText(short.map((r) => r.name + ': list ' + r.need + ' more (' + r.have + ' of ' + r.keep + ' listed)').join('\n')); } catch { /* clipboard blocked */ }
+        copy.textContent = 'Copied';
+        setTimeout(() => { copy.textContent = 'Copy what to list'; }, 1500);
+      } });
+      box.append(h('div', { class: 'dk-btns' }, copy));
+    }
+  }
+
+  function renderModules() {
+    sheet.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'One switch per module. Its parts each have a switch too, in the module itself.' }));
+    for (const g of GROUPS) {
+      const on = groupOn(g);
+      const many = g.parts.length > 1;
+      const nOn = g.parts.filter((p) => core.enabled[p] !== false).length;
+      const open = () => { screen = 'g:' + g.id; if (g.tabs.some(([k]) => k === 'set')) save('gtab:' + g.id, 'set'); render(); };
       sheet.append(h('div', { class: 'dk-row' },
         h('div', { class: 'dk-t', onclick: open },
-          h('strong', { text: m.name }),
-          h('span', { text: m.blurb })
-        ),
-        h('button', {
-          type: 'button', class: 'dk-switch', role: 'switch',
-          'aria-checked': String(on), 'aria-label': (on ? 'Turn off ' : 'Turn on ') + m.name,
-          onclick: () => { setModuleOn(m, !on); render(); }
-        }),
-        h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': m.name + ' settings', onclick: open })
-      ));
+          h('strong', { text: g.name }),
+          h('span', { text: g.blurb + (many && nOn < g.parts.length ? '  ·  ' + nOn + ' of ' + g.parts.length + ' on' : '') })),
+        h('button', { type: 'button', class: 'dk-switch', role: 'switch', 'aria-checked': String(on), 'aria-label': (on ? 'Turn off ' : 'Turn on ') + g.name,
+          onclick: () => { setGroupOn(g, !on); render(); } }),
+        h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': g.name, onclick: open })));
     }
-    sheet.append(h('div', { class: 'dk-row dk-link', style: 'padding-top:4px', onclick: () => { screen = 'recipes'; render(); } },
-      h('div', { class: 'dk-t' }, h('strong', { text: 'Recipes' }), h('span', { text: 'the full catalogue on its own' })),
-      h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': 'Recipes' })
-    ));
+  }
+
+  // The home page's rows: the four big modules, the three that work on
+  // Wolvden's own pages, then the rest. The first two groups fold.
+  function homeRows(rest) {
+    const pl2 = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    const G = (id) => GROUPS.find((g) => g.id === id);
+    const row = (box, g, sub) => box.append(h('div', { class: 'dk-row dk-link' + (groupOn(g) ? '' : ' dk-dim'), onclick: () => { screen = 'g:' + g.id; render(); } },
+      h('div', { class: 'dk-t' }, h('strong', { text: g.name }), h('span', { text: groupOn(g) ? sub : 'switched off' })),
+      h('button', { type: 'button', class: 'dk-chev', text: '›', 'aria-label': g.name })));
+    const fold = (key, title, summary, fill) => {
+      const open = load('homeFold:' + key, true) !== false;
+      rest.append(h('button', { type: 'button', class: 'dk-lb dk-hfold', 'aria-expanded': String(open),
+        onclick: () => { save('homeFold:' + key, !open); render(); } },
+        h('i', { 'aria-hidden': 'true', text: open ? '▾' : '▸' }), h('span', { text: title }), open ? null : h('em', { text: summary })));
+      if (open) fill();
+    };
+    const sp = studList();
+    const ss = stabLoad();
+    const mon = stabSum(ss).month;
+    // This month's Silver Cones: from the Currency Log once Twill has read one, else stud fees.
+    const ym = new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
+    const allCones = Object.values(conesLoad().rows);
+    const coneMonth = allCones.filter((r) => r.at.slice(0, 7) === ym && r.sc);
+    const diff = allCones.length ? coneMonth.reduce((a, r) => a + r.sc, 0) : (mon.earned.sc || 0) - (mon.paid.sc || 0);
+    const hasMonth = allCones.length ? coneMonth.length > 0 : !!(mon.earned.sc || mon.paid.sc);
+    const np = (Array.isArray(proj.list) ? proj.list : []).length;
+    const attn = Number(load('denAttn', 0)) || 0;
+    const packSub = [attn ? attn + ' need attention' : '', np ? pl2(np, 'project', 'projects') : '', sp.length ? pl2(sp.length, 'stud plan', 'stud plans') : ''].filter(Boolean).join('  ·  ') || 'breeding, the Tray and your den';
+    const nRem = Object.values(remindersAll()).filter((r) => r && r.t).length;
+    const packNeeds = [attn ? attn + ' need attention' : '', nRem ? pl2(nRem, 'reminder', 'reminders') : ''].filter(Boolean).join('  ·  ') || 'Pack, Budget, Coat & Colour, Notes';
+    const relist = (load('tradesLast', null) || {}).rows;
+    const nRelist = Array.isArray(relist) ? relist.filter((r) => r.need > 0).length : 0;
+    const budgetSub = [hasMonth ? (diff ? Math.abs(diff).toLocaleString('en-GB') + ' SC ' + (diff > 0 ? 'up' : 'down') : 'even') + ' this month' : '',
+      nRelist ? nRelist + ' to relist' : ''].filter(Boolean).join('  ·  ') || 'cones, shopping, store front and the Stud Tab';
+    const nHelp = G('helpers').parts.filter((p) => core.enabled[p] !== false).length;
+    fold('pack', 'Your pack', packNeeds, () => {
+      row(rest, G('pack'), packSub);
+      row(rest, G('budget'), budgetSub);
+      row(rest, G('coat'), haveCount() ? haveCount().toLocaleString('en-GB') + ' ticked in your Collection' : 'genetics, and a checklist you tick');
+      row(rest, G('notes'), (nRem ? pl2(nRem, 'reminder', 'reminders') : 'notepad, reminders and lore') + '  ·  Alt+N');
+    });
+    fold('pages', 'On Wolvden’s pages', 'Wardrobe, Item Lookup, Helpers', () => {
+      row(rest, G('wardrobe'), 'custom decor layers, and looks you keep');
+      row(rest, G('lookup'), 'recipes and catalogue links');
+      row(rest, G('helpers'), nHelp + ' of ' + G('helpers').parts.length + ' on');
+    });
+  }
+
+  // Shown once to people who had Twill before the seven modules.
+  function sevenNote(box) {
+    if (!load('seenVersion', '') || load('sevenNote', false)) return;
+    const done = () => { save('sevenNote', true); render(); };
+    box.append(h('div', { class: 'dk-nudge', role: 'status' },
+      h('strong', { text: 'Twill’s modules are tidier.' }),
+      '20 became 7. Everything you had is still here and still on: Store Front and the Shopping List are in Budget, the Tray in Pack, Lore in Notes.',
+      h('div', { class: 'dk-btns', style: 'margin-top:6px' },
+        h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Show me', onclick: () => { save('sevenNote', true); screen = 'modules'; render(); } }),
+        h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'OK', onclick: done }))));
   }
 
   // The genetics module hands its card builders over here so the search can draw
@@ -4199,7 +6447,8 @@
 
     const muts = [...(A.mu || []), ...(B.mu || [])];
     sec('Mutations', muts.length ? muts.join(' · ') : 'Neither shows one',
-      [A.ca, B.ca].some((c) => /carrier/i.test(c || '')) ? 'One of them is a carrier, so a recessive can still surface.'
+      [[idA, A], [idB, B]].some(([id]) => Object.values(carry[id] || {}).includes('yes'))
+        ? [[idA, A], [idB, B]].map(([id, w]) => [w.n || '#' + id, Object.keys(carry[id] || {}).filter((n) => carry[id][n] === 'yes')]).filter(([, l]) => l.length).map(([n, l]) => n + ' carries ' + l.join(' and ') + '.').join(' ') + ' A recessive shows in pups only when both parents show or carry it.'
         : [A.ca, B.ca].some((c) => /unknown/i.test(c || '')) ? 'Carrier status is unknown on at least one, so a hidden recessive is possible.' : null);
 
     // --- the pups' personality: 9 in 10 come from one of the parents' dispositions ---
@@ -4609,6 +6858,22 @@
         const cut = c ? c.length + 1 : k.indexOf(' ') + 1;
         return { k, name: titled(k), group: titled(k.slice(cut) || k), label: titled(k.slice(0, cut).trim() || k), tier: row[0] };
       });
+    } else if (table === 'sets') {
+      /* Sets: each applicator's markings together, so you can see how much of a
+         set you have. Built from the markings' own sources; ticking one here
+         ticks the marking itself (they share the Markings tab's list). */
+      const S = GENETICS.markSources || [];
+      out = [];
+      for (const e of collList('marks')) {
+        const row = GENETICS.marks[e.k];
+        if (!row || row.length < 3) continue;
+        const m = String(S[row[2]] || '').match(/^(.*?)\s*\[(.+)\]$/);
+        if (!m) continue;
+        const kind = /unfolded/i.test(m[1]) ? ', Unfolded' : /set/i.test(m[1]) ? ' set' : '';
+        const src = String(S[row[1]] || '').replace(/\s*applicator$/i, '');
+        // A one-colour set lists its shapes; a one-shape set (Jay, Crawl) lists its colours.
+        out.push({ k: e.k, name: e.name, label: kind === ' set' ? e.label : e.group, tier: e.tier, group: m[2] + kind + (src ? '  ·  ' + src : '') });
+      }
     } else {
       out = Object.entries(GENETICS[table]).map(([k, v]) => ({
         k, name: v.n, label: v.n, group: (table === 'bases' ? v.g : v.s) || 'Other'
@@ -4620,23 +6885,34 @@
 
   function renderCollection() {
     const v = collView;
-    const TABS = [['marks', 'Markings'], ['bases', 'Bases'], ['eyes', 'Eyes']];
+    const TABS = [['marks', 'Markings'], ['bases', 'Bases'], ['eyes', 'Eyes'], ['sets', 'Sets']];
+    let glowSet = null;   // Magic: the set just finished, glowing once
     const label = TABS.find(([t]) => t === v.tab)[1];
     const all = collList(v.tab);
+    // Sets keep their ticks in the Markings list.
+    const store = v.tab === 'sets' ? 'marks' : v.tab;
+    const setTotals = () => {
+      const by = new Map();
+      for (const e of collList('sets')) {
+        const g = by.get(e.group) || by.set(e.group, { got: 0, of: 0 }).get(e.group);
+        g.of++; if (have.marks.has(e.k)) g.got++;
+      }
+      return { done: [...by.values()].filter((g) => g.got === g.of).length, of: by.size };
+    };
     const whole = (t) => Object.keys(GENETICS[t]).length;
     const fmt = (n) => n.toLocaleString('en-GB');
 
     const counts = {};
-    const tabs = h('div', { class: 'dk-ctabs', role: 'tablist' });
-    for (const [t, name] of TABS) {
-      counts[t] = h('small');
-      tabs.append(h('button', {
-        type: 'button', role: 'tab', class: 'dk-ctab', 'aria-selected': String(v.tab === t),
-        onclick: () => { v.tab = t; v.tier = ''; v.open.clear(); render(); }
-      }, name, counts[t]));
-    }
+    for (const [t] of TABS) counts[t] = h('small');
+    const go = (t) => { v.tab = t; v.tier = ''; v.open.clear(); render(); };
+    const sub = (name, on, fn, extra) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: fn }, name, extra || null);
+    const sets = v.tab === 'sets';
+    const tabs = h('div', { class: 'dk-st-sub', role: 'tablist', 'aria-label': 'Collection' },
+      sub('Checklist', !sets, () => { if (sets) go('marks'); }), sub('Sets', sets, () => go('sets'), h('span', {}, ' ', counts.sets)));
+    const kinds = sets ? null : h('div', { class: 'dk-seg dk-ckinds', role: 'group', 'aria-label': 'Checklist' },
+      ...TABS.filter(([t]) => t !== 'sets').map(([t, name]) => h('button', { type: 'button', 'aria-pressed': String(v.tab === t), onclick: () => go(t) }, name, ' ', counts[t])));
     const fill = h('i');
-    sheet.append(tabs, h('div', { class: 'dk-bar' }, fill));
+    sheet.append(tabs, kinds || '', h('div', { class: 'dk-bar' }, fill));
 
     const find = h('input', { type: 'search', class: 'dk-cfind', value: v.q,
       placeholder: 'Search ' + label.toLowerCase(), 'aria-label': 'Search ' + label.toLowerCase() });
@@ -4650,7 +6926,7 @@
       ...tiers.map((t) => h('option', { value: String(t), text: String(t), selected: v.tier === String(t) })))));
     }
     const seg = h('div', { class: 'dk-cseg', role: 'group', 'aria-label': 'Show' });
-    for (const [val, text] of [['all', 'All'], ['left', 'Still to get'], ['got', 'Got']]) {
+    for (const [val, text] of (v.tab === 'sets' ? [['all', 'All'], ['left', 'Still to finish'], ['got', 'Finished']] : [['all', 'All'], ['left', 'Still to get'], ['got', 'Got']])) {
       seg.append(h('button', {
         type: 'button', 'aria-pressed': String(v.show === val), text,
         onclick: (ev) => {
@@ -4665,9 +6941,10 @@
     sheet.append(find, filters, list);
 
     function paint() {
-      for (const [t] of TABS) counts[t].textContent = fmt(have[t].size) + ' of ' + fmt(whole(t));
-      fill.style.width = Math.min(100, Math.round(have[v.tab].size / whole(v.tab) * 100)) + '%';
-      const mine = have[v.tab];
+      const st = setTotals();
+      for (const [t] of TABS) counts[t].textContent = t === 'sets' ? fmt(st.done) + ' of ' + fmt(st.of) : fmt(have[t].size) + ' of ' + fmt(whole(t));
+      fill.style.width = (v.tab === 'sets' ? (st.of ? Math.round(st.done / st.of * 100) : 0) : Math.min(100, Math.round(have[store].size / whole(store) * 100))) + '%';
+      const mine = have[store];
       const q = norm(v.q);
       // Totals per group come from the whole table, so a filter never changes them.
       const sums = new Map();
@@ -4680,7 +6957,11 @@
       for (const e of all) {
         if (q && !norm(e.name).includes(q)) continue;
         if (v.tier !== '' && String(e.tier) !== v.tier) continue;
-        if (v.show !== 'all' && (v.show === 'got') !== mine.has(e.k)) continue;
+        if (v.tab !== 'sets' && v.show !== 'all' && (v.show === 'got') !== mine.has(e.k)) continue;
+        if (v.tab === 'sets' && v.show !== 'all') {
+          const g = sums.get(e.group);
+          if ((v.show === 'got') !== (g.got === g.of)) continue;
+        }
         (shown.get(e.group) || shown.set(e.group, []).get(e.group)).push(e);
       }
       list.textContent = '';
@@ -4695,9 +6976,9 @@
         const open = narrowed || v.open.has(group);
         const sum = sums.get(group);
         list.append(h('button', {
-          type: 'button', class: 'dk-cgrp', 'aria-expanded': String(open),
+          type: 'button', class: 'dk-cgrp' + (glowSet === group ? ' dk-glow' : ''), 'aria-expanded': String(open),
           onclick: () => { if (v.open.has(group)) v.open.delete(group); else v.open.add(group); paint(); }
-        }, h('b', { text: (open ? '▾ ' : '▸ ') + group }), h('span', { text: sum.got + ' of ' + sum.of })));
+        }, h('b', { text: (open ? '▾ ' : '▸ ') + group }), h('span', { text: (v.tab === 'sets' && sum.got === sum.of ? '✓ ' : '') + sum.got + ' of ' + sum.of })));
         if (!open) continue;
         list.append(h('div', { class: 'dk-chips' }, ...entries.map((e) => {
           const got = mine.has(e.k);
@@ -4706,8 +6987,14 @@
             title: e.name + (got ? ', ticked' : ''),
             onclick: () => {
               have = loadHave();   // another tab may have ticked something since
-              if (have[v.tab].has(e.k)) have[v.tab].delete(e.k); else have[v.tab].add(e.k);
+              if (have[store].has(e.k)) { have[store].delete(e.k); bumpYear('ticks', -1); } else { have[store].add(e.k); bumpYear('ticks'); }
               saveHave();
+              // Magic: a set ticked to its last marking glows once.
+              glowSet = null;
+              if (v.tab === 'sets' && magicOn('glow')) {
+                const grp = collList('sets').filter((x) => x.group === group);
+                if (grp.length && grp.every((x) => have.marks.has(x.k))) glowSet = group;
+              }
               paint();
             }
           }, e.label, e.tier != null ? h('span', { class: 'dk-ctier', text: 'T' + e.tier }) : null);
@@ -4731,74 +7018,533 @@
       })));
   }
 
-  // Everything Twill keeps lives under denkit: keys, so a backup is just
-  // those keys gathered into one blob of text.
-  function exportAll() {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(PREFIX)) data[k.slice(PREFIX.length)] = load(k.slice(PREFIX.length), null);
+  // ============================================================== backup
+
+  /* Backup saves everything Twill keeps (every denkit: key) to a file on your
+     computer, and Canto's too (every canto: key) when Canto is here: in the same
+     file, or in one of its own. Opening a file shows what's in it first, in parts
+     you can untick, and notes, goals and the Collection can be added to what's
+     here instead of replacing it. Before anything is written, Twill keeps a copy
+     of how this browser was, for a day, so the whole thing can be undone.
+
+     The file: { twill: 2, saved, from, versions: { twill, canto }, denkit: {...},
+     canto: {...} }. A Canto-only file has no denkit, a Twill-only file no canto.
+     The Copy box's old text ({ denKit: 1, data }) still opens, and a Canto pack
+     file (.md) is handed to Canto. Nothing is sent anywhere: the file is made in
+     the browser and saved by it. */
+  const CANTO_PREFIX = 'canto:';
+  const NO_EXPORT = new Set(['backupUndo']);
+  // This browser's own bookkeeping: never brought in from another one.
+  const NO_IMPORT = new Set(['backupUndo', 'lastBackup', 'backupSnooze', 'firstSeen', 'freshOff']);
+  const BK_PARTS = [
+    { id: 'look', name: 'Look and comfort', keys: ['core', 'hubPos', 'hubTop', 'hubX', 'markPos', 'comfort', 'magic', 'glances', 'xbars', 'wvAnchor', 'genes', 'wardGenes', 'fish', 'dc', 'layoutsOff'] },
+    { id: 'tray', name: 'Tray and pairing', keys: ['tray', 'trayBonds', 'trayPos', 'coll', 'ped', 'carry', 'pairCard', 'pairSeen', 'pairsOnly'] },
+    { id: 'proj', name: 'Projects, Pair Lists and studs', keys: ['proj', 'plProj', 'studPlans', 'studsTab', 'studtab', 'stabPart'] },
+    { id: 'den', name: 'Den Manager and cooldowns', keys: ['den', 'denAttn', 'cooldowns', 'roll', 'pupquest', 'pqWhere', 'lessons', 'social'] },
+    { id: 'notes', name: 'Notes, lore and posts', keys: ['notes', 'lore', 'loreplan', 'snips', 'post', 'postLimit'], add: true },
+    { id: 'goals', name: 'Goals and reminders', keys: ['goals', 'goalsArchive', 'goalsFresh', 'goalsLater', 'remind', 'yearLog', 'yearCardDone'], add: true },
+    { id: 'coll', name: 'Collection and shopping', keys: ['have', 'wish', 'cones', 'trades', 'tradesLast', 'gifts'], add: true },
+    { id: 'wardrobe', name: 'Wardrobe', keys: ['wardrobe'] },
+    { id: 'hide', name: 'Hidden players and topics', keys: ['hide'] }
+  ];
+  const partOfKey = (k) => (BK_PARTS.find((p) => p.keys.includes(k)) || { id: 'other' }).id;
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const plur = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  const sizeOf = (v) => (Array.isArray(v) ? v.length : isObj(v) ? Object.keys(v).length : 0);
+
+  // Every key under one prefix, read as it is saved.
+  function gather(prefix, skip) {
+    const out = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(prefix)) continue;
+        const short = k.slice(prefix.length);
+        if (skip && skip.has(short)) continue;
+        const raw = localStorage.getItem(k);
+        try { out[short] = JSON.parse(raw); } catch { out[short] = raw; }
+      }
+    } catch { /* storage blocked */ }
+    return out;
+  }
+  const loadCanto = (k, fallback) => {
+    try { const v = JSON.parse(localStorage.getItem(CANTO_PREFIX + k)); return v == null ? fallback : v; } catch { return fallback; }
+  };
+  const cantoHere = () => !!window.cantoBackup || loadCanto('files', null) != null;
+  const cantoVersion = () => (window.cantoBackup && window.cantoBackup.version) || null;
+
+  // Your Wolvden name, from the "Welcome back" menu at the top of every page.
+  // It names the file so two accounts' backups never get mixed up. Not kept.
+  function myName() {
+    const b = document.querySelector('.navbar-status .dropdown-toggle');
+    return b ? b.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  const dayStamp = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function backupName(what) {
+    const who = myName().toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return [what, who, dayStamp(new Date())].filter(Boolean).join('-') + '.json';
+  }
+  const bkDay = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const bkTime = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+
+  function makeBackup(withTwill, withCanto) {
+    const out = { twill: 2, saved: new Date().toISOString(), from: myName() || undefined, versions: { twill: VERSION } };
+    if (withCanto) out.versions.canto = cantoVersion() || undefined;
+    if (withTwill) out.denkit = gather(PREFIX, NO_EXPORT);
+    if (withCanto) out.canto = gather(CANTO_PREFIX);
+    return out;
+  }
+  const backupText = (withTwill, withCanto) => JSON.stringify(makeBackup(withTwill, withCanto), null, 1);
+  // Which files "Save everything" makes: one with both, or one each.
+  const bkApart = () => cantoHere() && !!load('backupApart', false);
+  function bkFiles() {
+    if (!cantoHere()) return [['twill', true, false]];
+    return bkApart() ? [['twill', true, false], ['canto', false, true]] : [['twill-canto', true, true]];
+  }
+  function downloadText(name, text) {
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  // Magic: a small parcel beside a saved file's name, tied with string as it's saved.
+  let bkTied = false;
+  const parcel = (tie) => h('span', { class: 'dk-parcel' + (tie ? ' dk-tie' : ''), 'aria-hidden': 'true',
+    innerHTML: '<svg viewBox="0 0 40 30"><rect x="1" y="5" width="38" height="24" rx="3"/><path pathLength="1" d="M20 5V29"/><path pathLength="1" d="M1 17H39"/>' +
+      '<path pathLength="1" d="M20 17C9 3 5 15 20 17"/><path pathLength="1" d="M20 17C31 3 35 15 20 17"/><path pathLength="1" d="M20 17L14 24M20 17L26 24"/></svg>' });
+
+  // Magic: one ripple round the Tray when a wolf joins it.
+  function rippleTray() {
+    const strip = document.getElementById('dk-tray');
+    if (!strip || strip.hidden || !magicOn('ripple') || motionOn()) return;
+    const r = strip.getBoundingClientRect();
+    const ring = h('i', { class: 'dk-tray-rip', 'aria-hidden': 'true', style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px` });
+    ring.addEventListener('animationend', () => ring.remove());
+    document.body.append(ring);
+  }
+
+  function saveEverything() {
+    // The second download waits a moment: some browsers drop two at once.
+    bkFiles().forEach(([what, tw, cn], i) => setTimeout(() => downloadText(backupName(what), backupText(tw, cn)), i * 400));
+    save('lastBackup', Date.now());
+    save('backupSnooze', 0);
+  }
+
+  /* One file's text, read into { denkit, canto, saved, from, versions }, or
+     { pack: text } for a Canto pack file, or null when it is neither. */
+  function readBackup(text) {
+    const t = String(text || '').replace(/^\uFEFF/, '').trim();
+    if (t.startsWith('{')) {
+      let j;
+      try { j = JSON.parse(t); } catch { return null; }
+      if (j && Number(j.twill) >= 2 && (isObj(j.denkit) || isObj(j.canto))) {
+        return { denkit: isObj(j.denkit) ? j.denkit : null, canto: isObj(j.canto) ? j.canto : null,
+          saved: j.saved || null, from: typeof j.from === 'string' ? j.from : '', versions: isObj(j.versions) ? j.versions : {} };
+      }
+      if (j && j.denKit === 1 && isObj(j.data)) return { denkit: j.data, canto: null, saved: j.saved || null, from: '', versions: {} };
+      return null;
     }
-    return JSON.stringify({ denKit: 1, saved: new Date().toISOString(), data }, null, 1);
+    if (/^#\s+\S/m.test(t)) return { pack: t };
+    return null;
+  }
+
+  let incoming = null;     // the backup being looked at: { names, denkit, canto, saved, from, versions }
+  let bkPick = {};         // part id (or 'pack:<id>', 'cantoSettings') -> ticked
+  let bkMode = {};         // part id -> 'add' | 'replace', for the parts that can add
+  let bkNote = '';         // a line for the Backup screen: what went wrong, or what happened
+  let bkTextOpen = false;  // the Copy as text fold
+
+  // Turns what was read from one or more files into the check screen.
+  function lookAt(found, names, only) {
+    const inc = { names, denkit: null, canto: null, saved: null, from: '', versions: {} };
+    for (const f of found) {
+      if (f.denkit) inc.denkit = Object.assign(inc.denkit || {}, f.denkit);
+      if (f.canto) inc.canto = Object.assign(inc.canto || {}, f.canto);
+      if (f.saved && (!inc.saved || f.saved > inc.saved)) inc.saved = f.saved;
+      inc.from = inc.from || f.from;
+      Object.assign(inc.versions, f.versions);
+    }
+    incoming = inc;
+    bkPick = {}; bkMode = {};
+    for (const p of bkTwillParts(inc)) bkPick[p.id] = only !== 'canto';
+    for (const p of bkCantoParts(inc)) bkPick[p.id] = only !== 'twill';
+    for (const p of BK_PARTS) if (p.add) bkMode[p.id] = 'add';
+    bkNote = '';
+    hub.hidden = false;
+    screen = 'restore';
+    render();
+    scheduleClipCheck();
+  }
+
+  // Reads the files someone picked or dropped. A Canto pack file goes to Canto.
+  function openBackupFiles(list, only) {
+    const files = [...(list || [])];
+    if (!files.length) return;
+    Promise.all(files.map((f) => f.text().then((text) => ({ f, text, got: readBackup(text) }), () => ({ f, got: null }))))
+      .then((all) => {
+        const packs = all.filter((x) => x.got && x.got.pack);
+        const found = all.filter((x) => x.got && !x.got.pack);
+        const bad = all.filter((x) => !x.got);
+        if (packs.length) {
+          if (window.cantoBackup && window.cantoBackup.openPack) {
+            const p = packs[0];
+            if (!found.length) hub.hidden = true;   // Canto opens it in its own hub
+            try { window.cantoBackup.openPack(p.f.name, p.text, p.f.lastModified); } catch { /* Canto's own trouble */ }
+          } else bkNote = packs[0].f.name + ' is a Canto pack file. Install Canto to open it.';
+        }
+        if (found.length) { lookAt(found.map((x) => x.got), found.map((x) => x.f.name), only); return; }
+        if (bad.length) bkNote = (bad.length === 1 ? bad[0].f.name + ' isn’t' : 'Those files aren’t') + ' a Twill or Canto backup. Nothing was changed.';
+        if (!packs.length || bkNote) { hub.hidden = false; screen = 'backup'; render(); }
+      });
+  }
+  function pickBackupFiles(only) {
+    const picker = h('input', { type: 'file', accept: '.json,.md,.txt,application/json,text/markdown,text/plain', multiple: true, style: 'display:none' });
+    picker.addEventListener('change', () => { const fs = [...picker.files]; picker.remove(); openBackupFiles(fs, only); });
+    document.body.append(picker);
+    picker.click();
+  }
+  // A dashed box that takes dropped files.
+  function dropZone(...kids) {
+    const z = h('div', { class: 'dk-drop' }, ...kids);
+    z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('dk-over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('dk-over'));
+    z.addEventListener('drop', (e) => { e.preventDefault(); z.classList.remove('dk-over'); openBackupFiles(e.dataTransfer && e.dataTransfer.files); });
+    return z;
+  }
+  // A card with a round mark and a full rounded edge.
+  const softCard = (mark, ...kids) => h('div', { class: 'dk-card', role: 'status' },
+    h('span', { class: 'dk-card-ic', 'aria-hidden': 'true' }, mark), h('div', { class: 'dk-card-b' }, ...kids));
+
+  // What a part holds, in a few words, from the backup's own data.
+  function bkMeta(id, d) {
+    const bits = [];
+    if (id === 'look') {
+      const c = isObj(d.core) ? d.core : {};
+      const k = sizeOf(c.custom);
+      bits.push(k ? plur(k, 'theme') + ' of your own' : 'your theme and colours');
+      if (d.comfort) bits.push('comfort');
+      if (d.magic) bits.push('magic');
+    } else if (id === 'tray') {
+      bits.push(plur(sizeOf(d.tray), 'wolf', 'wolves') + ' in the Tray');
+      if (sizeOf(d.trayBonds)) bits.push(plur(sizeOf(d.trayBonds), 'bond'));
+    } else if (id === 'proj') {
+      const l = isObj(d.proj) && Array.isArray(d.proj.list) ? d.proj.list.length : 0;
+      if (l) bits.push(plur(l, 'project'));
+      if (sizeOf(d.studPlans)) bits.push(plur(sizeOf(d.studPlans), 'stud plan'));
+      if (d.plProj) bits.push('Pair Lists');
+    } else if (id === 'den') {
+      bits.push('your den setup');
+      if (d.cooldowns) bits.push('cooldowns');
+    } else if (id === 'notes') {
+      const n = isObj(d.notes) && Array.isArray(d.notes.notes) ? d.notes.notes.length : 0;
+      if (n) bits.push(plur(n, 'note'));
+      if (sizeOf(d.lore)) bits.push(plur(sizeOf(d.lore), 'wolf', 'wolves') + ' with lore');
+      if (sizeOf(d.snips)) bits.push(plur(sizeOf(d.snips), 'snippet'));
+    } else if (id === 'goals') {
+      if (sizeOf(d.goals)) bits.push(plur(sizeOf(d.goals), 'goal'));
+      if (sizeOf(d.remind)) bits.push(plur(sizeOf(d.remind), 'reminder'));
+    } else if (id === 'coll') {
+      const hv = isObj(d.have) ? d.have : {};
+      const t = HAVE_TABLES.reduce((s, k) => s + (Array.isArray(hv[k]) ? hv[k].length : 0), 0);
+      if (t) bits.push(t + ' ticked');
+      const w = isObj(d.wish) && Array.isArray(d.wish.want) ? d.wish.want.length : 0;
+      if (w) bits.push(w + ' on the shopping list');
+    } else if (id === 'wardrobe') bits.push('your saved looks and layers');
+    else if (id === 'hide') {
+      const v = d.hide;
+      const n = isObj(v) ? Object.values(v).reduce((s, x) => s + sizeOf(x), 0) : sizeOf(v);
+      bits.push(n ? plur(n, 'name or word', 'names and words') : 'who and what you hide');
+    } else bits.push('screens, tabs and choices you left open');
+    return bits.join('  ·  ') || 'your settings';
+  }
+  function bkTwillParts(inc) {
+    const d = inc.denkit;
+    if (!d) return [];
+    const keys = Object.keys(d).filter((k) => !NO_IMPORT.has(k));
+    const out = [];
+    for (const p of BK_PARTS) if (keys.some((k) => p.keys.includes(k))) out.push({ id: p.id, name: p.name, add: !!p.add, meta: bkMeta(p.id, d) });
+    if (keys.some((k) => partOfKey(k) === 'other')) out.push({ id: 'other', name: 'Other settings', meta: bkMeta('other', d) });
+    return out;
+  }
+  function bkCantoParts(inc) {
+    const c = inc.canto;
+    if (!c) return [];
+    const out = [];
+    const files = isObj(c.files) && isObj(c.files.files) ? c.files.files : {};
+    const here = (loadCanto('files', {}) || {}).files || {};
+    for (const [id, f] of Object.entries(files)) {
+      const L = (f && f.lore) || {};
+      const named = L.name || ((/^#\s+(.+)$/m.exec((f && f.text) || '') || [])[1] || '').trim();
+      const bits = [];
+      if (f && f.visit) bits.push('a friend’s pack, visiting');
+      const mine = here[id];
+      if (mine) bits.push(mine.text === f.text && JSON.stringify(mine.lore) === JSON.stringify(f.lore) ? 'the same as here'
+        : (f.at || 0) > (mine.at || 0) ? 'newer than the copy here' : 'older than the copy here');
+      const cnt = [];
+      if (Array.isArray(L.words)) cnt.push(plur(L.words.length, 'word'));
+      if (Array.isArray(L.lines)) cnt.push(plur(L.lines.length, 'line'));
+      if (Array.isArray(L.tales)) cnt.push(plur(L.tales.length, 'tale'));
+      if (cnt.length) bits.push(cnt.join(', '));
+      out.push({ id: 'pack:' + id, name: named || 'A pack', meta: bits.join('  ·  ') });
+    }
+    if (Object.keys(c).some((k) => k !== 'files')) out.push({ id: 'cantoSettings', name: 'Canto settings', meta: 'look, magic, hints and what you had open' });
+    return out;
+  }
+
+  /* Adding a backup to what's here. What's here wins wherever both have a
+     value, and anything only the backup has is added. Lists keep every item
+     from both. Notes are matched by note: one that differs comes back beside
+     yours as a copy, named for the backup. Goals with the same words are one
+     goal, done if either is. */
+  function addTo(here, back) {
+    if (here == null || here === '') return back;
+    if (back == null) return here;
+    if (Array.isArray(here) && Array.isArray(back)) {
+      const seen = new Set(here.map((x) => JSON.stringify(x)));
+      return here.concat(back.filter((x) => !seen.has(JSON.stringify(x))));
+    }
+    if (isObj(here) && isObj(back)) {
+      const out = Object.assign({}, here);
+      for (const [k, v] of Object.entries(back)) out[k] = k in here ? addTo(here[k], v) : v;
+      return out;
+    }
+    return here;
+  }
+  const goalKey = (g) => norm(isObj(g) ? g.text : g);
+  function addGoals(here, back) {
+    const out = (Array.isArray(here) ? here : []).map((g) => (isObj(g) ? Object.assign({}, g) : g));
+    for (const g of Array.isArray(back) ? back : []) {
+      const m = out.find((x) => goalKey(x) === goalKey(g));
+      if (!m) out.push(g);
+      else if (isObj(m) && isObj(g) && g.done) m.done = true;
+    }
+    return out;
+  }
+  function addKey(key, here, back, when) {
+    if (here == null) return back;
+    if (key === 'notes' && isObj(here) && isObj(back)) {
+      const hn = Array.isArray(here.notes) ? here.notes : [];
+      const out = hn.slice();
+      for (const n of Array.isArray(back.notes) ? back.notes : []) {
+        if (!isObj(n)) continue;
+        const mine = hn.find((x) => x && x.id === n.id);
+        if (!mine) { out.push(n); continue; }
+        if (mine.html === n.html && mine.title === n.title) continue;
+        if (out.some((x) => x && x.html === n.html)) continue;   // brought back before
+        out.push(Object.assign({}, n, { id: n.id + '-' + Date.now().toString(36), title: (n.title || 'Untitled note') + ' (from your ' + when + ' backup)' }));
+      }
+      return Object.assign({}, here, { notes: out });
+    }
+    if (key === 'goals') return addGoals(here, back);
+    if (key === 'goalsArchive' && isObj(here) && isObj(back)) {
+      const out = Object.assign({}, here);
+      for (const [y, list] of Object.entries(back)) out[y] = addGoals(out[y], list);
+      return out;
+    }
+    return addTo(here, back);
+  }
+  // What this browser has that the backup doesn't, for the parts set to replace.
+  function bkLosses(inc) {
+    const d = inc.denkit || {};
+    const out = [];
+    const on = (id) => bkPick[id] && bkMode[id] === 'replace';
+    if (on('notes') && d.notes) {
+      const ids = new Set(((d.notes || {}).notes || []).map((n) => n && n.id));
+      const n = ((load('notes', {}) || {}).notes || []).filter((x) => x && !ids.has(x.id)).length;
+      if (n) out.push(plur(n, 'note'));
+    }
+    if (on('goals') && d.goals) {
+      const keys = new Set((Array.isArray(d.goals) ? d.goals : []).map(goalKey));
+      const n = (load('goals', []) || []).filter((g) => !keys.has(goalKey(g))).length;
+      if (n) out.push(plur(n, 'goal'));
+    }
+    if (on('coll') && d.have) {
+      const b = isObj(d.have) ? d.have : {};
+      const n = HAVE_TABLES.reduce((s, t) => { const bs = new Set(Array.isArray(b[t]) ? b[t] : []); return s + [...have[t]].filter((x) => !bs.has(x)).length; }, 0);
+      if (n) out.push(n + ' ticked in your Collection');
+    }
+    return out;
+  }
+
+  // Reads every store again after a backup comes back or is undone, as if the page had just loaded.
+  function reloadEverything() {
+    pruneToTray();                       // tray, projects, genes and family trees
+    have = loadHave();
+    lore = load('lore', {});
+    goals = load('goals', []);
+    postDraft = load('post', '');
+    studPlans = load('studPlans', []);
+    comfort = Object.assign({}, COMFORT_DEFAULTS, load('comfort', {}));
+    magic = Object.assign({}, MAGIC_DEFAULTS, load('magic', {}));
+    Object.assign(core, { theme: 'preset:vellum', themeLight: 'preset:vellum', themeDark: 'preset:antlernight', mode: 'auto',
+      season: 'switch', seasonLeft: '', drafts: {}, custom: {}, enabled: {}, corner: 'br', button: 'full',
+      buttonSize: 40, buttonPlate: false, textSize: 100 }, load('core', {}));
+    paintTheme();
+    paintComfort();
+    try { syncLayouts(); } catch { /* nothing to sync */ }
+    placeUi();
+    for (const m of modules) {
+      safely(m, 'stop');
+      if (m.reload) safely(m, 'reload');
+      if (isOn(m)) safely(m, 'start');
+    }
+    try { resync(); } catch { /* nothing open */ }
+    try { if (window.cantoBackup && window.cantoBackup.reload) window.cantoBackup.reload(); } catch { /* Canto's own trouble */ }
+  }
+
+  // Everything both scripts keep, as saved, for Undo.
+  function snapshot() {
+    const data = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(PREFIX) || k.startsWith(CANTO_PREFIX)) && k !== PREFIX + 'backupUndo') data[k] = localStorage.getItem(k);
+      }
+    } catch { /* storage blocked */ }
+    return data;
+  }
+  function applyBackup() {
+    const inc = incoming;
+    if (!inc) return;
+    const when = inc.saved ? bkDay(inc.saved).replace(/ \d{4}$/, '') : 'older';
+    let kept = true;
+    try { localStorage.setItem(PREFIX + 'backupUndo', JSON.stringify({ at: Date.now(), data: snapshot() })); } catch { kept = false; }
+    let failed = 0;
+    const put = (full, v) => { try { localStorage.setItem(full, JSON.stringify(v)); } catch { failed++; } };
+    let parts = 0, added = [];
+    for (const p of bkTwillParts(inc)) if (bkPick[p.id]) { parts++; if (p.add && bkMode[p.id] !== 'replace') added.push(p.id); }
+    for (const p of bkCantoParts(inc)) if (bkPick[p.id]) parts++;
+    for (const [k, v] of Object.entries(inc.denkit || {})) {
+      if (NO_IMPORT.has(k)) continue;
+      const part = partOfKey(k);
+      if (!bkPick[part]) continue;
+      const adding = added.includes(part);
+      put(PREFIX + k, adding ? addKey(k, load(k, null), v, when) : v);
+    }
+    if (inc.canto) {
+      const files = isObj(inc.canto.files) && isObj(inc.canto.files.files) ? inc.canto.files.files : {};
+      const picked = Object.keys(files).filter((id) => bkPick['pack:' + id]);
+      if (picked.length) {
+        const cur = loadCanto('files', null) || {};
+        cur.files = isObj(cur.files) ? cur.files : {};
+        for (const id of picked) cur.files[id] = files[id];
+        if (!cur.active || !cur.files[cur.active]) cur.active = picked.find((id) => !files[id].visit) || picked[0];
+        put(CANTO_PREFIX + 'files', cur);
+      }
+      if (bkPick.cantoSettings) for (const [k, v] of Object.entries(inc.canto)) if (k !== 'files') put(CANTO_PREFIX + k, v);
+    }
+    reloadEverything();
+    const packs = bkCantoParts(inc).filter((p) => p.id.startsWith('pack:') && bkPick[p.id]).map((p) => p.name);
+    const addedNames = { notes: 'notes', goals: 'goals', coll: 'the Collection' };
+    bkNote = JSON.stringify({ done: true, parts, packs, when, kept, failed, added: added.map((id) => addedNames[id]) });
+    incoming = null;
+    screen = 'backup';
+    render();
+  }
+  function undoBackup() {
+    const u = load('backupUndo', null);
+    if (!u || !isObj(u.data)) return;
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(PREFIX) || k.startsWith(CANTO_PREFIX)) && k !== PREFIX + 'backupUndo' && !(k in u.data)) drop.push(k);
+      }
+      for (const k of drop) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(u.data)) localStorage.setItem(k, v);
+    } catch { /* storage blocked */ }
+    del('backupUndo');
+    reloadEverything();
+    bkNote = 'Undone. This browser is back the way it was before.';
+    render();
+  }
+  // The undo copy is let go after a day, so it doesn't sit in storage.
+  { const u = load('backupUndo', null); if (u && Date.now() - Number(u.at || 0) > 864e5) del('backupUndo'); }
+
+  // Canto asks through here: Save everything with Twill, and its combined files.
+  window.twillBackup = {
+    version: VERSION,
+    save: () => saveEverything(),
+    open: (name, text, only) => { const got = readBackup(text); if (got && !got.pack) { lookAt([got], [name || 'backup'], only); return true; } return false; },
+    show: () => { hub.hidden = false; screen = 'backup'; render(); scheduleClipCheck(); }
+  };
+
+  /* A new browser: nothing saved yet. The hub asks once if you're coming from
+     somewhere else. "I’m new" hides it for good, and so does any saved data. */
+  function freshBrowser() {
+    if (load('freshOff', false)) return false;
+    const has = BACKUP_KEYS.some((k) => { const v = load(k, null); return v != null && JSON.stringify(v).length > 12; })
+      || Object.keys((core && core.custom) || {}).length || (Array.isArray(tray) && tray.length) || loadCanto('files', null) != null;
+    if (has) save('freshOff', true);
+    return !has;
+  }
+  function freshCard() {
+    return softCard('↓',
+      h('strong', { text: 'New to this browser?' }),
+      'If you use Twill somewhere else, bring your backup over and everything is here as you left it: looks, Tray, projects, notes' + (window.cantoBackup ? ', and Canto’s packs too.' : '.'),
+      h('div', { class: 'dk-btns', style: 'margin-top:6px' },
+        h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Open a backup file', onclick: () => pickBackupFiles() }),
+        h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'I’m new', onclick: () => { save('freshOff', true); render(); } })));
+  }
+
+  // Magic: a ring round the Undo mark, as long as the time left to undo.
+  function undoRing(at) {
+    const left = Math.max(0, Math.min(1, 1 - (Date.now() - Number(at || 0)) / 864e5)), c = 2 * Math.PI * 19, a = 2 * Math.PI * left;
+    return h('span', { class: 'dk-undoring', innerHTML: '↺<svg viewBox="0 0 42 42"><circle class="dk-ur-t" cx="21" cy="21" r="19"/>' +
+      '<circle class="dk-ur-l" cx="21" cy="21" r="19" stroke-dasharray="' + (c * left).toFixed(1) + ' ' + c.toFixed(1) + '"/>' +
+      '<circle class="dk-ur-e" cx="' + (21 + 19 * Math.cos(a)).toFixed(1) + '" cy="' + (21 + 19 * Math.sin(a)).toFixed(1) + '" r="2.4"/></svg>' });
   }
 
   function renderBackup() {
-    const box = h('textarea', { rows: 10, spellcheck: false, 'aria-label': 'Twill settings', value: exportAll() });
-    const status = h('div', { class: 'dk-note', text: 'Copy this somewhere safe. Pasting it back restores your themes, hidden players, and every module’s settings.' });
+    const canto = cantoHere();
+    if (bkNote) {
+      let done = null;
+      try { done = JSON.parse(bkNote); } catch { /* a plain line */ }
+      if (done && done.done) {
+        const u = load('backupUndo', null);
+        sheet.append(softCard('✓',
+          h('strong', { text: 'Welcome back.' }),
+          plur(done.parts, 'part') + ' came back from your ' + done.when + ' backup' + (done.packs.length ? ', ' + done.packs.join(', ') + ' included' : '') + '.'
+            + (done.added.length ? ' ' + done.added.join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^./, (c) => c.toUpperCase()) + (done.added.length === 1 ? ' was' : ' were') + ' added to what was here.' : '')
+            + (done.failed ? ' ' + plur(done.failed, 'piece') + ' didn’t fit in this browser’s storage.' : ''),
+          h('div', { class: 'dk-btns', style: 'margin-top:6px' },
+            h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Go to the hub', onclick: () => { bkNote = ''; screen = 'home'; render(); } }),
+            u ? h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Undo', onclick: undoBackup }) : null)),
+        h('div', { class: 'dk-note', text: done.kept ? 'Undo puts this browser back the way it was a moment ago. It stays here for a day.'
+          : 'There wasn’t room in this browser’s storage to keep an undo copy, so this can’t be undone.' }));
+      } else sheet.append(softCard('!', bkNote));
+    } else {
+      const u = load('backupUndo', null);
+      if (u) sheet.append(softCard(magicOn('undo') ? undoRing(u.at) : '↺', h('strong', { text: 'A backup came back ' + (Date.now() - u.at < 36e5 ? 'a moment ago' : 'today') + '.' }),
+        'You can still undo it, for a day.',
+        h('div', { class: 'dk-btns', style: 'margin-top:6px' }, h('button', { type: 'button', class: 'dk-btn', text: 'Undo', onclick: undoBackup }))));
+    }
 
-    const copy = h('button', {
-      type: 'button', class: 'dk-btn dk-primary', text: 'Copy',
-      onclick: async () => {
-        box.value = exportAll();
-        try {
-          await navigator.clipboard.writeText(box.value);
-        } catch {
-          box.select();
-          document.execCommand('copy');
-        }
-        copy.textContent = 'Copied';
-        save('lastBackup', Date.now());
-        save('backupSnooze', 0);
-        setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
-      }
-    });
-
-    const restore = h('button', {
-      type: 'button', class: 'dk-btn', text: 'Restore from box',
+    sheet.append(h('div', { class: 'dk-lb', text: 'Save a copy' }),
+      h('div', { class: 'dk-note', style: 'margin-top:0', text: 'One press saves everything Twill keeps in this browser to a file on your computer. Open that file in any other browser, on any computer, to carry on there.' }));
+    if (canto) {
+      const apart = bkApart();
+      const opt = (v, label) => h('button', { type: 'button', 'aria-pressed': String(apart === v), onclick: () => { save('backupApart', v); render(); } }, label);
+      sheet.append(h('div', { class: 'dk-lb', text: 'Canto too' }), h('div', { class: 'dk-seg' }, opt(false, 'In the same file'), opt(true, 'In its own file')));
+    }
+    const files = bkFiles();
+    const saveBtn = h('button', { type: 'button', class: 'dk-btn dk-primary', text: files.length > 1 ? 'Save both files' : 'Save everything',
       onclick: () => {
-        let incoming;
-        try {
-          incoming = JSON.parse(box.value);
-          if (!incoming || incoming.denKit !== 1 || !incoming.data || typeof incoming.data !== 'object') throw new Error('not a Twill backup');
-        } catch (err) {
-          status.textContent = 'That text isn’t a Twill backup (' + err.message + '). Nothing was changed.';
-          return;
-        }
-        if (!confirm('Replace all Twill settings with the ones in the box?')) return;
-        for (const [k, v] of Object.entries(incoming.data)) save(k, v);
-        // A backup made by an older version can carry wolves outside the tray,
-        // and the two stores Twill no longer keeps. Neither comes back.
-        pruneToTray();
-        Object.assign(core, { theme: 'preset:cypres', drafts: {}, custom: {}, enabled: {}, corner: 'br', button: 'full', buttonSize: 40, buttonPlate: false }, load('core', {}));
-        paintTheme();
-        placeUi();
-        for (const m of modules) {
-          safely(m, 'stop');
-          if (m.reload) safely(m, 'reload');
-          if (isOn(m)) safely(m, 'start');
-        }
-        // Goals and the post draft belong to no module, so nothing above
-        // reloads them. Without this, the first goal ticked after a restore
-        // would save the old list straight back over the restored one.
-        goals = load('goals', []);
-        postDraft = load('post', '');
-        render();
-      }
-    });
+        saveEverything(); saveBtn.textContent = 'Saved';
+        if (magicOn('parcel')) { bkTied = true; for (const f of sheet.querySelectorAll('.dk-savefile')) { f.classList.add('dk-tied'); f.firstChild.replaceWith(parcel(true)); } }
+        setTimeout(() => render(), 1800);
+      } });
+    sheet.append(h('div', { class: 'dk-btns' }, saveBtn),
+      ...files.map(([what]) => { const tied = bkTied && magicOn('parcel'); return h('div', { class: 'dk-file dk-savefile' + (tied ? ' dk-tied' : '') }, tied ? parcel(false) : '📄 ', backupName(what)); }),
+      h('div', { class: 'dk-note', text: files.length > 1
+        ? 'Two downloads. Each opens on its own, so you can move just Twill or just Canto. If your browser asks about saving more than one file, say yes.'
+        : canto ? 'Holds your looks, Tray, projects and Pair Lists, Den Manager, notes, goals, collection, and Canto’s packs and settings. Nothing about your Wolvden account: only what Twill and Canto saved.'
+          : 'Holds your looks, Tray, projects and Pair Lists, Den Manager, notes, goals and collection. Nothing about your Wolvden account: only what Twill saved.' }));
 
-    sheet.append(h('div', { class: 'dk-lb', text: 'All Twill settings' }), box, h('div', { class: 'dk-btns' }, copy, restore), status);
+    sheet.append(h('div', { class: 'dk-lb', text: 'Bring a copy back' }),
+      dropZone(h('button', { type: 'button', class: 'dk-btn', text: 'Open a backup file', onclick: () => pickBackupFiles() }),
+        h('div', { class: 'dk-note', style: 'margin:6px 0 0', text: 'or drop it here. Twill files, Twill and Canto files, and Canto pack files all open here, and you can pick two at once.' })));
 
-    // How often the hub reminds you, counted from the last time you pressed Copy.
+    // How often the hub reminds you, counted from the last time you saved a copy.
     const every = Number(load('backupEvery', 14));
     const evBtn = (d, label) => h('button', { type: 'button', 'aria-pressed': String(every === d),
       onclick: () => { save('backupEvery', d); save('backupSnooze', 0); render(); } }, label);
@@ -4806,8 +7552,79 @@
     sheet.append(h('div', { class: 'dk-lb', text: 'Remind me to back up' }),
       h('div', { class: 'dk-seg' }, evBtn(7, 'Every week'), evBtn(14, 'Every 2 weeks'), evBtn(30, 'Every month'), evBtn(0, 'Never')),
       h('div', { class: 'dk-note', style: 'margin-top:5px', text: last
-        ? 'Last backup: ' + new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '. The reminder is a quiet card on the hub, never a pop-up.'
-        : 'No backup made yet. Pressing Copy counts as a backup. The reminder is a quiet card on the hub, never a pop-up.' }));
+        ? 'Last backup: ' + bkDay(last) + '. The reminder is a quiet card on the hub, never a pop-up.'
+        : 'No backup made yet. Saving a copy, or copying the text, counts as a backup. The reminder is a quiet card on the hub, never a pop-up.' }));
+
+    // The same backup as text, for phones and for pasting into a message to yourself.
+    sheet.append(h('button', { type: 'button', class: 'dk-fold', 'aria-expanded': String(bkTextOpen), onclick: () => { bkTextOpen = !bkTextOpen; render(); } },
+      (bkTextOpen ? '▾ ' : '▸ '), h('u', { text: 'Copy as text instead' }), bkTextOpen ? '' : ' (for phones, or pasting into a message to yourself)'));
+    if (!bkTextOpen) return;
+    const which = canto ? (load('backupTextOf', 'both')) : 'twill';
+    const tw = which !== 'canto', cn = canto && which !== 'twill';
+    const box = h('textarea', { rows: 8, spellcheck: false, 'aria-label': 'Backup as text', value: backupText(tw, cn) });
+    const status = h('div', { class: 'dk-note', text: 'Copy it, send it to yourself (a Discord message, an email, a note), then paste it into this box in Twill on the other device and press Paste and bring back. Twill shows what’s inside first, the same as opening a file.' });
+    if (canto) {
+      const opt = (v, label) => h('button', { type: 'button', 'aria-pressed': String(which === v), onclick: () => { save('backupTextOf', v); render(); } }, label);
+      sheet.append(h('div', { class: 'dk-seg', style: 'margin-top:6px' }, opt('both', 'Twill and Canto'), opt('twill', 'Twill only'), opt('canto', 'Canto only')));
+    }
+    const copy = h('button', {
+      type: 'button', class: 'dk-btn dk-primary', text: 'Copy',
+      onclick: async () => {
+        box.value = backupText(tw, cn);
+        try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }
+        copy.textContent = 'Copied';
+        save('lastBackup', Date.now());
+        save('backupSnooze', 0);
+        setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+      }
+    });
+    const paste = h('button', {
+      type: 'button', class: 'dk-btn', text: 'Paste and bring back',
+      onclick: () => {
+        const got = readBackup(box.value);
+        if (!got || got.pack) { status.textContent = 'That text isn’t a Twill or Canto backup. Nothing was changed.'; return; }
+        lookAt([got], ['pasted text']);
+      }
+    });
+    sheet.append(box, h('div', { class: 'dk-btns' }, copy, paste), status);
+  }
+
+  // The check screen: what's in the backup, before anything changes.
+  function renderRestore() {
+    const inc = incoming;
+    if (!inc) { screen = 'backup'; render(); return; }
+    const v = inc.versions || {};
+    sheet.append(softCard('📄',
+      h('strong', { text: inc.names.join(' + ') }),
+      h('span', { class: 'dk-muted', text: [inc.saved ? 'Saved ' + bkDay(inc.saved) + ' at ' + bkTime(inc.saved) : 'An older backup',
+        inc.from ? 'from ' + inc.from : '', v.twill ? 'Twill ' + v.twill : '', v.canto ? 'Canto ' + v.canto : ''].filter(Boolean).join('  ·  ') })));
+    const newer = v.twill && String(v.twill).localeCompare(VERSION, undefined, { numeric: true }) > 0;
+    if (newer) sheet.append(h('div', { class: 'dk-note', text: 'This backup is from a newer Twill (' + v.twill + '). Everything it holds comes back; anything this Twill doesn’t know yet waits until you update.' }));
+
+    const row = (p) => {
+      const tick = h('input', { type: 'checkbox', checked: !!bkPick[p.id], onchange: (e) => { bkPick[p.id] = e.target.checked; render(); } });
+      const kids = [h('label', {}, tick, h('span', {}, h('b', { text: p.name }), h('span', { class: 'dk-bk-meta', text: p.meta })))];
+      if (p.add && bkPick[p.id]) {
+        const opt = (m, label) => h('button', { type: 'button', 'aria-pressed': String(bkMode[p.id] === m), onclick: () => { bkMode[p.id] = m; render(); } }, label);
+        kids.push(h('div', { class: 'dk-seg dk-seg-s' }, opt('add', 'Add to what’s here'), opt('replace', 'Replace')));
+      }
+      return h('div', { class: 'dk-bk-part' }, ...kids);
+    };
+    const tw = bkTwillParts(inc), cn = bkCantoParts(inc);
+    if (tw.length) sheet.append(h('div', { class: 'dk-lb', text: 'Twill' }), ...tw.map(row));
+    if (cn.length) {
+      sheet.append(h('div', { class: 'dk-lb', text: 'Canto' }), ...cn.map(row));
+      if (!window.cantoBackup) sheet.append(h('div', { class: 'dk-note', text: 'Canto isn’t installed in this browser. Its part still comes back, and Canto finds it as soon as you install it.' }));
+    }
+    const n = [...tw, ...cn].filter((p) => bkPick[p.id]).length;
+    const lost = bkLosses(inc);
+    if (lost.length) sheet.append(softCard('!', h('strong', { text: 'This browser has ' + lost.join(' and ') + ' the backup doesn’t.' }),
+      'Parts set to Replace take the backup’s copy, so those go. Set them to Add to what’s here to keep them.'));
+    else if (tw.some((p) => p.add && bkPick[p.id])) sheet.append(h('div', { class: 'dk-note', text: 'Add to what’s here keeps everything you have and adds what the backup has. The other ticked parts take the backup’s copy. Unticked parts stay as they are.' }));
+    sheet.append(h('div', { class: 'dk-btns' },
+      h('button', { type: 'button', class: 'dk-btn dk-primary', text: n ? 'Bring back ' + plur(n, 'part') : 'Nothing ticked', disabled: !n, onclick: applyBackup }),
+      h('button', { type: 'button', class: 'dk-btn', text: 'Cancel', onclick: () => { incoming = null; screen = 'backup'; render(); } })),
+      h('div', { class: 'dk-note', text: 'You can undo this for a day, from Backup.' }));
   }
 
   let recipeQuery = '';
@@ -4827,7 +7644,7 @@
       if (!q) {
         results.append(h('div', {
           class: 'dk-note', style: 'margin-top:8px',
-          text: RECIPE_BOOK.recipes.length + ' recipes from Glyph’s catalogue (exported ' + RECIPE_BOOK.exported + '). Search a recipe name, or an ingredient to see what it’s used in.'
+          text: RECIPE_BOOK.recipes.length + ' recipes: ' + (RECIPE_BOOK.recipes.length - (RECIPE_BOOK.news || 0)) + ' from Glyph’s catalogue (exported ' + RECIPE_BOOK.exported + ')' + (RECIPE_BOOK.news ? ' and ' + RECIPE_BOOK.news + ' new ones from Wolvden’s news' : '') + '. Search a recipe name, or an ingredient to see what it’s used in.'
         }));
         return;
       }
@@ -4921,6 +7738,30 @@
 
   /* The Comfort screen: reading font and spacing, motion, and custom layouts.
      Every change repaints at once, so the sample is the answer. */
+  // Magic: one switch each, grouped, with "All the magic" at the top.
+  function renderMagic() {
+    const n = MAGIC.filter(([k]) => magic[k]).length, all = n === MAGIC.length;
+    sheet.append(h('div', { class: 'dk-mg-top' },
+      h('span', { class: 'dk-muted', text: all ? 'All ' + n + ' on' : n + ' of ' + MAGIC.length + ' on' }),
+      h('button', { type: 'button', class: 'dk-spark' + (all ? ' dk-on' : ''), 'aria-pressed': String(all),
+        onclick: () => { for (const [k] of MAGIC) magic[k] = !all; saveMagic(); render(); } }, all ? '✦ All the magic' : '✧ All the magic')));
+    const ICONS = { sky: h('span', { class: 'dk-mg-skyico' }), weather: '❄', moon: '☾', shimmer: '✦', glow: '★', season: '❀', undo: '↺', star: '✧', sunset: '☀', ripple: '◎', parcel: '⌘' };
+    for (const [grp, label] of [['hub', 'ON THE HUB'], ['moment', 'LITTLE MOMENTS']]) {
+      sheet.append(h('div', { class: 'dk-mg-grp', text: label }));
+      for (const [k, name, sub, g] of MAGIC) {
+        if (g !== grp) continue;
+        sheet.append(h('div', { class: 'dk-row dk-mg-row' },
+          h('span', { class: 'dk-mg-ico' }, ICONS[k]),
+          h('div', { class: 'dk-t' }, h('strong', { text: name }), h('span', { text: sub })),
+          h('button', { type: 'button', class: 'dk-switch', role: 'switch', 'aria-checked': String(!!magic[k]), 'aria-label': (magic[k] ? 'Turn off ' : 'Turn on ') + name,
+            onclick: () => { magic[k] = !magic[k]; saveMagic(); render(); } })));
+      }
+    }
+    sheet.append(h('div', { class: 'dk-note', text: motionOn()
+      ? 'Reduced motion is on in Comfort, so the moving touches stay hidden.'
+      : 'Motion follows Comfort: with reduced motion on, the moving touches stay hidden.' }));
+  }
+
   function renderComfort() {
     const set = (k, v, redraw) => { comfort[k] = v; saveComfort(); paintComfort(); if (redraw) render(); };
     const segBtn = (key, value, label) => h('button', {
@@ -4979,7 +7820,15 @@
     sheet.append(h('div', { class: 'dk-lb', text: 'Reading ruler' }),
       h('div', { class: 'dk-seg' }, segBtn('ruler', false, 'Off'), segBtn('ruler', true, 'On')),
       h('div', { class: 'dk-note', style: 'margin-top:4px',
-        text: 'A soft band in your theme’s colour on the line you’re reading in forum posts and wolf bios, and the rest dims slightly. It follows your pointer, or your finger on a phone, and only draws on top: the post is never changed.' }));
+        text: 'A soft band in your theme’s colour on the line you’re reading in forum posts, wolf bios, profiles and messages, and the rest dims slightly. It follows your pointer, or your finger on a phone, and only draws on top: the page is never changed.' }));
+
+    // --- bigger buttons ---
+    sheet.append(h('div', { class: 'dk-lb', text: 'Bigger buttons and rows' }),
+      h('div', { class: 'dk-seg' }, segBtn('big', false, 'Off'), segBtn('big', true, 'On phones')),
+      h('div', { class: 'dk-lb', style: 'margin-top:8px', text: 'On a computer too' }),
+      h('div', { class: 'dk-seg' }, segBtn('bigAll', false, 'Off'), segBtn('bigAll', true, 'On')),
+      h('div', { class: 'dk-note', style: 'margin-top:4px',
+        text: 'More room for a thumb: rows, buttons, glance cards and the Tray’s chips get bigger. On phones and narrow windows it’s on to start with.' }));
 
     // --- custom layouts ---
     sheet.append(h('div', { class: 'dk-lb', text: 'Players’ custom layouts' }),
@@ -5125,8 +7974,8 @@
           h('li', { text: 'Download it and install it. On Windows, open the font file and press Install. On a Mac, open it and press Install Font.' }),
           h('li', { text: 'Restart your browser so it notices the new font.' }),
           h('li', {}, 'Type its exact name into the Title or Body box above, for example ', h('code', { text: 'Fraunces' }), '.'),
-          h('li', {}, 'Add a back-up after a comma, like ', h('code', { text: 'Fraunces, Georgia, serif' }), ', so anyone without it still gets something tidy.')),
-        h('div', { class: 'dk-muted', text: 'A font installed this way only shows on that computer. On a phone, Twill uses the back-up.' })));
+          h('li', {}, 'Add a fallback after a comma, like ', h('code', { text: 'Fraunces, Georgia, serif' }), ', so anyone without it still gets something tidy.')),
+        h('div', { class: 'dk-muted', text: 'A font installed this way only shows on that computer. On a phone, Twill uses the fallback.' })));
 
     // --- corners ---
     const cornerLabel = h('div', { class: 'dk-lb', text: 'Corners  ·  ' + t.radius + 'px' });
@@ -5234,12 +8083,23 @@
     // --- button position ---
     const cornerSel = h('select', {
       'aria-label': 'Button position',
-      onchange: (e) => { core.corner = e.target.value; saveCore(); placeUi(); }
+      onchange: (e) => { core.corner = e.target.value; del('markPos'); saveCore(); placeUi(); }
     });
     for (const [v, text] of [['br', 'Bottom right'], ['bl', 'Bottom left'], ['tr', 'Top right'], ['tl', 'Top left']]) {
       cornerSel.append(h('option', { value: v, text, selected: core.corner === v }));
     }
-    sheet.append(h('div', { class: 'dk-lb', text: 'Button position' }), cornerSel);
+    sheet.append(h('div', { class: 'dk-lb', text: 'Button position' }), cornerSel,
+      h('div', { class: 'dk-note', style: 'margin-top:4px', text: 'The hub opens beside the button. Drag the button, or the hub by its title bar, to move either one; double-click or double-tap the bar to put the hub back.' }));
+    const hubAway = load('hubPos', null) || load('hubTop', null) != null;
+    if (hubAway || markSpot()) sheet.append(h('div', { class: 'dk-btns' },
+      markSpot() ? h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Put the button back in its corner', onclick: () => { markHome(); render(); } }) : null,
+      hubAway ? h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Put the hub back by the button', onclick: () => { hubHome(); render(); } }) : null));
+
+    // --- hub width ---
+    sheet.append(h('div', { class: 'dk-lb', text: 'Hub width' }), h('div', { class: 'dk-chips' },
+      ...HUB_WIDTHS.map(([v, text]) => h('button', { type: 'button', class: 'dk-chip' + (hubShare() === v ? ' dk-chip-on' : ''), 'aria-pressed': String(hubShare() === v), text,
+        onclick: () => { core.hubWidth = v; del('hubX'); saveCore(); placeUi(); render(); } }))),
+      h('div', { class: 'dk-note', style: 'margin-top:4px', text: 'On a phone held upright. A narrower hub opens on the side the button is on, and Canto\u2019s follows it.' }));
 
     // --- what the button wears ---
     const buttonSel = h('select', {
@@ -5489,14 +8349,17 @@
       // append(null) would write the string "null" into the card.
       const add = (el) => { if (el) body.append(el); };
 
+      if (rollFresh) add(h('div', { class: 'dk-dm-none', style: 'text-align:left' }, h('b', { text: 'Twill is counting your rollovers. ' }),
+        'From today, every rollover your den shows is added. Reminders can now say “in 20 rollovers” without a wolf.'));
       rems = remindersAll();
       const mine = sum.wolves.filter((w) => rems[w.id])
         .map((w) => ({ w, r: rems[w.id], due: reminderDue(rems[w.id]) }))
+        .concat(Object.keys(rems).filter((k) => k.startsWith('acct-') && rems[k] && rems[k].t).map((k) => ({ w: null, r: rems[k], due: reminderDue(rems[k]) })))
         .sort((a, b) => (a.due.days == null ? 1e9 : a.due.days) - (b.due.days == null ? 1e9 : b.due.days));
       if (mine.length) {
         const dueN = mine.filter((x) => x.due.now).length;
         add(section('remind', 'Reminders', dueN ? dueN + ' due' : String(mine.length),
-          ...mine.map((x) => row(wolfLinks([x.w]), x.r.t, x.due.text || null, x.due.now ? 'dk-warn' : 'dk-good'))));
+          ...mine.map((x) => row(x.w ? wolfLinks([x.w]) : h('span', { text: 'Your account' }), x.r.t, x.due.text || null, x.due.now ? 'dk-warn' : 'dk-good'))));
       }
 
       const total = sum.pups + sum.adolescents + sum.adults;
@@ -5526,6 +8389,8 @@
             h('span', { text: sum.funNext + ' to stay full through the next rollover' }))
         )));
 
+      // The hub's home says how many need you, from your last look at the den.
+      if (load('denAttn', -1) !== sum.attention.length) save('denAttn', sum.attention.length);
       add(section('attention', 'Needs attention',
         sum.attention.length ? String(sum.attention.length) : 'clear',
         ...(sum.attention.length
@@ -6414,6 +9279,656 @@
     };
   })());
 
+  // ===================================================== module: buried
+
+  defineModule((() => {
+    /* Piles, tags and notes for the Buried tab (/hoard/buried), and only there.
+       Wolvden draws each buried item once, as one card for the whole stack, and
+       its tick box carries the item's own id, so that id is what a pile, a tag
+       or a note hangs on. Twill never moves a card out of Wolvden's list: piles
+       are drawn with CSS order and a heading between them, so Wolvden's paging
+       and filtering redraw exactly as before, and its tick boxes, Dig Up
+       Selected and Throw Out Selected are never pressed. Twill reads which boxes
+       are ticked, to offer "put the ticked ones in a pile", and clears a tick
+       only when you press its Untick.
+
+       The bar above the items has two tabs: the piles themselves, and Settings,
+       which draws the same pane as the hub's Buried tab.
+
+       denkit:buried  { view, look, sort, onlyNoted, piles: [{ id, name, glyph, open }],
+                        unsorted: { glyph, open }, in: { itemId: pileId }, tags: [names],
+                        itemTags: { itemId: [names] }, notes: { itemId: text },
+                        names: { itemId: name }, pages: { page: [itemIds] }, tagShow: [names],
+                        listSort, listDir } */
+    const KEY = 'buried';
+    const UNSORTED = 'u';
+    const GLYPHS = ['❦', '✦', '✧', '☾', '☀', '❄', '❀', '✿', '⚘', '♣', '♦', '♥', '♠', '★', '☆', '✚',
+      '⚖', '⚔', '⚜', '☘', '✺', '❋', '◆', '◇', '●', '○', '▲', '✶', '♂', '♀', '⌂', '·'];
+    const VIEWS = [['piles', 'Piles'], ['tags', 'Tags'], ['list', 'List']];
+    const LOOKS = [['under', 'Under card'], ['tag', 'Tag on card'], ['dot', 'Dot + hover']];
+    const SORTS = [['wolvden', 'Wolvden’s order'], ['name', 'Name A–Z'], ['noted', 'Noted first']];
+    const fresh = () => ({
+      view: 'piles', look: 'under', sort: 'wolvden', onlyNoted: false,
+      piles: [
+        { id: 'p1', name: 'Trades', glyph: '⚖', open: true },
+        { id: 'p2', name: 'Breeding', glyph: '❀', open: true },
+        { id: 'p3', name: 'Stud', glyph: '♂', open: true },
+        { id: 'p4', name: 'Project', glyph: '✦', open: true }
+      ],
+      unsorted: { glyph: '·', open: true },
+      in: {}, tags: ['trade', 'litter', 'mutie', 'stud', 'applicator', 'crafting'], itemTags: {},
+      notes: {}, names: {}, pages: {}, tagShow: [], listSort: 'pile', listDir: 1
+    });
+    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    let st = fresh();
+    let tab = 'piles', openItems = null, asking = null, gone = null, holdBar = false;
+    function reload() {
+      gone = null;
+      const s = obj(load(KEY, null));
+      const f = fresh();
+      st = Object.assign(f, s);
+      if (!Array.isArray(st.piles)) st.piles = f.piles;
+      st.piles = st.piles.filter((p) => p && p.id && p.name);
+      if (!Array.isArray(st.tags)) st.tags = f.tags;
+      if (!Array.isArray(st.tagShow)) st.tagShow = [];
+      for (const k of ['in', 'itemTags', 'notes', 'names', 'pages']) st[k] = obj(st[k]);
+      st.unsorted = Object.assign({ glyph: '·', open: true }, obj(st.unsorted));
+      if (!VIEWS.some(([k]) => k === st.view)) st.view = 'piles';
+      if (!LOOKS.some(([k]) => k === st.look)) st.look = 'under';
+      if (!SORTS.some(([k]) => k === st.sort)) st.sort = 'wolvden';
+    }
+    reload();
+    const keep = () => save(KEY, st);
+
+    // Only the Buried tab itself: /hoard/buried/stacked/<id> is one stack's own page.
+    function onBuried() {
+      const meta = document.querySelector('meta[name="dk-fixture"]');
+      if (meta) return meta.getAttribute('content') === 'buried';
+      return /^\/hoard\/buried\/?$/.test(location.pathname);
+    }
+
+    const pileOf = (id) => (st.piles.some((p) => p.id === st.in[id]) ? st.in[id] : UNSORTED);
+    const pileList = () => [...st.piles, { id: UNSORTED, name: 'Unsorted', glyph: st.unsorted.glyph, open: st.unsorted.open }];
+    const tagsOf = (id) => (Array.isArray(st.itemTags[id]) ? st.itemTags[id].filter((t) => st.tags.includes(t)) : []);
+    const noteOf = (id) => (typeof st.notes[id] === 'string' && st.notes[id].trim() ? st.notes[id] : '');
+    const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    // Enter in a text box inside Wolvden's form would submit it, which would
+    // press its first button (Dig Up Selected). Every Twill box stops that.
+    const noSubmit = (inp, then) => inp.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || inp.tagName === 'TEXTAREA') return;
+      e.preventDefault(); e.stopPropagation(); if (then) then();
+    });
+
+    function cards() {
+      const list = document.querySelector('#fraHoardList');
+      if (!list) return [];
+      const out = [];
+      [...list.children].forEach((col, i) => {
+        if (col.classList.contains('dk-bu-h')) return;
+        const item = col.querySelector('.item');
+        if (!item) return;
+        const head = item.querySelector('.item-head');
+        const img = item.querySelector('img[alt]');
+        const name = ((head && head.textContent) || (img && img.alt) || '').replace(/\s+/g, ' ').trim();
+        if (!name) return;
+        const box = item.querySelector('input[type=checkbox][value]');
+        const id = box && /^\d+$/.test(box.value) ? box.value : 'n:' + name.toLowerCase();
+        const foot = item.querySelector('.item-foot');
+        const amount = foot ? foot.textContent.replace(/\s+/g, ' ').trim() : '';
+        out.push({ col, item, name, id, box, i, img, amount });
+      });
+      return out;
+    }
+
+    function currentPageNo() {
+      const a = document.querySelector('.pagination .page-item.active');
+      const n = a ? parseInt(a.textContent, 10) : 1;
+      return Number.isFinite(n) ? n : 1;
+    }
+    // Page numbers only mean something for the whole unfiltered list.
+    function filtered() {
+      const s = document.querySelector('#searchItems');
+      const c = document.querySelector('#categoryselector');
+      return !!((s && s.value.trim()) || (c && c.value && c.value !== 'all'));
+    }
+
+    let observer = null, bar = null, table = null, busy = false, pending = null, tabsEl = null;
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      #fraHoardList.dk-bu-hide { display: none !important; }
+      #fraHoardList > .dk-bu-off { display: none !important; }
+      #fraHoardList > .dk-bu-dim { opacity: .3; }
+      .dk-bu-bar, .dk-bu-h, .dk-bu-table, .dk-bu-ed { font-family: var(--dk-body-font); color: var(--dk-text); }
+      .dk-bu-bar { margin: 6px 0 12px; padding: 8px 11px; background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); font-size: 12px; }
+      .dk-bu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+      .dk-bu-row + .dk-bu-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--dk-line); }
+      .dk-bu-brand { font: 600 11px/1 var(--dk-title-font); letter-spacing: .08em; text-transform: uppercase; color: var(--dk-accent); margin-right: 4px; }
+      .dk-bu-chip { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 3px 9px; font: 12px/1.4 var(--dk-body-font);
+        color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: 999px; cursor: pointer; }
+      .dk-bu-chip b { font-weight: 700; font-size: 11px; color: var(--dk-muted); }
+      .dk-bu-chip[aria-pressed="true"] { background: var(--dk-accent); border-color: var(--dk-accent); color: var(--dk-on-accent); }
+      .dk-bu-chip[aria-pressed="true"] b { color: var(--dk-on-accent); }
+      .dk-bu-chip.dk-bu-ghost { background: none; border-style: dashed; color: var(--dk-muted); }
+      .dk-bu-sp { flex: 1; }
+      .dk-bu-mut { color: var(--dk-muted); }
+      .dk-bu-bar select, .dk-bu-bar input[type=text], .dk-bu-table select, .dk-bu-ed select {
+        font: 12px var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface);
+        border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 3px 6px; margin: 0; height: auto; width: auto; }
+      .dk-bu-bar label { display: inline-flex; align-items: center; gap: 5px; margin: 0; cursor: pointer; color: var(--dk-muted); font-weight: 400; }
+      .dk-bu-bar label input { margin: 0; position: static; }
+      .dk-bu-lb { font: 600 10px var(--dk-body-font); letter-spacing: .08em; text-transform: uppercase; color: var(--dk-muted); margin-right: 4px; }
+      .dk-bu-seg { display: inline-flex; border: 1px solid var(--dk-line); border-radius: var(--dk-radius); overflow: hidden; }
+      .dk-bu-seg button { margin: 0; padding: 4px 10px; border: 0; font: 12px var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface); cursor: pointer; }
+      .dk-bu-seg button + button { border-left: 1px solid var(--dk-line); }
+      .dk-bu-seg button[aria-pressed="true"] { background: var(--dk-accent); color: var(--dk-on-accent); font-weight: 700; }
+      .dk-bu-btn { margin: 0; padding: 4px 10px; font: 600 12px var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface);
+        border: 1px solid var(--dk-line); border-radius: var(--dk-radius); cursor: pointer; }
+      .dk-bu-btn.dk-bu-pri { background: var(--dk-accent); border-color: var(--dk-accent); color: var(--dk-on-accent); }
+      .dk-bu-btn.dk-bu-link { background: none; border-color: transparent; color: var(--dk-muted); text-decoration: underline; font-weight: 400; }
+      #fraHoardList > .dk-bu-h { flex: 0 0 calc(100% - 10px); max-width: calc(100% - 10px); display: flex; align-items: center; gap: 8px;
+        margin: 8px 5px 8px; padding: 5px 10px; box-sizing: border-box; color: var(--dk-text); background: var(--dk-panel);
+        border: 1px solid var(--dk-line); border-radius: max(var(--dk-radius), 4px); font: 600 14px/1.2 var(--dk-title-font); cursor: pointer; user-select: none; }
+      #fraHoardList > .dk-bu-h:first-child { margin-top: 0; }
+      .dk-bu-caret { width: 12px; color: var(--dk-muted); font-size: 11px; }
+      .dk-bu-glyph { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0;
+        font-size: 14px; color: var(--dk-accent); background: none; border: 1px dashed transparent; border-radius: 50%; cursor: pointer; }
+      .dk-bu-glyph:hover { border-color: var(--dk-line); background: var(--dk-surface); }
+      .dk-bu-n { font: 12px var(--dk-body-font); color: var(--dk-muted); }
+      .dk-bu-warn { font: 12px var(--dk-body-font); color: var(--dk-accent); }
+      .dk-bu-ren { margin-left: auto; font: 12px var(--dk-body-font); color: var(--dk-muted); text-decoration: underline dotted; background: none; border: 0; cursor: pointer; padding: 0; }
+      .dk-bu-h input[type=text] { font: 600 13px var(--dk-title-font); color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 2px 6px; }
+      .dk-bu-pen { color: var(--dk-accent) !important; }
+      .dk-bu-pen.dk-bu-has { background: var(--dk-accent) !important; color: var(--dk-on-accent) !important; border-color: var(--dk-accent) !important; }
+      .dk-bu-under { display: block !important; height: auto !important; overflow: visible !important; padding: 5px 7px; font: 12px/1.35 var(--dk-body-font);
+        color: var(--dk-text); background: var(--dk-panel); border-top: 1px dashed var(--dk-line); white-space: pre-wrap; word-break: break-word; text-align: left; }
+      .dk-bu-ontag { position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 5; padding: 1px 6px; text-align: left;
+        font: 700 10px/1.5 var(--dk-body-font); color: var(--dk-text); background: var(--dk-panel); border: 1px solid var(--dk-line);
+        border-radius: var(--dk-radius); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .dk-bu-ontag.dk-bu-up { bottom: 24px; }
+      .dk-bu-dot { position: absolute; left: 6px; bottom: 6px; z-index: 5; width: 10px; height: 10px; border-radius: 50%;
+        background: var(--dk-accent); box-shadow: 0 0 0 2px var(--dk-panel); }
+      .dk-bu-pills { position: absolute; left: 4px; top: 4px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+      .dk-bu-pill { display: inline-block; padding: 0 5px; font: 700 9px/1.5 var(--dk-body-font); letter-spacing: .05em; text-transform: uppercase;
+        color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: 999px; }
+      .dk-bu-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 13px; background: var(--dk-panel); border: 1px solid var(--dk-line); }
+      .dk-bu-table th { text-align: left; padding: 7px 8px; font: 600 10px var(--dk-body-font); letter-spacing: .08em; text-transform: uppercase;
+        color: var(--dk-muted); border-bottom: 1px solid var(--dk-line); cursor: pointer; white-space: nowrap; }
+      .dk-bu-table th[aria-sort] { color: var(--dk-accent); }
+      .dk-bu-table td { padding: 4px 8px; border-bottom: 1px solid var(--dk-line); vertical-align: middle; color: var(--dk-text); }
+      .dk-bu-table tr:hover td { background: var(--dk-surface); }
+      .dk-bu-table img { width: 36px; height: 36px; object-fit: contain; vertical-align: middle; }
+      .dk-bu-table input[type=text] { width: 100%; min-width: 160px; font: 13px var(--dk-body-font); color: var(--dk-text); background: transparent;
+        border: 1px solid transparent; border-radius: var(--dk-radius); padding: 3px 5px; }
+      .dk-bu-table input[type=text]:hover, .dk-bu-table input[type=text]:focus { border-color: var(--dk-line); background: var(--dk-surface); outline: none; }
+      .dk-bu-ed { width: 280px; padding: 2px 0; }
+      .dk-bu-ed .dk-bu-lb { display: block; margin: 9px 0 4px; }
+      .dk-bu-ed textarea { display: block; width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical; font: 13px/1.4 var(--dk-body-font);
+        color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 6px; }
+      .dk-bu-ed select { width: 100%; }
+      .dk-bu-acts { display: flex; gap: 6px; margin-top: 12px; }
+      .dk-bu-acts .dk-bu-link { margin-left: auto; }
+      .dk-bu-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+      .dk-bu-gg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; width: 232px; }
+      .dk-bu-gg button { height: 26px; margin: 0; padding: 0; font-size: 15px; color: var(--dk-accent); background: var(--dk-surface);
+        border: 1px solid var(--dk-line); border-radius: var(--dk-radius); cursor: pointer; }
+      .dk-bu-gg button[aria-pressed="true"] { background: var(--dk-accent); color: var(--dk-on-accent); }
+      .dk-bu-own-in { display: block; width: 232px; box-sizing: border-box; margin-top: 8px; font: 13px var(--dk-body-font); color: var(--dk-text);
+        background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 4px 6px; }
+      .dk-bu-unt { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-height: 92px; overflow: auto; }
+      .dk-bu-tabs { display: flex; gap: 4px; margin: 6px 0 -1px 8px; position: relative; z-index: 1; }
+      .dk-bu-tabs button { margin: 0; padding: 5px 13px 6px; font: 600 12px/1.3 var(--dk-title-font); color: var(--dk-muted); background: var(--dk-surface);
+        border: 1px solid var(--dk-line); border-radius: max(var(--dk-radius), 5px) max(var(--dk-radius), 5px) 0 0; cursor: pointer; }
+      .dk-bu-tabs button[aria-selected="true"] { color: var(--dk-text); background: var(--dk-panel); border-bottom-color: var(--dk-panel); }
+      .dk-bu-tabs + .dk-bu-bar { margin-top: 0; }
+      .dk-bu-set { font: 12.5px/1.45 var(--dk-body-font); color: var(--dk-text); container-type: inline-size; }
+      .dk-bu-set-in { display: grid; gap: 14px; }
+      .dk-bu-part > .dk-bu-lb { display: block; margin: 0 0 7px; font-size: 11px; }
+      .dk-bu-set input[type=text], .dk-bu-set select { font: 13px var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface); border: 1px solid var(--dk-line);
+        border-radius: var(--dk-radius); padding: 5px 8px; margin: 0; height: auto; width: auto; min-width: 0; box-sizing: border-box; }
+      .dk-bu-part > input[type=text] { width: 100%; margin-bottom: 4px; }
+      .dk-bu-rows { display: grid; gap: 5px; }
+      .dk-bu-prow { display: flex; align-items: center; gap: 5px; max-width: 640px; }
+      .dk-bu-prow input[type=text] { flex: 1 1 90px; }
+      .dk-bu-set .dk-bu-btn { padding: 5px 9px; white-space: nowrap; }
+      .dk-bu-set .dk-bu-btn:disabled { opacity: .35; cursor: default; }
+      .dk-bu-set .dk-bu-sym { width: 32px; padding: 5px 0; text-align: center; color: var(--dk-accent); font-size: 14px; line-height: 1.2; }
+      .dk-bu-set .dk-bu-its { min-width: 84px; font-weight: 400; }
+      .dk-bu-add { margin-top: 8px; }
+      .dk-bu-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 640px; margin: 0 0 4px; padding: 8px 10px; box-sizing: border-box;
+        background: var(--dk-surface); border: 1px dashed var(--dk-line); border-radius: var(--dk-radius); }
+      .dk-bu-inl { display: grid; gap: 4px; max-height: 210px; overflow: auto; }
+      .dk-bu-sub .dk-bu-btn, .dk-bu-sub select { background: var(--dk-panel) !important; }
+      .dk-bu-sub .dk-bu-btn.dk-bu-pri { background: var(--dk-accent) !important; }
+      .dk-bu-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .dk-bu-gone { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; }
+      .dk-bu-ln { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; }
+      .dk-bu-ln > span { min-width: 96px; color: var(--dk-muted); }
+      .dk-bu-set label.dk-bu-only, #dk-hub .dk-bu-set label.dk-bu-only { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--dk-text); cursor: pointer; font-weight: 400; }
+      .dk-bu-set label.dk-bu-only input, #dk-hub .dk-bu-set label.dk-bu-only input { margin: 0; position: static; width: auto; }
+      @container (max-width: 430px) { .dk-bu-prow { flex-wrap: wrap; } .dk-bu-prow input[type=text] { flex-basis: calc(100% - 44px); }
+        .dk-bu-prow .dk-bu-its { margin-left: 37px; flex: 1; } .dk-bu-prow + .dk-bu-prow { margin-top: 5px; } .dk-bu-add input[type=text] { flex-basis: 90px; } }
+      @container (min-width: 800px) { .dk-bu-set-in { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 14px 30px; } .dk-bu-set-in > :first-child { grid-row: span 2; } .dk-bu-set-in > :nth-child(2) { align-self: start; } .dk-bu-set-in > :nth-child(3) { align-self: start; } }
+    `;
+
+    const chip = (label, pressed, onclick, extra) => h('button', { type: 'button', class: 'dk-bu-chip' + (extra ? ' ' + extra : ''),
+      'aria-pressed': pressed == null ? null : String(!!pressed), onclick }, ...[].concat(label));
+    const seg = (list, cur, pick) => h('div', { class: 'dk-bu-seg', role: 'group' }, ...list.map(([k, n]) =>
+      h('button', { type: 'button', text: n, 'aria-pressed': String(cur === k), onclick: () => pick(k) })));
+
+    // ------------------------------------------------------------ the symbol picker
+    function glyphPicker(anchor, current, pick) {
+      const gg = h('div', { class: 'dk-bu-gg' }, ...GLYPHS.map((c) => h('button', {
+        type: 'button', text: c, 'aria-pressed': String(c === current), 'aria-label': 'Use ' + c,
+        onclick: (e) => { e.stopPropagation(); hidePop(); pick(c); }
+      })));
+      const own = h('input', { type: 'text', class: 'dk-bu-own-in', maxLength: 8, placeholder: 'or type or paste your own, then Enter' });
+      noSubmit(own, () => { const v = [...own.value.trim()].slice(0, 2).join(''); if (v) { hidePop(); pick(v); } });
+      showPop(anchor, popCard('Pick a symbol', null, [gg, own]), true);
+      own.focus();
+    }
+
+    // ------------------------------------------------------------ pile settings
+    // One pane, drawn in the bar's Settings tab and in the hub's Buried tab.
+    const inPile = (id) => Object.keys(st.in).filter((k) => st.in[k] === id);
+    const count = (n) => n + (n === 1 ? ' item' : ' items');
+    function dropPile(p, to) {
+      const ids = inPile(p.id);
+      gone = { p, at: st.piles.indexOf(p), ids };
+      st.piles = st.piles.filter((x) => x !== p);
+      for (const i of ids) { if (to === UNSORTED) delete st.in[i]; else st.in[i] = to; }
+      asking = null; openItems = null;
+    }
+    function bringBack() {
+      st.piles.splice(Math.min(gone.at, st.piles.length), 0, gone.p);
+      for (const i of gone.ids) st.in[i] = gone.p.id;
+      gone = null;
+    }
+    function pilesPane(box, redraw) {
+      const quiet = () => { keep(); holdBar = true; if (observer) apply(); holdBar = false; };
+      const btn = (text, onclick, extra, props) => h('button', Object.assign({ type: 'button', class: 'dk-bu-btn' + (extra ? ' ' + extra : ''), text, onclick }, props));
+      const pane = h('div', { class: 'dk-bu-set-in' });
+      const part = (title, ...kids) => pane.append(h('div', { class: 'dk-bu-part' }, h('div', { class: 'dk-bu-lb', text: title }), ...kids));
+
+      const rows = h('div', { class: 'dk-bu-rows' });
+      st.piles.forEach((p, k) => {
+        const ids = inPile(p.id);
+        const name = h('input', { type: 'text', value: p.name, maxLength: 40, 'aria-label': 'Name of pile ' + (k + 1),
+          onchange: () => { const n = name.value.trim(); if (n) p.name = n; else name.value = p.name; quiet(); } });
+        noSubmit(name, () => name.blur());
+        const move = (d) => { const j = k + d; [st.piles[k], st.piles[j]] = [st.piles[j], st.piles[k]]; redraw(); };
+        rows.append(h('div', { class: 'dk-bu-prow' },
+          btn(p.glyph, (e) => glyphPicker(e.currentTarget, p.glyph, (g) => { p.glyph = g; redraw(); }), 'dk-bu-sym', { title: 'Change the symbol', 'aria-label': 'Change the symbol for ' + p.name }),
+          name,
+          btn(count(ids.length) + (openItems === p.id ? ' ▴' : ' ▾'), () => { openItems = openItems === p.id ? null : p.id; asking = null; redraw(); }, 'dk-bu-its', { 'aria-expanded': String(openItems === p.id), title: 'See and move what’s in this pile' }),
+          btn('↑', () => move(-1), 'dk-bu-mv', { disabled: k === 0, 'aria-label': 'Move ' + p.name + ' up' }),
+          btn('↓', () => move(1), 'dk-bu-mv', { disabled: k === st.piles.length - 1, 'aria-label': 'Move ' + p.name + ' down' }),
+          btn('Delete', () => { if (!ids.length) dropPile(p, UNSORTED); else { asking = asking === p.id ? null : p.id; openItems = null; } redraw(); }, null, { 'aria-label': 'Delete ' + p.name })));
+        if (asking === p.id) {
+          const to = h('select', { 'aria-label': 'Where its items go' }, ...pileList().filter((x) => x.id !== p.id).map((x) => h('option', { value: x.id, text: x.glyph + '  ' + x.name })));
+          to.value = UNSORTED;
+          rows.append(h('div', { class: 'dk-bu-sub' }, h('span', { text: 'Delete ' + p.name + '? Put its ' + count(ids.length) + ' in' }), to,
+            btn('Delete pile', () => { dropPile(p, to.value); redraw(); }, 'dk-bu-pri'), btn('Keep it', () => { asking = null; redraw(); })));
+        }
+        if (openItems === p.id) {
+          const list = h('div', { class: 'dk-bu-sub dk-bu-inl' });
+          for (const i of ids.sort((a, b) => (st.names[a] || a).localeCompare(st.names[b] || b))) {
+            const to = h('select', { 'aria-label': 'Pile for ' + (st.names[i] || 'this item'), onchange: () => { if (to.value === UNSORTED) delete st.in[i]; else st.in[i] = to.value; redraw(); } },
+              ...pileList().map((x) => h('option', { value: x.id, text: x.glyph + '  ' + x.name })));
+            to.value = p.id;
+            list.append(h('div', { class: 'dk-bu-it' }, h('span', { text: st.names[i] || 'An item from another page' }), to));
+          }
+          if (!ids.length) list.append(h('span', { class: 'dk-bu-mut', text: 'Nothing in here yet. Press ✎ on an item, or tick a few, to add some.' }));
+          rows.append(list);
+        }
+      });
+      rows.append(h('div', { class: 'dk-bu-prow' },
+        btn(st.unsorted.glyph, (e) => glyphPicker(e.currentTarget, st.unsorted.glyph, (g) => { st.unsorted.glyph = g; redraw(); }), 'dk-bu-sym', { title: 'Change the symbol', 'aria-label': 'Change the symbol for Unsorted' }),
+        h('span', { class: 'dk-bu-mut', style: 'flex:1', text: 'Unsorted. Always here, for anything not in a pile.' })));
+      const add = h('input', { type: 'text', maxLength: 40, placeholder: 'New pile name', 'aria-label': 'New pile name' });
+      const addIt = () => { const n = add.value.trim(); if (!n) { add.focus(); return; } st.piles.push({ id: newId(), name: n, glyph: '✦', open: true }); gone = null; redraw(); };
+      noSubmit(add, addIt);
+      part('Your piles', gone ? h('div', { class: 'dk-bu-gone' }, h('span', { text: 'Deleted ' + gone.p.name + '.' }), btn('Undo', () => { bringBack(); redraw(); })) : null,
+        rows, h('div', { class: 'dk-bu-prow dk-bu-add' }, add, btn('Add pile', addIt, 'dk-bu-pri')));
+
+      const line = (label, ctl) => h('div', { class: 'dk-bu-ln' }, h('span', { text: label }), ctl);
+      const sort = h('select', { 'aria-label': 'Order inside each pile', onchange: () => { st.sort = sort.value; redraw(); } }, ...SORTS.map(([k, n]) => h('option', { value: k, text: n })));
+      sort.value = st.sort;
+      const only = h('input', { type: 'checkbox', checked: !!st.onlyNoted, onchange: () => { st.onlyNoted = only.checked; redraw(); } });
+      part('How it looks',
+        line('Organise with', seg(VIEWS, st.view, (k) => { st.view = k; redraw(); })),
+        line('Notes show as', seg(LOOKS, st.look, (k) => { st.look = k; redraw(); })),
+        line('Order items by', sort),
+        h('label', { class: 'dk-bu-only' }, only, 'Only show items with a note'));
+
+      const tg = h('input', { type: 'text', value: st.tags.join(', '), 'aria-label': 'Tags, with commas between', onchange: () => {
+        st.tags = [...new Set(tg.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean))].slice(0, 40);
+        st.tagShow = st.tagShow.filter((x) => st.tags.includes(x)); tg.value = st.tags.join(', '); quiet(); } });
+      noSubmit(tg, () => tg.blur());
+      part('Tags', tg, h('div', { class: 'dk-bu-mut', text: 'Commas between. Taking a tag off this list takes it off every item.' }));
+      box.append(h('div', { class: 'dk-bu-set' }, pane));
+    }
+
+    // ------------------------------------------------------------ the note box
+    function openEditor(c, anchor) {
+      const ta = h('textarea', { maxLength: 600, placeholder: 'Why you buried it, which wolf it’s for, a price…', 'aria-label': 'Note on ' + c.name });
+      ta.value = noteOf(c.id);
+      const ps = h('select', { 'aria-label': 'Pile' }, ...pileList().map((p) => h('option', { value: p.id, text: p.glyph + '  ' + p.name })));
+      ps.value = pileOf(c.id);
+      const chosen = new Set(tagsOf(c.id));
+      const tagBox = h('div', { class: 'dk-bu-wrap' });
+      const drawTags = () => {
+        tagBox.textContent = '';
+        for (const t of st.tags) tagBox.append(chip(t, chosen.has(t), () => { chosen.has(t) ? chosen.delete(t) : chosen.add(t); drawTags(); }));
+        if (!st.tags.length) tagBox.append(h('div', { class: 'dk-bu-mut', text: 'No tags yet: add some in Settings, above your items.' }));
+      };
+      drawTags();
+      const done = () => { hidePop(); apply(); };
+      const box = h('div', { class: 'dk-bu-ed' },
+        h('div', { class: 'dk-bu-lb', text: 'Note' }), ta,
+        h('div', { class: 'dk-bu-lb', text: 'Pile' }), ps,
+        h('div', { class: 'dk-bu-lb', text: 'Tags' }), tagBox,
+        h('div', { class: 'dk-bu-acts' },
+          h('button', { type: 'button', class: 'dk-bu-btn dk-bu-pri', text: 'Save', onclick: () => {
+            const v = ta.value.trim();
+            if (v) st.notes[c.id] = v; else delete st.notes[c.id];
+            if (ps.value === UNSORTED) delete st.in[c.id]; else st.in[c.id] = ps.value;
+            if (chosen.size) st.itemTags[c.id] = [...chosen]; else delete st.itemTags[c.id];
+            st.names[c.id] = c.name;
+            keep(); done();
+          } }),
+          h('button', { type: 'button', class: 'dk-bu-btn', text: 'Cancel', onclick: () => hidePop() }),
+          noteOf(c.id) ? h('button', { type: 'button', class: 'dk-bu-btn dk-bu-link', text: 'Remove note', onclick: () => { delete st.notes[c.id]; keep(); done(); } }) : null));
+      showPop(anchor, popCard(c.name, 'buried' + (c.amount ? ' · ' + c.amount : ''), [box]), true);
+      ta.focus();
+    }
+
+    // ------------------------------------------------------------ drawing
+    function clearPage() {
+      document.querySelectorAll('.dk-bu-h, .dk-bu-under, .dk-bu-ontag, .dk-bu-dot, .dk-bu-pills, .dk-bu-own, .dk-bu-pen').forEach((n) => n.remove());
+      document.querySelectorAll('#fraHoardList > *').forEach((col) => {
+        col.classList.remove('dk-bu-off', 'dk-bu-dim');
+        col.style.removeProperty('order');
+      });
+      const list = document.querySelector('#fraHoardList');
+      if (list) list.classList.remove('dk-bu-hide');
+      if (table) { table.remove(); table = null; }
+    }
+
+    function rankOf(list) {
+      const r = new Map();
+      const sorted = [...list];
+      if (st.sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
+      else if (st.sort === 'noted') sorted.sort((a, b) => (!!noteOf(b.id) - !!noteOf(a.id)) || a.i - b.i);
+      sorted.forEach((c, k) => r.set(c, k));
+      return r;
+    }
+
+    function decorate(c) {
+      const host = c.item.querySelector('.image') || c.item;
+      host.classList.add('dk-il-host');
+      const note = noteOf(c.id);
+      const pen = h('button', { type: 'button', class: 'dk-il-btn dk-bu-pen' + (note ? ' dk-bu-has' : ''), text: '✎',
+        title: note ? 'Your note: ' + note : 'Add a note, a pile or tags', 'aria-label': (note ? 'Edit note on ' : 'Add a note to ') + c.name,
+        onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (!pop.hidden && popAnchor === pen) hidePop(); else openEditor(c, pen); } });
+      // Sit in Item Lookup's little row when it's there, so cards don't get busier.
+      const row = [...host.querySelectorAll('.dk-il')].find((g) => !g.classList.contains('dk-bu-own'));
+      if (row) row.append(pen); else host.append(h('div', { class: 'dk-il dk-bu-own' }, pen));
+      if (st.view === 'tags') {
+        const t = tagsOf(c.id);
+        if (t.length) host.append(h('div', { class: 'dk-bu-pills' }, ...t.map((x) => h('div', { class: 'dk-bu-pill', text: x }))));
+      }
+      if (!note) return;
+      if (st.look === 'under') c.item.append(h('div', { class: 'dk-bu-under', text: note }));
+      else if (st.look === 'tag') host.append(h('div', { class: 'dk-bu-ontag' + (host.querySelector('.dk-wish') ? ' dk-bu-up' : ''), text: note, title: note }));
+      else {
+        const dot = h('div', { class: 'dk-bu-dot' });
+        host.append(dot);
+        c.item.dkBu = { c, dot };
+        // One pair of listeners per card, however often the page is redrawn.
+        if (!c.item.dkBuHover) {
+          c.item.dkBuHover = true;
+          c.item.addEventListener('mouseenter', () => {
+            const d = c.item.dkBu;
+            if (!observer || st.view === 'list' || st.look !== 'dot' || !d || !d.dot.isConnected || !noteOf(d.c.id) || popSticky) return;
+            showPop(d.dot, popCard(d.c.name, 'your note', [noteOf(d.c.id)]), false);
+          });
+          c.item.addEventListener('mouseleave', () => { const d = c.item.dkBu; if (!popSticky && d && popAnchor === d.dot) hideSoon(); });
+        }
+      }
+    }
+
+    function header(p, count, ticked) {
+      const isU = p.id === UNSORTED;
+      const toggle = () => {
+        if (isU) st.unsorted.open = !st.unsorted.open; else p.open = !p.open;
+        const real = isU ? null : st.piles.find((x) => x.id === p.id);
+        if (real) real.open = p.open;
+        keep(); apply();
+      };
+      const kids = [
+        h('div', { class: 'dk-bu-caret', text: p.open ? '▾' : '▸' }),
+        h('button', { type: 'button', class: 'dk-bu-glyph', text: p.glyph, title: 'Pick a symbol for ' + p.name, 'aria-label': 'Pick a symbol for ' + p.name,
+          onclick: (e) => { e.stopPropagation(); glyphPicker(e.currentTarget, p.glyph, (g) => { if (isU) st.unsorted.glyph = g; else st.piles.find((x) => x.id === p.id).glyph = g; keep(); apply(); }); } })
+      ];
+      kids.push(h('div', { text: p.name }),
+        h('div', { class: 'dk-bu-n', text: count + (count === 1 ? ' item' : ' items') }),
+        !p.open && ticked ? h('div', { class: 'dk-bu-warn', text: ticked + ' ticked in here' }) : null,
+        isU ? null : h('button', { type: 'button', class: 'dk-bu-ren', text: 'edit', onclick: (e) => { e.stopPropagation(); openItems = p.id; asking = null; goSettings(); } }));
+      return h('div', { class: 'dk-bu-h', role: 'button', 'aria-expanded': String(!!p.open), onclick: toggle }, ...kids);
+    }
+
+    // Each ticked item by name, to untick on its own, and one button for the lot.
+    function unticks(ticked) {
+      const clear = (list) => { for (const c of list) c.box.checked = false; apply(); };
+      return h('div', { class: 'dk-bu-unt' },
+        h('button', { type: 'button', class: 'dk-bu-btn', text: 'Untick all', onclick: () => clear(ticked) }),
+        ...ticked.map((c) => h('button', { type: 'button', class: 'dk-bu-chip', title: 'Untick ' + c.name, 'aria-label': 'Untick ' + c.name, onclick: () => clear([c]) }, c.name + ' ', h('b', { text: '×' }))));
+    }
+    function goSettings() {
+      tab = 'settings'; apply();
+      if (tabsEl) tabsEl.scrollIntoView({ block: 'nearest' });
+    }
+    function drawBar(list, here) {
+      if (holdBar) return;
+      // Outside Wolvden's form, so nothing Twill draws here can ever submit it.
+      const hoard = document.querySelector('#hoard');
+      if (!hoard) return;
+      const anchor = hoard.closest('form') || hoard;
+      if (!bar) bar = h('div', { class: 'dk-bu-bar' });
+      bar.textContent = '';
+      if (!bar.isConnected) anchor.before(bar);
+      if (tabsEl) { tabsEl.remove(); tabsEl = null; }
+      const t = (k, n) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), text: n, onclick: () => { tab = k; openItems = asking = gone = null; hidePop(); apply(); } });
+      tabsEl = h('div', { class: 'dk-bu-tabs', role: 'tablist', 'aria-label': 'Twill, Buried' }, t('piles', { piles: 'Piles', tags: 'Tags', list: 'List' }[st.view]), t('settings', 'Settings'));
+      bar.before(tabsEl);
+      if (tab === 'settings') { pilesPane(bar, () => { keep(); apply(); if (screen === 'g:lookup') render(); }); return; }
+      const shown = list.filter((c) => !st.onlyNoted || noteOf(c.id));
+      const top = h('div', { class: 'dk-bu-row' });
+      if (st.view === 'piles') {
+        for (const p of pileList()) {
+          const n = shown.filter((c) => pileOf(c.id) === p.id).length;
+          const el = chip([p.glyph + ' ' + p.name + ' ', h('b', { text: String(n) })], null, () => {
+            const all = pileList();
+            // Show just this pile: fold the rest. Pressed again, open everything.
+            const solo = all.every((x) => (x.id === p.id) === !!x.open);
+            for (const x of st.piles) x.open = solo ? true : x.id === p.id;
+            st.unsorted.open = solo ? true : p.id === UNSORTED;
+            keep(); apply();
+          });
+          const far = filtered() ? 0 : Object.entries(st.pages).filter(([pg]) => Number(pg) !== here).flatMap(([, ids]) => ids).filter((id) => pileOf(id) === p.id).length;
+          el.title = n + ' on this page' + (far ? ', ' + far + ' on your other pages' : '');
+          top.append(el);
+        }
+      } else if (st.view === 'tags') {
+        top.append(h('div', { class: 'dk-bu-mut', text: 'Show:' }));
+        for (const t of st.tags) {
+          const n = shown.filter((c) => tagsOf(c.id).includes(t)).length;
+          top.append(chip([t + ' ', h('b', { text: String(n) })], st.tagShow.includes(t), () => {
+            st.tagShow = st.tagShow.includes(t) ? st.tagShow.filter((x) => x !== t) : [...st.tagShow, t]; keep(); apply(); }));
+        }
+        if (!st.tags.length) top.append(h('div', { class: 'dk-bu-mut', text: 'No tags yet: add them in Settings.' }));
+        if (st.tagShow.length) top.append(chip('clear', null, () => { st.tagShow = []; keep(); apply(); }, 'dk-bu-ghost'));
+      } else {
+        top.append(h('div', { class: 'dk-bu-mut', text: shown.length + ' on this page · click a heading to sort · type in Note to write one' }));
+      }
+      bar.append(top);
+      if (st.onlyNoted) bar.append(h('div', { class: 'dk-bu-row dk-bu-mut' }, 'Only items with a note are showing.',
+        h('button', { type: 'button', class: 'dk-bu-btn dk-bu-link', text: 'Show all', onclick: () => { st.onlyNoted = false; keep(); apply(); } })));
+
+      const ticked = list.filter((c) => c.box && c.box.checked);
+      if (ticked.length && st.view !== 'list') {
+        const ps = h('select', { 'aria-label': 'Pile' }, ...pileList().map((p) => h('option', { value: p.id, text: p.glyph + '  ' + p.name })));
+        const row = h('div', { class: 'dk-bu-row' }, h('div', { text: ticked.length + ' ticked.' }), h('div', { text: 'Put them in' }), ps,
+          h('button', { type: 'button', class: 'dk-bu-btn dk-bu-pri', text: 'Move', onclick: () => {
+            for (const c of ticked) { if (ps.value === UNSORTED) delete st.in[c.id]; else st.in[c.id] = ps.value; st.names[c.id] = c.name; }
+            keep(); apply(); } }));
+        if (st.tags.length) {
+          const ts = h('select', { 'aria-label': 'Tag' }, ...st.tags.map((t) => h('option', { value: t, text: t })));
+          row.append(h('div', { style: 'width:10px' }), h('div', { text: 'or tag them' }), ts,
+            h('button', { type: 'button', class: 'dk-bu-btn', text: 'Tag', onclick: () => {
+              for (const c of ticked) { const now = tagsOf(c.id); if (!now.includes(ts.value)) st.itemTags[c.id] = [...now, ts.value]; st.names[c.id] = c.name; }
+              keep(); apply(); } }));
+        }
+        bar.append(row, unticks(ticked), h('div', { class: 'dk-bu-mut', style: 'margin-top:6px', text: 'Unticking only clears the box. Twill never presses Dig Up or Throw Out.' }));
+      }
+      if (st.view === 'list' && ticked.length) {
+        bar.append(h('div', { class: 'dk-bu-row dk-bu-warn', text: ticked.length + ' ticked item' + (ticked.length === 1 ? ' is' : 's are') + ' hidden under the list.' }), unticks(ticked));
+      }
+    }
+
+    function drawList(list) {
+      const hoard = document.querySelector('#hoard');
+      const flist = document.querySelector('#fraHoardList');
+      if (!hoard || !flist) return;
+      flist.classList.add('dk-bu-hide');
+      const rows = list.filter((c) => !st.onlyNoted || noteOf(c.id));
+      const pIdx = (c) => pileList().findIndex((p) => p.id === pileOf(c.id));
+      const keyOf = {
+        name: (c) => c.name.toLowerCase(),
+        pile: (c) => String(pIdx(c)).padStart(3, '0') + c.name.toLowerCase(),
+        tags: (c) => tagsOf(c.id).join(',') || '~',
+        note: (c) => noteOf(c.id).toLowerCase() || '~',
+        amount: (c) => String(c.i).padStart(4, '0')
+      };
+      const k = keyOf[st.listSort] ? st.listSort : 'pile';
+      rows.sort((a, b) => keyOf[k](a).localeCompare(keyOf[k](b)) * (st.listDir < 0 ? -1 : 1));
+      const cols = [['', null], ['Name', 'name'], ['Pile', 'pile'], ['Tags', 'tags'], ['Note', 'note'], ['', null], ['Amount', 'amount']];
+      const head = h('tr', {}, ...cols.map(([n, key]) => h('th', {
+        text: n + (key && key === k ? (st.listDir < 0 ? ' ▾' : ' ▴') : ''), 'aria-sort': key && key === k ? (st.listDir < 0 ? 'descending' : 'ascending') : null,
+        onclick: key ? () => { st.listDir = st.listSort === key ? -st.listDir : 1; st.listSort = key; keep(); apply(); } : null })));
+      const body = h('tbody');
+      for (const c of rows) {
+        const ps = h('select', { 'aria-label': 'Pile for ' + c.name, onchange: () => {
+          if (ps.value === UNSORTED) delete st.in[c.id]; else st.in[c.id] = ps.value; st.names[c.id] = c.name; keep(); } },
+          ...pileList().map((p) => h('option', { value: p.id, text: p.glyph + '  ' + p.name })));
+        ps.value = pileOf(c.id);
+        const nt = h('input', { type: 'text', maxLength: 600, value: noteOf(c.id), placeholder: 'add a note…', 'aria-label': 'Note on ' + c.name,
+          onchange: () => { const v = nt.value.trim(); if (v) st.notes[c.id] = v; else delete st.notes[c.id]; st.names[c.id] = c.name; keep(); } });
+        noSubmit(nt, () => nt.blur());
+        const pen = h('button', { type: 'button', class: 'dk-il-btn dk-bu-pen' + (noteOf(c.id) ? ' dk-bu-has' : ''), text: '✎', 'aria-label': 'Edit ' + c.name,
+          onclick: (e) => { e.preventDefault(); openEditor(c, pen); } });
+        body.append(h('tr', {},
+          h('td', {}, c.img ? h('img', { src: c.img.src, alt: '' }) : null),
+          h('td', { text: c.name }), h('td', {}, ps),
+          h('td', {}, ...tagsOf(c.id).map((t) => h('span', { class: 'dk-bu-pill', style: 'margin-right:3px', text: t }))),
+          h('td', {}, nt), h('td', {}, pen), h('td', { text: c.amount })));
+      }
+      if (!rows.length) body.append(h('tr', {}, h('td', { colSpan: 7, class: 'dk-bu-mut', text: st.onlyNoted ? 'No notes on this page yet.' : 'Nothing on this page.' })));
+      table = h('table', { class: 'dk-bu-table' }, h('thead', {}, head), body);
+      flist.after(table);
+    }
+
+    function apply() {
+      if (!observer) return;
+      busy = true;
+      observer.disconnect();
+      try {
+        clearPage();
+        const list = cards();
+        const here = currentPageNo();
+        if (!filtered()) { st.pages[here] = list.map((c) => c.id); for (const c of list) st.names[c.id] = c.name; save(KEY, st); }
+        if (st.view === 'list') drawList(list);
+        else {
+          const rank = rankOf(list);
+          const piles = pileList();
+          for (const c of list) {
+            decorate(c);
+            if (st.onlyNoted && !noteOf(c.id)) c.col.classList.add('dk-bu-off');
+            if (st.view === 'tags') {
+              if (st.tagShow.length && !tagsOf(c.id).some((t) => st.tagShow.includes(t))) c.col.classList.add('dk-bu-dim');
+              c.col.style.order = String(rank.get(c));
+            } else {
+              const pi = piles.findIndex((p) => p.id === pileOf(c.id));
+              c.col.style.order = String((pi + 1) * 10000 + rank.get(c) + 1);
+              if (!piles[pi].open) c.col.classList.add('dk-bu-off');
+            }
+          }
+          if (st.view === 'piles') {
+            const flist = document.querySelector('#fraHoardList');
+            piles.forEach((p, pi) => {
+              const mine = list.filter((c) => pileOf(c.id) === p.id && (!st.onlyNoted || noteOf(c.id)));
+              if (!mine.length) return;
+              const hd = header(p, mine.length, mine.filter((c) => c.box && c.box.checked).length);
+              hd.style.order = String((pi + 1) * 10000);
+              flist.prepend(hd);
+            });
+          }
+        }
+        drawBar(list, here);
+      } finally {
+        busy = false;
+        watch();
+      }
+    }
+
+    function watch() {
+      const hoard = document.querySelector('#hoard');
+      if (!observer || !hoard) return;
+      observer.observe(hoard, { childList: true, subtree: true });
+    }
+
+    // Wolvden's own redraws (paging, filtering, sorting) add and remove its cards;
+    // Twill's additions all carry a dk- class and are skipped.
+    const wolvdens = (n) => n.nodeType === 1 && !/(^|\s)dk-/.test(typeof n.className === 'string' ? n.className : '');
+    const onTick = (e) => { if (e.target && e.target.matches && e.target.matches('input[type=checkbox][name="select[]"]')) apply(); };
+
+    return {
+      id: 'buried', name: 'Buried', blurb: 'Piles, tags and notes on your Buried tab',
+      start() {
+        if (observer || !onBuried() || !document.querySelector('#hoard')) return;
+        reload();
+        document.head.append(styleEl);
+        observer = new MutationObserver((recs) => {
+          if (busy) return;
+          if (!recs.some((r) => [...r.addedNodes, ...r.removedNodes].some(wolvdens))) return;
+          clearTimeout(pending);
+          pending = setTimeout(apply, 200);
+        });
+        document.addEventListener('change', onTick, true);
+        apply();
+      },
+      stop() {
+        clearTimeout(pending);
+        if (observer) observer.disconnect();
+        observer = null;
+        document.removeEventListener('change', onTick, true);
+        clearPage();
+        if (bar) { bar.remove(); bar = null; }
+        if (tabsEl) { tabsEl.remove(); tabsEl = null; }
+        document.querySelectorAll('.dk-il:empty').forEach((g) => g.remove());
+        styleEl.remove();
+        tab = 'piles'; openItems = asking = gone = null;
+      },
+      reload,
+      settings(sheet) {
+        sheet.append(h('div', { class: 'dk-note', style: 'margin:0 0 10px', text: 'On your Buried tab, Twill can sort what you’ve buried into piles, give items tags, and keep a note on any item. Press ✎ on an item, or open Settings in the Twill bar above your items. Nothing moves on Wolvden, and only you see your notes.' }));
+        pilesPane(sheet, () => { keep(); if (observer) apply(); render(); });
+        const notes = Object.keys(st.notes).filter((k) => noteOf(k)).length;
+        sheet.append(h('div', { class: 'dk-note', text: notes + (notes === 1 ? ' note' : ' notes') + ', and every pile and tag, kept in this browser and saved with your Backup.' }));
+      }
+    };
+  })());
+
   // ================================================== module: store front
 
   defineModule((() => {
@@ -6484,6 +9999,8 @@
 
     function build(found) {
       const rows = tally(found.trades);
+      save('tradesLast', { at: Date.now(), rows: rows.map((r) => ({ name: r.name, keep: Number(r.keep) || 0, have: r.have, need: r.need })),
+        waiting: found.trades.filter((t) => t.offers > 0).map((t) => ({ title: t.title, href: t.href, offers: t.offers })) });
       const short = rows.filter((r) => r.need > 0);
       const body = h('div', { class: 'dk-tc-body' });
 
@@ -7045,6 +10562,7 @@
         field('Category', how ? how[0] + ' mutation' : 'Mutation', how ? how[1] : null),
         field('Source', how ? how[0] : ''),
         field('Slot', m.slot || slotLabel || ''),
+        m.an ? field('Announced', m.an, 'Not on the wiki yet.') : null,
         field('Status', status,
           m.l ? 'Always before adolescence. An Osha from Raccoon Wares can keep them longer.'
             : m.ad ? 'Hidden until the wolf turns one; the page warns that one is present.' : null),
@@ -7090,18 +10608,26 @@
       const shapeWord = me ? title(me.shape) : '';
 
       const tierless = tier == null;   // announced by Wolvden, not yet listed on the wiki
-      return popCard(name, tierless ? 'new marking' : 'tier ' + tier + (TIERS[tier] ? ' · ' + TIERS[tier].toLowerCase() : ''), [
-        field('Category', tierless ? 'Announced by Wolvden; the wiki hasn’t listed its tier yet' : 'Tier ' + tier + (TIERS[tier] ? ' · ' + TIERS[tier] : '')),
+      const crafted = /^crafted/i.test(S[src] || '');   // a Tier 1 that the Grove doesn't offer
+      const tierWord = crafted ? 'Crafted applicator only' : TIERS[tier];
+      const recipe = crafted && item != null && RECIPE_BOOK.recipes.find((x) => norm(x.n) === norm(S[item]));
+      const newsShape = Object.keys(GENETICS.marksAn || {}).find((x) => k(name).endsWith(' ' + x));
+      return popCard(name, tierless ? 'new marking' : 'tier ' + tier + (tierWord ? ' · ' + tierWord.toLowerCase() : ''), [
+        field('Category', tierless ? 'Announced by Wolvden; the wiki hasn’t listed its tier yet' : 'Tier ' + tier + (tierWord ? ' · ' + tierWord : '')),
         devFrom(name),
         field('Source', S[src] && !(pair && /^combo$/i.test(S[src]))
           ? sourceLine(S[src]) + (item != null && S[item] ? ' (' + S[item] + ')' : '') : (pair ? 'Breeding' : ''),
-          S[src] && routesFor(S[src]) && routesFor(S[src]).length > 1 ? 'Any of these gets you one.' : null),
+          S[src] && routesFor(S[src]) && routesFor(S[src]).length > 1 ? 'Any of these gets you one.'
+            : crafted ? 'Not in the Grove or a normal Marking Applicator. A Random Marking Applicator or a Total Shuffle can land on it.' : null),
+        newsShape ? field('Announced', GENETICS.marksAn[newsShape], 'Not in Twill’s wiki snapshot yet, so this is from Wolvden’s own post.') : null,
         extra && extra.opacity ? field('Opacity', extra.opacity) : null,
         field('Combination status', pair ? 'Combo marking' : makes.length ? 'Combination factor' : 'Not a factor'),
         pair ? field('Combo factors', pair[0] + ' + ' + pair[1],
           cap(colour) + ' needs both colours in the same slot on the two parents.') : null,
         tier === 10 ? field('Breeding condition', 'Breeding only, never from a Random Marking Applicator',
           'Tier 10 combos use the special breed-only shapes, Brindle and Inverted Brindle.') : null,
+        recipe ? h('div', { class: 'dk-pop-sec' },
+          h('div', { class: 'dk-pop-lb', text: 'Recipe' }), recipeBlock(recipe)) : null,
         makes.length
           ? secList('Pairs with', makes.map((x) => h('div', {},
               h('span', { text: 'Any ' + x.other + ' marking' }),
@@ -7134,6 +10660,8 @@
         field('Category', category),
         field('Source', sourceLine(src),
           routesFor(src) && routesFor(src).length > 1 ? 'Any of these gets you one.' : null),
+        (GENETICS.sncAn && GENETICS.sncAn[kind] || {})[k(name)]
+          ? field('Announced', GENETICS.sncAn[kind][k(name)], 'Not on the wiki yet, so this is from Wolvden’s own post.') : null,
         field('Pass rate', '50% from either parent',
           'Each pup takes its ' + word + ' from its mother or its father, evenly.')
       ], wiki('Skin,_Nose,_and_Claw_Genetics'));
@@ -7179,7 +10707,7 @@
         secText('Pups', '9 in 10 take a personality from one of their parents’ dispositions. 1 in 10 get any of the 40.'),
         secText('Hunting', (foes.length ? 'Argues with ' + list(foes) + ' hunters, which can fail a hunt. ' : '') + 'Fine with ' + list(fine) + '.'),
         secList('Socializing with', [h('div', { class: 'dk-pe-soc' }, ...soc)],
-          'How much a relationship moves each time the two socialize.'),
+          'How much a relationship moves each time the two socialise.'),
         secList('Also ' + d, [h('div', { class: 'dk-muted', text: others.join(' · ') })]),
         h('div', { class: 'dk-muted', style: 'margin-top:6px', text: 'The Personality Snake sells a Personality Changer to choose one, or a ' + d + ' Personality Randomiser for a random ' + d + ' one.' })
       ], { href: PERSONALITY.wiki, text: 'More on the Grouse House Wiki ›' });
@@ -8515,11 +12043,11 @@
 
       const msg = h('div');
       body.append(h('div', { class: 'dk-lore-btns' },
-        pub.size ? h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Make public',
-          onclick: () => copyPublic(publicBlock(rec), msg, false) }) : null,
+        pub.size || addonPublic(id).length ? h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Make public',
+          onclick: () => copyPublic(publicBlock(rec, id), msg, false) }) : null,
         h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Edit', onclick: () => redraw(true) })));
       body.append(msg);
-      body.append(staleNote(rec));
+      body.append(staleNote(rec, id));
       return body;
     }
 
@@ -8536,8 +12064,8 @@
     const SIGNATURE = 'Kept with Twill';
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    function publicBlock(rec) {
-      const parts = publicFields(rec).map((x) => '<b>' + esc(x.label) + ':</b> ' + (x.wolf
+    function publicBlock(rec, id) {
+      const parts = publicFields(rec, id).map((x) => '<b>' + esc(x.label) + ':</b> ' + (x.wolf
         ? '<a href="/wolf/' + x.wolf + '"><span style="color:#734413;border-bottom:1px solid #734413;">' + esc(x.text) + '</span></a>'
         : esc(x.text).replace(/\r?\n/g, '<br>')));
       if (!parts.length) return '';
@@ -8585,9 +12113,9 @@
     };
 
     // On your own wolf: does the Biography still match what you made public?
-    function staleNote(rec) {
+    function staleNote(rec, id) {
       const inBio = readBioLore();
-      const want = publicFields(rec);
+      const want = publicFields(rec, id);
       const box = h('div');
       if (inBio && inBio.length && !want.length) {
         box.append(h('div', { class: 'dk-lore-msg dk-lore-warn', text: 'This wolf’s Biography still has a Lore block, but no field is public any more. Delete the block from the Biography to make its lore private again.' }));
@@ -8596,7 +12124,7 @@
         box.append(h('div', { class: 'dk-lore-msg dk-lore-warn' },
           h('b', { text: 'The Biography has an older version of this lore. ' }),
           h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Copy the new one',
-            onclick: () => copyPublic(publicBlock(rec), msg, true) }),
+            onclick: () => copyPublic(publicBlock(rec, id), msg, true) }),
           msg));
       }
       return box;
@@ -8700,16 +12228,26 @@
           }
         }, arrow, h('b', { text: 'Lore' }),
            h('span', { text: filled ? filled + (filled === 1 ? ' field written' : ' fields written') : 'nothing written yet' }));
-        bodyWrap.append(editing || !filled ? editor(id, rec, redraw) : view(id, rec, redraw));
+        const slot = h('div', { class: 'dk-lore-addons', 'data-wolf': String(id) });
+        bodyWrap.append(slot, editing || !filled ? editor(id, rec, redraw) : view(id, rec, redraw));
         host.append(head, bodyWrap);
+        // After this frame, so the panel is on the page when an add-on looks for it.
+        setTimeout(() => window.dispatchEvent(new CustomEvent('twill:lore-slot', { detail: { id: String(id), slot } })), 0);
       };
+      redrawNow = () => { if (host.isConnected && !editing) redraw(false); };
       redraw(false);
       return host;
     }
 
+    // When an add-on changes what it makes public, redraw so Make public and the
+    // Biography check see it.
+    let redrawNow = null;
+    const onAddonChange = () => { if (redrawNow) redrawNow(); };
+
     function start() {
       const page = currentPage();
       if (page.kind !== 'wolf' || block) return;
+      window.addEventListener('twill:lore-changed', onAddonChange);
       // Below the wolf's own tabs, so Twill never pushes Wolvden's page down.
       const tabs = document.querySelector('#main .tab-content');
       const last = [...document.querySelectorAll('#main table')].filter((t) => t.querySelector('td.b')).pop();
@@ -8738,6 +12276,8 @@
     function stop() {
       if (block) block.remove();
       block = null;
+      redrawNow = null;
+      window.removeEventListener('twill:lore-changed', onAddonChange);
       styleEl.remove();
     }
 
@@ -9111,6 +12651,63 @@
 
   // ===================================================== module: shopping list
 
+  /* Cones: the Currency Log pages you open yourself, each line kept once. A
+     line's key is its exact time (from the page's tooltip), amount and detail,
+     plus how many identical lines came before it on that page, since Wolvden
+     writes several the same in one second. Nothing is fetched: older lines only
+     arrive when you open older log pages. Each line's kind is named from its
+     own wording; the few below just get a tidier name. */
+  const CONE_KINDS = [
+    [/stud request/i, 'Stud fees'], [/Melvin Mission/i, 'Melvin Missions'], [/Gene tested/i, 'Gene tests'],
+    [/ultrasound/i, 'Ultrasounds'], [/raffle/i, 'Raffle tickets'], [/rollover reward/i, 'Rollover rewards'],
+    [/Left a puppy at the enclave/i, 'Enclave puppies']
+  ];
+  function coneKind(detail) {
+    const hit = CONE_KINDS.find(([re]) => re.test(detail));
+    if (hit) return hit[1];
+    return detail.replace(/\(#?\d+\)/g, '').replace(/\d[\d,]*/g, '#').replace(/\s+([.!])$/, '$1').replace(/[.!]$/, '').trim() || 'Other';
+  }
+  const conesLoad = () => { const c = load('cones', null) || {}; return { rows: c.rows && typeof c.rows === 'object' ? c.rows : {} }; };
+  defineModule((() => {
+    const tickStyle = h('style', { text: '.dk-cn-tick { display: inline-block; margin-left: 6px; font: 11px Georgia, serif; color: var(--dk-tip-title, #b8a45c); }' });
+    let ticks = [];
+    function start() {
+      if (ticks.length) return;
+      if (!/^\/currency-log(\/|$)/.test(location.pathname) && !document.querySelector('meta[name="dk-fixture"][content="currency"]')) return;
+      const c = conesLoad();
+      const seen = {};
+      let added = 0;
+      for (const tr of document.querySelectorAll('#main table tr')) {
+        const td = tr.querySelectorAll('td');
+        if (td.length < 3) continue;
+        const amt = td[0].textContent.replace(/\s+/g, ' ').trim().match(/^(-?[\d,]+)\s*(SC|GC)$/i);
+        const tip = td[1].querySelector('[data-original-title], [title]');
+        const at = tip && (tip.getAttribute('data-original-title') || tip.getAttribute('title') || '').match(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+        if (!amt || !at) continue;
+        const detail = td[2].textContent.replace(/\s+/g, ' ').trim();
+        const n = Number(amt[1].replace(/,/g, ''));
+        const base = at[0] + '|' + amt[1] + amt[2] + '|' + detail;
+        seen[base] = (seen[base] || 0) + 1;
+        const key = base + '|' + seen[base];
+        if (!c.rows[key]) { c.rows[key] = { at: at[0], [amt[2].toLowerCase()]: n, k: coneKind(detail) }; added++; }
+        const t = h('span', { class: 'dk-cn-tick', text: '✓', title: 'Counted in Budget › Cones' });
+        td[2].append(t);
+        ticks.push(t);
+      }
+      if (added) save('cones', c);
+      if (ticks.length) document.head.append(tickStyle);
+    }
+    function stop() {
+      for (const t of ticks) t.remove();
+      ticks = [];
+      tickStyle.remove();
+    }
+    return {
+      id: 'cones', name: 'Cones', blurb: 'reads the Currency Log pages you open; counted lines get a small tick',
+      start, stop, reload: () => { stop(); start(); }
+    };
+  })());
+
   defineModule((() => {
     /* Two lists you keep yourself: what you are after, and what you would let
        go. Twill marks anything on either list wherever it sees it, so you stop
@@ -9253,10 +12850,45 @@
         box.append(h('div', { class: 'dk-lb', text: 'On your Buy list' }));
         for (const row of owned.slice(0, 20)) box.append(row);
       }
-      box.append(h('div', { class: 'dk-note', text: 'Tags show on any page that draws Wolvden’s item cards: your Hoard, and a single trade when you open it. The trading centre’s search and browse lists show only each trade’s title, never the items in it, so tags cannot appear there.' }));
+      box.append(h('div', { class: 'dk-note', text: 'Tags show on any page that draws Wolvden’s item cards: your Hoard, and a single trade when you open it. The Trading Center’s search and browse lists show only each trade’s title, never the items in it, so tags cannot appear there.' }));
+    }
+
+    // Budget › Shopping: Buy, In Stock and Price notes, each a list you add to.
+    function shop(box, part) {
+      wish.price = wish.price || {};
+      const redraw = () => { saveWish(); stop(); if (isOn({ id: 'wish' })) start(); render(); };
+      const key = part === 'buy' ? 'want' : part === 'stock' ? 'give' : null;
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: part === 'buy' ? 'What you’re looking for. Tagged wherever Twill sees it: your Hoard, and a trade when you open it.'
+        : part === 'stock' ? 'What you have spare and would trade away.' : 'Notes on items that are on neither list. Only you see them.' }));
+      const items = key ? wish[key].map((n) => ({ n, p: priceOf(n) }))
+        : Object.entries(wish.price).filter(([k]) => !onLists(k)).map(([, v]) => v);
+      if (!items.length) box.append(h('div', { class: 'dk-empty', text: 'Nothing here yet.' }));
+      for (const it of items) {
+        box.append(h('div', { class: 'dk-wish-row' },
+          h('span', { style: 'flex:1', text: it.n }),
+          it.p ? h('span', { class: 'dk-muted', text: it.p }) : null,
+          h('button', { type: 'button', class: 'dk-sp-act', text: '×', title: 'Remove', 'aria-label': 'Remove ' + it.n, onclick: () => {
+            if (key) wish[key] = wish[key].filter((x) => norm(x) !== norm(it.n));
+            if (!key || !onLists(norm(it.n))) delete wish.price[norm(it.n)];
+            redraw();
+          } })));
+      }
+      const inp = h('input', { type: 'text', spellcheck: false, style: 'flex:1;min-width:160px',
+        placeholder: key ? 'Item name = price note (optional)' : 'Item name = price note', 'aria-label': 'Add an item' });
+      const add = () => {
+        const [n, p] = splitLine(inp.value);
+        if (!n || (!key && !p)) { inp.focus(); return; }
+        if (key && !wish[key].some((x) => norm(x) === norm(n))) wish[key].push(n);
+        if (p) wish.price[norm(n)] = { n, p };
+        redraw();
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+      box.append(h('div', { class: 'dk-btns' }, inp, h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Add', onclick: add })));
+      if (part === 'buy' && wish.want.length) box.append(h('div', { class: 'dk-note', text: 'Tags show on any page that draws Wolvden’s item cards. The Trading Center’s lists show only each trade’s title, so tags cannot appear there.' }));
     }
 
     return {
+      shop,
       id: 'wish', name: 'Shopping List', blurb: 'Tags what to buy, what you have in stock, and your price notes',
       start, stop, reload: () => { wish = freshWish(); }, settings
     };
@@ -9327,7 +12959,7 @@
       if (o.pe && pe) out.push('**Personality:** ' + dcEsc(pe.replace(/([a-z])([A-Z])/g, '$1, $2')));
       if (o.st) { const t = dcClean(wolfPageRow('Total')); if (t) out.push('**Stats:** ' + dcEsc(t)); }
       if (o.lore) {
-        for (const f of publicFields(load('lore', {})[id])) {
+        for (const f of publicFields(load('lore', {})[id], id)) {
           out.push('> **' + dcEsc(f.label) + ':** ' + dcEsc(f.text).replace(/\r?\n/g, '\n> '));
         }
       }
@@ -9341,7 +12973,7 @@
       const o = dcPrefs();
       const skip = new Set();
       const rec = readWolfPage() || {};
-      const hasLore = publicFields(load('lore', {})[id]).length > 0;
+      const hasLore = publicFields(load('lore', {})[id], id).length > 0;
       const pre = h('pre', { class: 'dk-dc-pre' });
       const count = h('div', { class: 'dk-dc-n' });
       const copy = h('button', { type: 'button', class: 'dk-btn', text: 'Copy' });
@@ -9406,6 +13038,8 @@
         font: 12px/1.4 var(--dk-body-font);
       }
       #dk-tray[hidden] { display: none; }
+      .dk-tray-rip { position: fixed; z-index: 2147482999; pointer-events: none; border: 2px solid var(--dk-accent); border-radius: var(--dk-radius); animation: dkRip 1.1s ease-out both; }
+      @keyframes dkRip { from { opacity: .85; box-shadow: 0 0 0 0 var(--dk-accent); } to { opacity: 0; box-shadow: 0 0 0 16px transparent; } }
       .dk-tray-grip { display: grid; grid-template-columns: repeat(2, 3px); gap: 2px; padding: 3px 3px 3px 1px;
         cursor: grab; touch-action: none; }
       .dk-tray-grip i { width: 3px; height: 3px; border-radius: 50%; background: var(--dk-muted); }
@@ -9464,7 +13098,27 @@
       const d = String(s || '').match(/(\d+)\s*month/);
       return m || d ? (m ? m[1] + 'y ' : '') + (d ? d[1] + 'm' : '') : '';
     };
-    let picked = [];
+    let picked = [], wiped = null, wipeT = 0;
+
+    /* Clear: takes every wolf out in one tap, and offers Undo in the Tray's place
+       for 15 seconds. Undo puts back the genes and family trees too. */
+    function wipe() {
+      const was = { tray: load('tray', []), coll: load('coll', {}), ped: load('ped', {}), carry: load('carry', {}) };
+      if (!was.tray.length) return;
+      wiped = was; picked = []; tray = []; saveTray(); trayChanged();
+      clearTimeout(wipeT);
+      wipeT = setTimeout(() => { wiped = null; paint(); }, 15000);
+    }
+    function unwipe() {
+      const was = wiped;
+      wiped = null;
+      if (!was) return;
+      save('coll', Object.assign({}, was.coll, load('coll', {})));
+      save('ped', Object.assign({}, was.ped, load('ped', {})));
+      save('carry', Object.assign({}, was.carry, load('carry', {})));
+      tray = was.tray; saveTray(); trayChanged();
+    }
+    window.twillTray = { clear: wipe };   // Canto clears the Tray through this once a line is given
 
     function paint() {
       if (!strip) return;
@@ -9472,8 +13126,16 @@
       // still be one of the two picked for Pair.
       picked = picked.filter((x) => tray.includes(x));
       strip.textContent = '';
-      strip.hidden = !tray.length;
-      if (!tray.length) return;
+      if (tray.length) wiped = null;
+      strip.hidden = !tray.length && !wiped;
+      if (!tray.length) {
+        if (!wiped) return;
+        const n = wiped.tray.length;
+        strip.append(h('span', { class: 'dk-tray-lb', role: 'status', text: 'Tray cleared' }), h('span', { text: n + (n === 1 ? ' wolf' : ' wolves') + ' taken out' }),
+          h('button', { type: 'button', class: 'dk-pin', text: 'Undo', onclick: unwipe }));
+        placeTray();
+        return;
+      }
       strip.append(trayGrip(), h('span', { class: 'dk-tray-lb', text: 'Tray ' + tray.length }));
       placeTray();
       // Bonded wolves, as their own pages said when Twill last read them. A pair
@@ -9557,6 +13219,10 @@
           onclick: () => bp.fromTray()
         }));
       }
+      strip.append(h('button', {
+        type: 'button', class: 'dk-pin', style: 'color:var(--dk-text);background:none;border:1px solid var(--dk-line)',
+        text: 'Clear', title: 'Take every wolf out of the Tray', onclick: wipe
+      }));
     }
 
     /* A pinned wolf's genes are read from its own page, here and now, while you
@@ -9575,6 +13241,7 @@
     // After any change to the tray: drop what left it, keep what joined it, and
     // let the Pedigree and any open screen catch up.
     function trayChanged() {
+      setTimeout(() => window.dispatchEvent(new Event('twill-tray')), 0);   // Canto redraws its Tray box
       pruneToTray();
       resync();
     }
@@ -9594,6 +13261,7 @@
           else tray = tray.concat(id).slice(-8);
           saveTray();
           trayChanged();
+          if (tray.includes(id)) rippleTray();
         }
       });
       refreshPin = set;
@@ -9604,11 +13272,32 @@
     /* The Tray can be dragged anywhere by the dots at its left end, like the
        Notepad by its title bar. The spot is kept (trayPos, from the top left),
        and always pulled back on screen, so a smaller window can't lose it. */
+    // Canto's fire, once Canto is on the page: watched, since it can be dragged, resized or arrive late.
+    let fire = null, fireSeen = null;
+    function overFire() {
+      const now = document.getElementById('cn-launch');
+      if (now === fire) return;
+      fire = now;
+      if (fireSeen) fireSeen.disconnect();
+      fireSeen = null;
+      if (!fire) return;
+      fireSeen = new MutationObserver(() => placeTray());
+      fireSeen.observe(fire, { attributes: true, attributeFilter: ['class', 'style'], childList: true });
+    }
+    const newcomers = new MutationObserver(() => { if (document.getElementById('cn-launch') !== fire) placeTray(); });
     function placeTray() {
       if (!strip) return;
       const pos = load('trayPos', null);
       if (!pos || strip.hidden) {
-        Object.assign(strip.style, { left: '', top: '', right: '', bottom: '' });
+        overFire();
+        // With the stag in the bottom left, the Tray starts on the right instead of over it.
+        const flip = nowCorner() === 'bl' && !hubSpans();
+        Object.assign(strip.style, { left: flip ? 'auto' : '', top: '', right: flip ? '12px' : '', bottom: '' });
+        // On a phone the Tray spans the screen, so it sits above Canto's fire when it would cover it.
+        if (fire && !strip.hidden && hubSpans()) {
+          const t = strip.getBoundingClientRect(), f = fire.getBoundingClientRect(), up = t.bottom - f.top + 8;
+          if (f.height && f.bottom > t.top && f.top < t.bottom && t.top - up > 4) strip.style.bottom = Math.round(parseFloat(getComputedStyle(strip).bottom) + up) + 'px';
+        }
         return;
       }
       const w = strip.offsetWidth, ht = strip.offsetHeight;
@@ -9637,6 +13326,7 @@
       return grip;
     }
     const onResize = () => placeTray();
+    trayPlace = onResize;
 
     function start() {
       const page = currentPage();
@@ -9644,6 +13334,7 @@
       document.head.append(styleEl);
       strip = h('div', { id: 'dk-tray', 'aria-label': 'Wolf tray' });
       document.body.append(strip);
+      newcomers.observe(document.body, { childList: true });
       window.addEventListener('resize', onResize);
       picked = tray.slice(-2);
       paint();
@@ -9661,6 +13352,9 @@
       if (dcBtn) dcBtn.remove();
       if (dcSlip) dcSlip.remove();
       strip = pin = refreshPin = dcBtn = dcSlip = null;
+      newcomers.disconnect();
+      if (fireSeen) fireSeen.disconnect();
+      fire = fireSeen = null;
       window.removeEventListener('resize', onResize);
       styleEl.remove();
     }
@@ -9713,6 +13407,171 @@
     };
   })());
 
+  // ================================================= module: studs (Stud Tab + Stud Planner)
+
+  defineModule((() => {
+    /* The page half of the Stud Planner: on a male wolf's page, a small tag by
+       his name when he fits one of your plans that are on. Hover for what fit
+       and what didn't; click to keep it open and Put him in the Tray. On his
+       Family tab, a note when his generation fits a plan that asks about it.
+       Everything is read from the page in front of you and kept nowhere. */
+    let tag = null;
+    const styleEl = h('style', { text: `
+      .dk-stud { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 1px 8px; vertical-align: middle;
+        font: 700 11px/1.6 var(--dk-title-font, Georgia, serif); letter-spacing: .03em; color: var(--dk-tip-title, #b8a45c);
+        background: var(--dk-panel, #292317); border: 1px solid var(--dk-edge, var(--dk-accent, #c9a94f)); border-radius: 2px; cursor: pointer; }
+      .dk-stud.dk-stud-q { cursor: default; font-weight: 400; }
+      .dk-stud.dk-stud-sweep { background-image: linear-gradient(110deg, transparent 30%, rgba(255,240,190,.35) 45%, transparent 60%);
+        background-size: 260% 100%; background-repeat: no-repeat; animation: dkStudSweep 2.2s ease-out .4s 1 both; }
+      @keyframes dkStudSweep { from { background-position: 120% 0; } to { background-position: -60% 0; } }
+      #dk-pop .dk-sp-ok { color: #9fc59a; } #dk-pop .dk-sp-no { color: #d79b86; } #dk-pop .dk-sp-un { color: var(--dk-muted); }
+      #dk-pop .dk-sp-age { margin-top: 5px; font-style: italic; }
+      #dk-pop .dk-sp-also { margin-top: 4px; color: var(--dk-muted); font-size: 11px; }
+      #dk-pop .dk-sp-tray { margin-top: 7px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 11px; color: var(--dk-muted); }
+      #dk-pop .dk-sp-tray button { padding: 2px 9px; font: inherit; font-size: 11.5px; color: var(--dk-on-accent); background: var(--dk-accent);
+        border: 1px solid var(--dk-accent); border-radius: var(--dk-radius); cursor: pointer; }
+      #dk-pop .dk-sp-tray button:disabled { opacity: .7; cursor: default; }
+    ` });
+
+    function ageLine(w) {
+      const a = String(w.ag || '');
+      if (!a) return null;
+      const stage = (a.match(/\(([^)]+)\)/) || [])[1] || '';
+      const plain = a.replace(/\s*\([^)]*\)\s*/, '').trim();
+      const st = stage.toLowerCase();
+      const art = /^[aeiou]/.test(st) ? 'an ' : 'a ';
+      const text = /adult/.test(st) ? 'He’s ' + plain + ': an adult, so he could take the role now.'
+        : /elder/.test(st) ? 'He’s ' + plain + ': an elder.'
+          : st ? 'He’s ' + plain + ': ' + art + st + ', so he can grow into the role.'
+            : 'He’s ' + plain + '.';
+      return h('div', { class: 'dk-sp-age', text });
+    }
+
+    function card(id, w, hits) {
+      const top = hits[0];
+      const un = top.r.total - top.r.known;
+      const lines = studLines(top.r);
+      lines.push(ageLine(w));
+      if (hits.length > 1) lines.push(h('div', { class: 'dk-sp-also', text: 'Also fits: ' + hits.slice(1).map((x) => x.p.n || 'Untitled plan').join(', ') }));
+      const trayMod = modules.find((m) => m.id === 'tray');
+      if (trayMod && isOn(trayMod)) {
+        const inTray = () => load('tray', []).includes(id);
+        const btn = h('button', { type: 'button', text: inTray() ? '✓ In the Tray' : 'Put in the Tray', disabled: inTray(), onclick: (e) => {
+          e.stopPropagation();
+          tray = load('tray', []);
+          if (!tray.includes(id)) { tray = tray.concat(id).slice(-8); saveTray(); pruneToTray(); resync(); rippleTray(); }
+          btn.textContent = '✓ In the Tray'; btn.disabled = true;
+        } });
+        lines.push(h('div', { class: 'dk-sp-tray' }, btn, h('span', { text: 'to Pair him with your females' })));
+      }
+      return popCard(top.p.n || 'Untitled plan', top.r.fits + ' of ' + top.r.known + ' traits' + (un ? '  ·  ' + un + ' not checked here' : ''), lines);
+    }
+
+    /* The Stud Tab's page half: on your User Log, keep each stud line once and tick
+       the ones it counted; on one of your studs' own pages, note his name. */
+    let ticks = [], draws = [];
+    const tickStyle = h('style', { text: '.dk-st-tick2 { display: inline-block; margin-left: 6px; font: 11px Georgia, serif; color: var(--dk-tip-title, #b8a45c); white-space: nowrap; }' +
+      ' .dk-st-tk { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; } tr.dk-st-off > td { opacity: .55; }' });
+    function stabPage(page) {
+      if (page.kind === 'userlog') {
+        const lines = stabReadLog();
+        if (!lines.length) return;
+        const s = stabLoad();
+        let fresh = 0;
+        for (const x of lines) if (!s.rows[x.key]) { s.rows[x.key] = x.row; fresh++; }
+        if (fresh) stabSave(s);
+        document.head.append(tickStyle);
+        for (const x of lines) {
+          if (x.row.k !== 'earn' && x.row.k !== 'acc') continue;
+          const t = h('span', { class: 'dk-st-tick2', text: '✓ paid', title: 'Counted in your Stud Tab' });
+          x.cell.append(t);
+          ticks.push(t);
+          if (x.row.k === 'earn') draws.push((st) => {
+            const r = st.rows[x.key] || {};
+            t.textContent = '';
+            t.title = '';
+            t.append(h('span', { text: r.out ? 'left out' : '✓ earned', title: r.out ? 'Not counted in your Stud Tab' : 'Counted in your Stud Tab' }), '  ·  ',
+              h('button', { type: 'button', class: 'dk-st-tk', text: r.out ? 'count it' : 'leave out', onclick: () => {
+                const now = stabLoad(), row = now.rows[x.key];
+                if (!row) return;
+                if (row.out) delete row.out; else row.out = 1;
+                stabSave(now); stabTicks();
+                t.querySelector('button').focus();
+                if (!hub.hidden) render();
+              } }));
+            x.cell.closest('tr').classList.toggle('dk-st-off', !!r.out);
+          });
+        }
+        stabTicks = () => { const st = stabLoad(); for (const d of draws) d(st); };
+        stabTicks();
+      } else if (page.kind === 'wolf') {
+        const s = stabLoad();
+        const mine = s.male === page.id || Object.values(s.rows).some((r) => r && r.k === 'earn' && r.a === page.id);
+        if (!mine) return;
+        const n = wolfPageName();
+        if (n && s.names[page.id] !== n) { s.names[page.id] = n; stabSave(s); }
+      }
+    }
+
+    function start() {
+      if (tag || ticks.length) return;
+      const page = currentPage();
+      if (partOn('stabRead')) try { stabPage(page); } catch (e) { console.warn('[Twill] Stud Tab', e); }
+      if (!partOn('studTag')) return;
+      studPlans = load('studPlans', []);
+      const plans = studList().filter((p) => p.on !== false && studTraits(p).length);
+      if (!plans.length) return;
+      const head = document.querySelector('#main h1');
+      if (!head) return;
+      if (page.kind === 'wolf') {
+        const w = readWolfPage();
+        if (!w || !isMaleRec(w)) return;
+        const ctx = studCtx(page.id);
+        const hits = plans.map((p) => ({ p, r: studCheck(p, w, ctx) })).filter((x) => x.r.match);
+        if (!hits.length) return;
+        document.head.append(styleEl);
+        tag = h('button', { type: 'button', class: 'dk-stud' + (magicOn('shimmer') && !motionOn() ? ' dk-stud-sweep' : ''), text: '✦ Possible Stud Match',
+          'aria-label': 'Possible Stud Match for ' + (hits[0].p.n || 'a stud plan') + '. Click for details' });
+        tag.addEventListener('mouseenter', () => { if (!popSticky) showPop(tag, card(page.id, w, hits), false); });
+        tag.addEventListener('mouseleave', () => { if (!popSticky) hideSoon(); });
+        tag.addEventListener('click', (e) => { e.preventDefault(); showPop(tag, card(page.id, w, hits), true); });
+        head.append(tag);
+      } else if (page.kind === 'family') {
+        // Only a generation note: the rest of him is checked on his own page.
+        if (/female/i.test((coll[page.id] && coll[page.id].sx) || '')) return;
+        const asks = plans.filter((p) => Number(p.gen) > 0);
+        if (!asks.length) return;
+        const main = document.querySelector('#main');
+        let gen = null;
+        for (const c of main.querySelectorAll('.card-body')) {
+          const b = c.querySelector('b');
+          if (b && /Generation/i.test(b.textContent)) gen = genNum({ gen: c.textContent.replace(b.textContent, '') });
+        }
+        if (gen == null) return;
+        const fit = asks.filter((p) => gen <= Number(p.gen));
+        if (!fit.length) return;
+        document.head.append(styleEl);
+        tag = h('span', { class: 'dk-stud dk-stud-q', title: 'Stud Planner checks the rest of him on his own page',
+          text: '✦ ' + ordinal(gen) + ' generation fits ' + orList(fit.map((p) => '“' + (p.n || 'Untitled plan') + '”'), 'and') });
+        head.append(tag);
+      }
+    }
+    function stop() {
+      if (tag) tag.remove();
+      tag = null;
+      styleEl.remove();
+      for (const t of ticks) { const tr = t.closest('tr'); if (tr) tr.classList.remove('dk-st-off'); t.remove(); }
+      ticks = []; draws = []; stabTicks = () => {};
+      tickStyle.remove();
+    }
+
+    return {
+      id: 'studs', name: 'Studs', blurb: 'Your Stud Tab from the User Log, and plans for your next Breeding Male',
+      start, stop, reload: () => { stop(); start(); },
+      settings: (box) => renderStuds(box)
+    };
+  })());
+
   // ============================================== module: breeding projects
 
   defineModule((() => {
@@ -9726,10 +13585,12 @@
        check it. */
     const ROUTES = [['male', 'Your breeding male'], ['bond', 'Pair bond'], ['stud', 'Outside stud']];
     const STATUS = [['plan', 'Planned'], ['bond', 'Bonded'], ['heat', 'Waiting for heat'], ['bred', 'Bred'], ['born', 'Pups born'], ['kept', 'Pup kept']];
-    const GOAL_KINDS = [['mark', 'Marking'], ['base', 'Base'], ['eyes', 'Eyes'], ['skin', 'Skin'], ['nose', 'Nose'], ['disp', 'Personality']];
+    const GOAL_KINDS = [['type', 'Marking type'], ['col', 'Marking colour'], ['mut', 'Mutation'], ['mark', 'Exact marking'], ['base', 'Base'], ['eyes', 'Eyes'], ['skin', 'Skin'], ['nose', 'Nose'], ['disp', 'Personality']];
     // The wiki's heat table, in rollovers.
     const PHASES = { heat: ['In heat', 4], preg: ['Pregnant', 4], nurse: ['Nursing', 5], cool: ['Cooldown', 15], wait: ['Between heats', 8] };
-    const COI_LIMITS = [[0, 'no limit'], [5, 'under 5%'], [10, 'under 10%'], [15, 'under 15%'], [25, 'under 25%']];
+    const COI_LIMITS = [[0, 'no limit'], [-1, 'exactly 0%'], [5, 'under 5%'], [10, 'under 10%'], [15, 'under 15%'], [25, 'under 25%']];
+    // Over this project’s limit? An unknown COI never is.
+    const overCoi = (p, c) => c != null && !!p.coi && (p.coi < 0 ? c > 0 : c >= p.coi);
     const MAX_STEPS = 20, MAX_GOALS = 12;
     const DAY = 864e5;
 
@@ -9782,19 +13643,38 @@
     const escH = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     // --- goals ---
+    const carryOf = (id, n) => { const r = carry[id] || null, k = r && Object.keys(r).find((x) => norm(x) === norm(n)); return k ? r[k] : ''; };
+    const shows = (w, n) => ((w && w.mu) || []).some((x) => norm(x) === norm(n));
+    // Recessive: both parents show or carry it. Applicator: one parent shows it. Random: never counted.
+    function mutReach(A, B, v, a, b) {
+      if (v === ANY_MUT) return Object.values(GENETICS.muts).some((m) => mutReach(A, B, m.n, a, b));
+      const m = mutOf(v);
+      if (!m || m.t === 'random') return false;
+      const has = (w) => shows(w, v) || (m.t === 'genetic' && ['has', 'yes'].includes(carryOf(w === A ? a : b, v)));
+      return m.t === 'genetic' ? has(A) && has(B) : has(A) || has(B);
+    }
     function namesFor(k) {
+      markTables();
+      if (k === 'type') return Object.keys(TYPES).map(titleCase);
+      if (k === 'col') return MARK_COLOURS.map(titleCase);
+      if (k === 'mut') return [ANY_MUT, ...Object.values(GENETICS.muts).map((x) => x.n)];
       if (k === 'mark') return Object.keys(GENETICS.marks).map((x) => geneName('marks', x));
       if (k === 'base') return Object.values(GENETICS.bases).map((x) => x.n);
       if (k === 'eyes') return Object.values(GENETICS.eyes).map((x) => x.n);
       if (k === 'skin' || k === 'nose') return Object.keys((GENETICS.snc || {})[k] || {}).map(titleCase);
       return (PERSONALITY.disp || []).slice();
     }
-    const goalLabel = (g) => (g.k === 'disp' ? g.v + ' pup' : g.v);
+    const goalLabel = (g) => (g.k === 'disp' ? g.v + ' pup'
+      : g.k === 'type' ? (g.c ? g.c + ' ' : 'Any ') + g.v + (g.x ? ' or a deviation' : '')
+        : g.k === 'col' ? 'Any ' + g.v + ' marking'
+          : g.k === 'eyes' ? (/ eyes$/i.test(g.v) ? g.v : g.v + ' eyes') : g.v);
 
     function goalHit(w, g) {
       if (!w) return false;
       const v = norm(g.v);
       if (g.k === 'mark') return marksOf(w).some((m) => norm(m[1]) === v);
+      if (g.k === 'type' || g.k === 'col') return marksOf(w).some((m) => markFits(m[1], g));
+      if (g.k === 'mut') return g.v === ANY_MUT ? (w.mu || []).length > 0 : shows(w, g.v);
       if (g.k === 'base') return norm(w.b) === v;
       if (g.k === 'eyes') return norm(w.e) === v;
       if (g.k === 'skin') return norm(w.s) === v;
@@ -9805,9 +13685,11 @@
 
     // Whether a pup of A and B could get this goal at all. Twill does not guess
     // pass rates, so this is in reach or not, never a percentage.
-    function inReach(A, B, g, combos) {
+    function inReach(A, B, g, combos, a, b) {
+      if (g.k === 'mut') return mutReach(A, B, g.v, a, b);
       if (goalHit(A, g) || goalHit(B, g)) return true;
       const v = norm(g.v);
+      if (g.k === 'type' || g.k === 'col') return combos.some((c) => markFits(c.name, g));
       if (g.k === 'mark') return combos.some((c) => norm(c.name) === v);
       if (g.k === 'base') {
         const b = GENETICS.bases[v];
@@ -9824,7 +13706,7 @@
       const out = { a, b, A, B, reach: [], coi: null, noGenes: [a, b].filter((x) => !coll[x]), noTree: [a, b].filter((x) => !ped[x]) };
       if (A && B) {
         const combos = combosInReach(A, B);
-        out.reach = (p.goals || []).filter((g) => inReach(A, B, g, combos));
+        out.reach = (p.goals || []).filter((g) => inReach(A, B, g, combos, a, b));
         const qa = personalityOf(A), qb = personalityOf(B);
         if (qa && qb) out.disp = [...new Set([qa.d, qb.d])];
       }
@@ -9994,7 +13876,7 @@
         title: full ? 'Twill keeps up to ' + PROJ_MAX + ' projects. Finish or delete one first.' : '',
         onclick: () => {
           const p = { id: uid(), n: 'New project', t: Date.now(), goals: [], coi: 10, wolves: [], steps: [], notes: '' };
-          st.list.push(p);
+          st.list.push(p); bumpYear('projects');
           st.active = p.id;
           st.tab = 'plan';
           persist();
@@ -10021,7 +13903,7 @@
       const name = (id) => String((coll[id] && coll[id].n) || (ped[id] && ped[id].n) || '').replace(/[<>]/g, '').slice(0, 60);
       const p = { id: uid(), n: 'From the Tray', t: Date.now(), goals: [], coi: 10,
         wolves: ids.map((id) => ({ id: String(id), n: name(id) })), steps: [], notes: '' };
-      st.list.push(p);
+      st.list.push(p); bumpYear('projects');
       st.active = p.id;
       st.tab = 'plan';
       persist();
@@ -10150,37 +14032,87 @@
       const chips = h('div', { class: 'dk-bp-chips' });
       (p.goals || []).forEach((g, i) => {
         const held = heldInProject(p, g);
-        chips.append(h('span', { class: 'dk-bp-chip' + (held ? ' dk-have' : ''), title: held ? 'A wolf in this project has it' : 'No wolf in this project has it yet' },
+        chips.append(h('span', { class: 'dk-bp-chip' + (held ? ' dk-have' : ''), title: (held ? 'A wolf in this project has it' : 'No wolf in this project has it yet') + (g.own ? '. Kept as you typed it: not an eye colour Twill knows' : '') },
           (held ? '✓ ' : '○ ') + goalLabel(g),
           h('button', { type: 'button', class: 'dk-bp-chipx', text: '×', 'aria-label': 'Remove ' + goalLabel(g),
             onclick: () => { p.goals.splice(i, 1); persist(); paintEditor(); } })));
       });
-      if (!(p.goals || []).length) chips.append(h('span', { class: 'dk-bp-m', text: 'What are you breeding for? Add a marking, base, eyes, skin, nose or personality.' }));
+      if (!(p.goals || []).length) chips.append(h('span', { class: 'dk-bp-m', text: 'What are you breeding for? Add a marking type or colour, eyes, a mutation, or a base, skin, nose or personality.' }));
       box.append(chips);
 
-      // Adding a goal: the kind, then a name Twill knows, so it can be checked.
-      const kind = h('select', { 'aria-label': 'Kind of goal' }, ...GOAL_KINDS.map(([k, l]) => h('option', { value: k, text: l })));
-      const listId = 'dk-bp-goal-names';
-      const dl = h('datalist', { id: listId });
-      const inp = h('input', { type: 'text', placeholder: 'Name, e.g. Argent Cape', 'aria-label': 'Goal name', spellcheck: false });
-      inp.setAttribute('list', listId);
       const err = h('div', { class: 'dk-bp-err', 'aria-live': 'polite' });
-      const fill = () => { dl.textContent = ''; for (const n of namesFor(kind.value)) dl.append(h('option', { value: n })); };
-      kind.addEventListener('change', fill);
-      fill();
-      const add = () => {
-        const names = namesFor(kind.value);
-        const hit = names.find((n) => norm(n) === norm(inp.value));
-        err.textContent = '';
-        if (!hit) { err.textContent = inp.value.trim() ? 'Twill doesn’t know a ' + GOAL_KINDS.find(([k]) => k === kind.value)[1].toLowerCase() + ' called "' + inp.value.trim() + '".' : ''; return; }
+      const put = (g) => {
         p.goals = p.goals || [];
         if (p.goals.length >= MAX_GOALS) { err.textContent = 'A project holds up to ' + MAX_GOALS + ' goals.'; return; }
-        if (!p.goals.some((g) => g.k === kind.value && norm(g.v) === norm(hit))) p.goals.push({ k: kind.value, v: hit });
-        persist();
-        paintEditor();
+        const same = (y) => y.k === g.k && norm(y.v) === norm(g.v) && norm(y.c) === norm(g.c) && !!y.x === !!g.x;
+        if (p.goals.some(same)) { err.textContent = goalLabel(g) + ' is already a goal.'; return; }
+        p.goals.push(g);
+        persist(); paintEditor();
       };
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-      box.append(h('div', { class: 'dk-bp-row dk-bp-add' }, kind, inp, dl, h('button', { type: 'button', class: 'dk-btn', text: 'Add', onclick: add })), err);
+      const KNOWN = { type: 'marking type', col: 'marking colour', mark: 'marking' };
+      const known = (k, typed) => {
+        const hit = namesFor(k).find((n) => norm(n) === norm(typed));
+        if (!hit) err.textContent = String(typed).trim() ? 'Twill doesn’t know a ' + (KNOWN[k] || (GOAL_KINDS.find(([x]) => x === k) || ['', ''])[1].toLowerCase()) + ' called “' + String(typed).trim() + '”.' : 'Type a name first.';
+        return hit;
+      };
+      const btn = (go, what) => h('button', { type: 'button', class: 'dk-btn', text: 'Add', 'aria-label': 'Add ' + what, onclick: () => { err.textContent = ''; go(); } });
+      const onEnter = (el, go) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); err.textContent = ''; go(); } });
+      const typed = (id, label, ph) => {
+        const dl = h('datalist', { id }), inp = h('input', { type: 'text', placeholder: ph, 'aria-label': label, spellcheck: false, maxLength: 40 });
+        inp.setAttribute('list', id);
+        return { inp, dl, names: (list) => { dl.textContent = ''; for (const n of list) dl.append(h('option', { value: n })); } };
+      };
+
+      function markFields() {
+        const f = markPicker('dk-bp-goal-col', 'dk-bp-check');
+        const go = () => { const r = f.read(); if (r.err) { err.textContent = r.err; return; } put(r.c && r.t && !r.x ? { k: 'mark', v: r.c + ' ' + r.t } : r.t ? Object.assign({ k: 'type', v: r.t }, r.c ? { c: r.c } : {}, r.x ? { x: 1 } : {}) : { k: 'col', v: r.c }); };
+        onEnter(f.inp, go);
+        return { els: [f.type, h('span', { class: 'dk-bp-m', text: 'in' }), f.inp, f.dl], dev: f.dev, go };
+      }
+      // Eyes: typed freely. A name Twill knows is tidied; any other is kept just as typed.
+      function eyeFields() {
+        const e = typed('dk-bp-goal-eyes', 'Eye colour', 'Type an eye colour, e.g. Ice');
+        e.names(namesFor('eyes'));
+        const go = () => {
+          const v = e.inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+          if (!v) { err.textContent = 'Type an eye colour first.'; return; }
+          const hit = namesFor('eyes').find((n) => norm(n) === norm(v));
+          put(hit ? { k: 'eyes', v: hit } : { k: 'eyes', v, own: 1 });
+        };
+        onEnter(e.inp, go);
+        return { els: [e.inp, e.dl], go };
+      }
+      function mutFields() {
+        const sel = h('select', { 'aria-label': 'Mutation' }, h('option', { value: '', text: 'Choose a mutation' }), h('option', { value: ANY_MUT, text: ANY_MUT }));
+        for (const [t, l] of [['genetic', 'Recessive'], ['applicator', 'Applicator'], ['random', 'Random']]) {
+          const og = h('optgroup', { label: l });
+          Object.values(GENETICS.muts).filter((m) => m.t === t).map((m) => m.n).sort().forEach((n) => og.append(h('option', { value: n, text: n })));
+          sel.append(og);
+        }
+        return { els: [sel], go: () => { if (!sel.value) { err.textContent = 'Choose a mutation first.'; return; } put({ k: 'mut', v: sel.value }); } };
+      }
+      // Everything that was here already: typed, and it has to be a name Twill knows.
+      function nameFields(kinds) {
+        const kind = h('select', { 'aria-label': 'Kind of goal' }, ...kinds.map((k) => h('option', { value: k, text: GOAL_KINDS.find(([x]) => x === k)[1] })));
+        const n = typed('dk-bp-goal-names', 'Goal name', '');
+        const EG = { base: 'Agave', skin: 'Black', nose: 'Black', disp: (PERSONALITY.disp || [])[0], mark: 'Argent Cape' };
+        const upd = () => { n.names(namesFor(kind.value)); n.inp.placeholder = 'Name, e.g. ' + EG[kind.value]; };
+        kind.addEventListener('change', upd); upd();
+        const go = () => { const hit = known(kind.value, n.inp.value); if (hit) put({ k: kind.value, v: hit }); };
+        onEnter(n.inp, go);
+        return { kind, els: [n.inp, n.dl], go };
+      }
+
+      {
+        // A small form, a line for each kind.
+        const form = h('div', { class: 'dk-gf' });
+        const line = (label, f, name) => form.append(h('div', { class: 'dk-gf-l', text: label }), h('div', { class: 'dk-gf-f' }, h('div', { class: 'dk-bp-row dk-bp-add' }, ...(f.kind ? [f.kind] : []), ...f.els, btn(f.go, name)), f.dev || null));
+        line('Marking', markFields(), 'marking goal');
+        line('Eyes', eyeFields(), 'eye goal');
+        line('Mutation', mutFields(), 'mutation goal');
+        line('Other', nameFields(['base', 'skin', 'nose', 'disp']), 'other goal');
+        box.append(form, err);
+      }
 
       const held = (p.goals || []).filter((g) => heldInProject(p, g)).length;
       const lim = h('select', { 'aria-label': 'COI limit', onchange: (e) => { p.coi = Number(e.target.value); persist(); paintEditor(); } },
@@ -10203,6 +14135,18 @@
         placeholder: 'Stud rules, who to ask, what you are hoping for' });
       notes.addEventListener('input', () => { p.notes = notes.value.slice(0, 2000); persist(); });
       box.append(notes);
+    }
+
+    // One plain line on what this pair means for a mutation goal.
+    function mutLine(x, g, p) {
+      if (g.v === ANY_MUT) return 'Any mutation: ' + (mutReach(x.A, x.B, g.v, x.a, x.b) ? 'these two could pass one on.' : 'nothing these two can pass on for sure. A random one can still turn up in any litter.');
+      const m = mutOf(g.v), two = [[x.a, x.A], [x.b, x.B]];
+      if (m.t === 'random') return g.v + ' is random: it can turn up in any litter, so no pair is counted as aiming for it.';
+      if (m.t === 'applicator') return g.v + ': a parent has to show it. ' + (two.some(([, w]) => shows(w, g.v)) ? 'One does.' : 'Neither does.');
+      const how = ([id, w]) => { const c = carryOf(id, g.v); return nameOf(p, id) + (shows(w, g.v) || c === 'has' ? ' shows it' : c === 'yes' ? ' carries it' : c === 'no' ? ' doesn’t carry it' : c === '?' ? ' hasn’t been tested for it' : /unknown/i.test(w.ca || '') ? ' hasn’t been tested' : '’s Carrier Report hasn’t been read'); };
+      const open = two.filter(([id, w]) => !shows(w, g.v) && !carry[id]);
+      return [g.v + ' is recessive, so both have to show or carry it: ' + two.map(how).join(', ') + '.',
+        ...open.flatMap(([id, w]) => (/unknown/i.test(w.ca || '') ? [' ' + nameOf(p, id) + '’s report comes from Gene’s Hollow.'] : [' ', h('a', { href: '/carrier-report/' + id, text: 'Open ' + nameOf(p, id) + '’s Carrier Report' })]))];
     }
 
     function parentPicker(p, s, i, side) {
@@ -10251,11 +14195,12 @@
               n ? h('span', { class: 'dk-bp-m', text: x.reach.map(goalLabel).join('  ·  ') }) : null),
             h('div', { class: 'dk-bp-bar' }, h('i', { style: 'width:' + Math.round((n / of) * 100) + '%' }))));
         }
+        if (!x.noGenes.length) for (const g of (p.goals || []).filter((z) => z.k === 'mut')) body.append(h('div', { class: 'dk-bp-m' }, ...[].concat(mutLine(x, g, p))));
         if (x.disp) body.append(muted('Personality: 9 in 10 pups ' + x.disp.join(' or ') + '. 1 in 10 any of the 40.'));
         if (!x.noGenes.length && x.coi == null) body.append(muted(x.noTree.length
           ? 'No COI yet: Twill needs ' + x.noTree.map((id) => nameOf(p, id)).join(' and ') + '’s Family page.'
           : 'No COI: Twill could not read the lines in one of their trees.'));
-        if (x.coi != null && p.coi && x.coi >= p.coi) body.append(h('div', { class: 'dk-bp-warn', text: 'Pup COI ' + fmtCoi(x.coi) + ' is over this project’s limit.' }));
+        if (overCoi(p, x.coi)) body.append(h('div', { class: 'dk-bp-warn', text: 'Pup COI ' + fmtCoi(x.coi) + ' is over this project’s limit.' }));
       }
 
       // The status, clicked through by you.
@@ -10335,7 +14280,7 @@
     // --- Wolves ---
     function renderWolves(p, box) {
       const wolves = p.wolves || (p.wolves = []);
-      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'Up to ' + PROJ_WOLVES + ' wolves, the same cap as the tray. Add the wolf whose page you are on, or one from the tray. Twill keeps only what the tray keeps, genes from the wolf’s page and its tree from its Family page, read while you are on them, and forgets a wolf when it leaves every project and the tray.' }));
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'Up to ' + PROJ_WOLVES + ' wolves, the same cap as the tray. Add the wolf whose page you are on, or one from the tray. Twill keeps only what the tray keeps, genes from the wolf’s page, its tree from its Family page and its Carrier Report, read while you are on them, and forgets a wolf when it leaves every project and the tray.' }));
       const full = wolves.length >= PROJ_WOLVES;
       const addWolf = (id, n) => {
         if (wolfIn(p, id) || wolves.length >= PROJ_WOLVES) return;
@@ -10388,7 +14333,8 @@
                 paint();
               } })),
           facts ? muted(facts) : null,
-          muted([g ? 'genes read' : 'no genes yet', ped[w.id] ? 'tree read' : 'no tree yet'].join('  ·  '), 'dk-small'),
+          muted([g ? 'genes read' : 'no genes yet', ped[w.id] ? 'tree read' : 'no tree yet', carry[w.id] ? 'report read' : 'no report yet'].join('  ·  '), 'dk-small'),
+          carry[w.id] && Object.values(carry[w.id]).includes('yes') ? muted('Carries ' + Object.keys(carry[w.id]).filter((n) => carry[w.id][n] === 'yes').join(', ')) : null,
           h('label', { class: 'dk-bp-check' }, h('input', { type: 'checkbox', checked: !!w.stud,
             onchange: (e) => { w.stud = e.target.checked || undefined; if (w.stud) delete w.bm; persist(); paint(); } }), ' Outside stud'),
           sx !== 'f' && !w.stud ? h('label', { class: 'dk-bp-check' }, h('input', { type: 'checkbox', checked: !!w.bm,
@@ -10404,7 +14350,7 @@
     function renderMatch(p, box) {
       const ids = (p.wolves || []).filter((w) => st.mm.studs || !w.stud).map((w) => w.id);
       const flt = h('div', { class: 'dk-bp-row' });
-      for (const [k, label] of [['coi', 'Only under the COI limit'], ['conceive', 'Hide pairs that can’t have pups'], ['studs', 'Include outside studs']]) {
+      for (const [k, label] of [['coi', 'Only within the COI limit'], ['conceive', 'Hide pairs that can’t have pups'], ['studs', 'Include outside studs']]) {
         flt.append(h('label', { class: 'dk-bp-check' }, h('input', { type: 'checkbox', checked: !!st.mm[k],
           onchange: (e) => { st.mm[k] = e.target.checked; persist(); paintEditor(); } }), ' ' + label));
       }
@@ -10425,7 +14371,7 @@
           const [a, b] = sexOf(ready[i]) === 'f' && sexOf(ready[j]) === 'm' ? [ready[j], ready[i]] : [ready[i], ready[j]];
           const x = assess(p, a, b);
           if (x.sameSex && st.mm.conceive) { hidden.sex.push(x); continue; }
-          if (st.mm.coi && p.coi && x.coi != null && x.coi >= p.coi) { hidden.coi.push(x); continue; }
+          if (st.mm.coi && overCoi(p, x.coi)) { hidden.coi.push(x); continue; }
           rows.push(x);
         }
       }
@@ -10468,7 +14414,7 @@
       box.append(rows.length ? tbl : h('div', { class: 'dk-empty', text: 'Every pair is hidden by the filters above.' }));
 
       const notes = [];
-      if (hidden.coi.length) notes.push('Hidden for COI over ' + p.coi + '%: ' + hidden.coi.map((x) => nameOf(p, x.a) + ' × ' + nameOf(p, x.b) + ' (' + fmtCoi(x.coi) + ')').join(', ') + '.');
+      if (hidden.coi.length) notes.push('Hidden for COI over ' + Math.max(0, p.coi) + '%: ' + hidden.coi.map((x) => nameOf(p, x.a) + ' × ' + nameOf(p, x.b) + ' (' + fmtCoi(x.coi) + ')').join(', ') + '.');
       if (hidden.sex.length) notes.push('Hidden because they can’t have pups: ' + hidden.sex.map((x) => nameOf(p, x.a) + ' × ' + nameOf(p, x.b)).join(', ') + '. A bond between them could still adopt from the Enclave.');
       const noTree = ready.filter((id) => !ped[id]);
       if (noTree.length) notes.push('No family tree yet for ' + noTree.map((id) => nameOf(p, id)).join(', ') + ', so their COI shows as ?. Visit their Family pages.');
@@ -10534,7 +14480,7 @@
     const PROJ_CODE = 'twill-project:';
     function projectCode(p, notes) {
       const o = {
-        n: p.n, c: p.coi || 0, g: (p.goals || []).map((g) => [g.k, g.v]),
+        n: p.n, c: p.coi || 0, g: (p.goals || []).map((g) => (g.c || g.x ? [g.k, g.v, g.c || '', g.x ? 1 : 0] : [g.k, g.v])),
         w: (p.wolves || []).map((w) => [w.id, nameOf(p, w.id), w.stud ? 1 : 0]),
         s: (p.steps || []).map((s) => [s.id, s.a, s.b, s.route, s.st, s.kept || ''])
       };
@@ -10556,7 +14502,9 @@
         for (const g of (Array.isArray(o.g) ? o.g : []).slice(0, MAX_GOALS)) {
           if (!Array.isArray(g) || !GOAL_KINDS.some(([k]) => k === g[0])) continue;
           const hit = namesFor(g[0]).find((n) => norm(n) === norm(g[1]));
-          if (hit) p.goals.push({ k: g[0], v: hit });
+          const c = g[2] ? namesFor('col').find((n) => norm(n) === norm(g[2])) : '';
+          if (hit) p.goals.push(Object.assign({ k: g[0], v: hit }, g[0] === 'type' && c ? { c } : {}, g[0] === 'type' && g[3] ? { x: 1 } : {}));
+          else if (g[0] === 'eyes' && txt(g[1], 40)) p.goals.push({ k: 'eyes', v: txt(g[1], 40), own: 1 });
         }
         for (const w of (Array.isArray(o.w) ? o.w : []).slice(0, PROJ_WOLVES)) {
           if (Array.isArray(w) && okId(w[0]) && !p.wolves.some((x) => x.id === String(w[0]))) p.wolves.push(Object.assign({ id: String(w[0]), n: txt(w[1], 60) }, w[2] ? { stud: true } : {}));
@@ -10620,7 +14568,7 @@
         onclick: () => {
           const np = readProjectCode(inp.value);
           if (!np) { err.textContent = 'That isn’t a Twill project code.'; return; }
-          st.list.push(np);
+          st.list.push(np); bumpYear('projects');
           st.active = np.id;
           st.tab = 'plan';
           wolvesChanged();
@@ -10766,6 +14714,21 @@
       }
       #dk-bp textarea { width: 100%; resize: vertical; }
       .dk-bp-add input[type=text] { flex: 1; min-width: 140px; }
+      .dk-gf { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 7px 10px; align-items: start; padding: 9px 10px; border: 1px solid var(--dk-line); border-radius: var(--dk-radius); }
+      .dk-gf-l { padding-top: 4px; color: var(--dk-muted); font-size: 11.5px; }
+      .dk-bp-add input[type=text], .dk-gf-f select:only-of-type { min-width: 0 !important; }
+      .dk-bp-add input[type=text] { flex: 1 1 110px; }
+      .dk-bp-add select { flex: 0 1 auto; max-width: 170px !important; }
+      .dk-gf-dev { margin-top: 5px; align-items: flex-start !important; }
+      .dk-gf-dev[hidden] { display: none; }
+      .dk-gf { margin-bottom: 8px; }
+      @media (max-width: 600px) {
+        .dk-gf { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+        .dk-gf-l { padding-top: 6px; }
+        .dk-gf .dk-bp-add { flex-wrap: nowrap; gap: 6px; }
+        .dk-gf .dk-bp-add select { flex: 1 1 0; min-width: 0; }
+        .dk-gf .dk-bp-add input[type=text] { flex: 1 1 0; }
+      }
       .dk-bp-err { color: var(--dk-warn-text); font-size: 11px; margin-top: 3px; }
       .dk-bp-err:empty { display: none; }
       .dk-bp-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
@@ -10817,7 +14780,7 @@
       .dk-bp-what { flex: 1; min-width: 0; }
       #dk-bp .dk-np-grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; }
       #dk-bp .dk-np-grip::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-right: 2px solid var(--dk-line); border-bottom: 2px solid var(--dk-line); }
-      @media (max-width: 560px) {
+      @media (max-width: 600px) {
         .dk-bp-wrap { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
         .dk-bp-list { max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--dk-line); }
         .dk-bp-cycle { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -11069,7 +15032,7 @@
       }
     }
 
-    return { id: 'pupquest', name: 'Puppy quest', blurb: 'The Enclave Puppy Quest in the sidebar and hub', start, stop, settings,
+    return { id: 'pupquest', name: 'Puppy Quest', blurb: 'The Enclave Puppy Quest in the sidebar and hub', start, stop, settings,
       reload: () => paintSide() };
   })());
 
@@ -11137,6 +15100,840 @@
       h('span', {}, h('b', { text: String(left) }), ' of ' + seen.c + ' left', h('small', { text: 'read ' + when })));
   }
 
+  // ================================================= module: pup lessons
+
+  defineModule((() => {
+    /* Which lessons each pup has done, on Wolvden's Puppy Training pages.
+       Wolvden only shows one pup's lessons at a time: click a pup on Begin a
+       Lesson and its Training Summary loads. The Begin a Lesson page also
+       carries every listed pup's finished lessons and points in its own code
+       (switched off, inside a comment), so Twill reads them from there and
+       draws every pup's progress at once. If that ever goes, Twill falls back
+       on each Training Summary as you click it, and on a pup's own Education
+       tab. Twill never presses Add to Training or Start Lesson, and never
+       fetches anything: Wolvden loads the Training Summary itself.
+
+       Pups are put in order with CSS order on Wolvden's own list, so nothing
+       is moved out of it. Wolvden takes a pup off the list once it has trained
+       that day, so every pup there can still train today.
+
+       denkit:lessons { order: 'age' | 'wv', pick: 'mark' | 'sort' | 'hide' | 'off',
+                        pups: { id: { n, age, ageAt, done: [lessonIds], pts: { STR.. }, at } },
+                        names: { lessonId: [stat, lengthIndex, name] } } */
+    const KEY = 'lessons';
+    const STATS = ['STR', 'SPD', 'AGI', 'WIS', 'SMR'];
+    const SNAME = { STR: 'Strength', SPD: 'Speed', AGI: 'Agility', WIS: 'Wisdom', SMR: 'Smarts' };
+    const WORD = { strength: 'STR', speed: 'SPD', agility: 'AGI', wisdom: 'WIS', smarts: 'SMR' };
+    const COL = { STR: '#c4704f', SPD: '#d0a54a', AGI: '#7fa35a', WIS: '#5f8fb3', SMR: '#9a7cc0' };
+    const LEN = ['1 hour', '2 hours', '3 hours'];
+    const MAXP = [3, 6, 9];
+    const ADOLESCENT = 12;   // rollovers: a pup is an adolescent at 6 months
+    // Wolvden's own lesson numbers, read from its lesson list (Dec 2026). The
+    // list is read again on every visit, in case Wolvden renames or adds one.
+    const BASE = {
+      11: ['AGI', 0, 'Stalking'], 10: ['AGI', 1, 'Beginner Foraging'], 1: ['AGI', 2, 'Hunting Basics'],
+      12: ['SMR', 0, 'Socialisation'], 6: ['SMR', 1, 'Effective Killing'], 4: ['SMR', 2, 'Working Together'],
+      15: ['SPD', 0, 'Chasing & Escaping'], 8: ['SPD', 1, 'Bird Watching'], 5: ['SPD', 2, 'Hiding'],
+      14: ['STR', 0, 'Tussling'], 9: ['STR', 1, 'Ambushing'], 2: ['STR', 2, 'Pathfinding'],
+      13: ['WIS', 0, 'Howling'], 7: ['WIS', 1, 'Prey Tracking'], 3: ['WIS', 2, 'Recognising Danger']
+    };
+    const ORDERS = [['age', 'Ageing up soonest'], ['wv', 'Wolvden’s order']];
+    const PICKS = [['mark', 'Mark pups'], ['sort', 'Needs it first'], ['hide', 'Only pups who need it'], ['off', 'Just the grids']];
+    const fresh = () => ({ order: 'age', pick: 'mark', pups: {}, names: {} });
+    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    let st = fresh();
+    function reload() {
+      st = Object.assign(fresh(), obj(load(KEY, null)));
+      st.pups = obj(st.pups);
+      st.names = obj(st.names);
+      if (!ORDERS.some(([k]) => k === st.order)) st.order = 'age';
+      if (!PICKS.some(([k]) => k === st.pick)) st.pick = 'mark';
+      // A pup is only a pup for a few months: let go of any not seen in 120 days.
+      const old = Date.now() - 120 * 864e5;
+      for (const [id, p] of Object.entries(st.pups)) if (!p || !(p.at > old)) delete st.pups[id];
+    }
+    reload();
+    const keep = () => save(KEY, st);
+
+    const lessonMap = () => Object.assign({}, BASE, st.names);
+    const idOf = (stat, len) => { const m = lessonMap(); const k = Object.keys(m).find((x) => m[x][0] === stat && m[x][1] === len); return k ? Number(k) : null; };
+    const nameOf = (stat, len) => { const id = idOf(stat, len); return id ? lessonMap()[id][2] : SNAME[stat] + ' ' + LEN[len]; };
+    const has = (p, stat, len) => { const id = idOf(stat, len); return !!p && id != null && p.done.includes(id); };
+    const count = (p, stat) => [0, 1, 2].filter((i) => has(p, stat, i)).length;
+    const most = (p, stat) => [0, 1, 2].reduce((t, i) => t + (has(p, stat, i) ? MAXP[i] : 0), 0);
+    // Rollovers are daily, so a pup kept from an earlier visit has aged since.
+    const ageNow = (p) => (p && p.age != null ? p.age + Math.max(0, Math.floor((Date.now() - (p.ageAt || p.at || Date.now())) / 864e5)) : null);
+    const daysLeft = (age) => (age == null ? null : Math.max(0, ADOLESCENT - age));
+    const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+
+    // "0 years 4½ months (Puppy)" as rollovers: two to a month.
+    function ageFrom(text) {
+      const m = String(text || '').match(/(\d+)\s*years?\s+(\d+)(½)?\s*months?/i);
+      return m ? Number(m[1]) * 24 + Number(m[2]) * 2 + (m[3] ? 1 : 0) : null;
+    }
+
+    function remember(id, rec) {
+      if (!id) return;
+      const was = obj(st.pups[id]);
+      const next = Object.assign({}, was, rec, { at: Date.now() });
+      if (!Array.isArray(next.done)) next.done = [];
+      next.pts = obj(next.pts);
+      st.pups[id] = next;
+    }
+
+    // ------------------------------------------------------------ reading
+
+    /* Wolvden's lesson list: optgroups named for the stat, options "Stalking
+       (1 hour)" whose value is the lesson's number. */
+    function readLessonList() {
+      const sel = document.querySelector('#main select.chooselesson, #main select[name="lesson"]');
+      if (!sel) return null;
+      const names = {};
+      for (const g of sel.querySelectorAll('optgroup')) {
+        const stat = WORD[String(g.label || '').trim().toLowerCase()];
+        if (!stat) continue;
+        for (const o of g.querySelectorAll('option')) {
+          const m = o.textContent.match(/^(.*?)\s*\((\d)\s*hours?\)\s*$/i);
+          const id = Number(o.value);
+          if (!m || !id || Number(m[2]) < 1 || Number(m[2]) > 3) continue;
+          names[id] = [stat, Number(m[2]) - 1, m[1].trim()];
+        }
+      }
+      if (Object.keys(names).length) st.names = names;
+      return sel;
+    }
+
+    // The first JSON array after "data": in a piece of text, read bracket by bracket.
+    function arrayAfter(text, marker) {
+      const at = text.indexOf(marker);
+      if (at < 0) return null;
+      const s = text.indexOf('[', at);
+      if (s < 0) return null;
+      let depth = 0, inStr = false, esc = false;
+      for (let i = s; i < text.length; i++) {
+        const c = text[i];
+        if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+        if (c === '"') inStr = true;
+        else if (c === '[') depth++;
+        else if (c === ']' && --depth === 0) {
+          try { return JSON.parse(text.slice(s, i + 1)); } catch { return null; }
+        }
+      }
+      return null;
+    }
+
+    /* Every listed pup's lessons, from the switched-off code Wolvden leaves
+       inside a comment on Begin a Lesson. Only the few fields below are read. */
+    function readHidden() {
+      const out = {};
+      const root = document.querySelector('#main') || document.body;
+      const it = document.createNodeIterator(root, 128);   // comments only
+      let n;
+      while ((n = it.nextNode())) {
+        const t = n.nodeValue || '';
+        if (!t.includes('completedlessons')) continue;
+        const list = arrayAfter(t, '"data":');
+        if (!Array.isArray(list)) continue;
+        for (const w of list) {
+          if (!w || !/^\d+$/.test(String(w.id))) continue;
+          const done = String(w.completedlessons || '').split(',').map(Number).filter((x) => x > 0);
+          const pts = {};
+          for (const part of String(w.trainedstats || '').split(/[,|;]/)) {
+            const m = part.match(/^\s*([a-z]+)\s*:\s*(-?\d+)/i);
+            if (m && WORD[m[1].toLowerCase()]) pts[WORD[m[1].toLowerCase()]] = Number(m[2]);
+          }
+          const age = /^\d+$/.test(String(w.age)) ? Number(w.age) : null;
+          out[w.id] = { n: String(w.name || ''), age, done, pts };
+        }
+      }
+      return out;
+    }
+
+    /* A Training Summary table (Begin a Lesson's right-hand side, or the
+       Education tab on a pup's page): columns named STR..SMR, rows 1 hour,
+       2 hours, 3 hours, Bonus, Total. A done lesson is a check circle. */
+    function readTable(table) {
+      if (!table) return null;
+      const rows = [...table.querySelectorAll('tr')];
+      if (!rows.length) return null;
+      const heads = [...rows[0].querySelectorAll('th, td')].map((c) => c.textContent.trim().toUpperCase());
+      const col = {};
+      STATS.forEach((s) => { const i = heads.indexOf(s); if (i > 0) col[s] = i; });
+      if (Object.keys(col).length < 5) return null;
+      const done = [], pts = {};
+      for (const r of rows.slice(1)) {
+        const cells = [...r.children];
+        const label = (cells[0] ? cells[0].textContent : '').trim().toLowerCase();
+        const m = label.match(/^(\d)\s*hours?/);
+        if (m) {
+          for (const s of STATS) {
+            const c = cells[col[s]];
+            if (c && c.querySelector('.fa-check-circle, .fa-check')) { const id = idOf(s, Number(m[1]) - 1); if (id) done.push(id); }
+          }
+        } else if (/^total/.test(label)) {
+          for (const s of STATS) {
+            const c = cells[col[s]];
+            const v = c ? c.textContent.match(/([+-]?\d+)/) : null;
+            if (v && Number(v[1])) pts[s] = Number(v[1]);
+          }
+        }
+      }
+      return { done, pts };
+    }
+
+    // ------------------------------------------------------------ pieces
+
+    function mini(p, pick) {
+      const g = h('span', { class: 'dk-pl-mini', role: 'img', 'aria-label': p ? plural(p.done.length, 'lesson') + ' done' : 'lessons not known yet' });
+      for (let i = 0; i < 3; i++) {
+        for (const s of STATS) {
+          const d = has(p, s, i);
+          const sel = pick && pick[0] === s && pick[1] === i;
+          g.append(h('i', { class: (d ? 'dk-d' : '') + (sel ? ' dk-pk' : ''), style: d ? 'background:' + COL[s] : null,
+            title: SNAME[s] + ', ' + LEN[i] + ': ' + nameOf(s, i) + (d ? ' (done)' : '') }));
+        }
+      }
+      return g;
+    }
+
+    // What the lesson picked in the list means for one pup.
+    function statusFor(p, pick) {
+      if (!pick || !p) return null;
+      const [s, i] = pick;
+      if (has(p, s, i)) return { k: 'no', t: 'Already done' };
+      if (count(p, s) === 2) return { k: 'gold', t: '★ finishes ' + SNAME[s] + ' bonus' };
+      return { k: 'good', t: 'Needs this one' };
+    }
+
+    // ------------------------------------------------------------ Begin a Lesson
+
+    let bar = null, note = null, card = null, active = false, sumObs = null, pending = 0;
+    let rows = [], hidden = {}, pick = null;
+
+    function pupRows() {
+      return [...document.querySelectorAll('#main form button[data-puppy-id]')].map((btn) => {
+        const id = btn.getAttribute('data-puppy-id');
+        const a = btn.querySelector('a[href*="/wolf/"]');
+        const small = btn.querySelector('.puppy small:not(:first-of-type)') || [...btn.querySelectorAll('.puppy small')].pop();
+        const info = btn.querySelector('.puppy') || btn;
+        return { btn, id, info, name: a ? a.textContent.trim() : '', age: ageFrom(small ? small.textContent : '') };
+      }).filter((r) => /^\d+$/.test(r.id));
+    }
+
+    const recOf = (r) => {
+      const p = st.pups[r.id];
+      return p ? Object.assign({}, p, { age: r.age != null ? r.age : ageNow(p) }) : null;
+    };
+
+    function readPick(sel) {
+      const v = Number(sel && sel.value);
+      const m = lessonMap();
+      pick = v && m[v] ? [m[v][0], m[v][1], m[v][2]] : null;
+    }
+
+    function chip(label, on, click) {
+      return h('button', { type: 'button', class: 'dk-pl-chip', 'aria-pressed': String(!!on), onclick: click, text: label });
+    }
+
+    function drawBar(form) {
+      if (bar) bar.remove();
+      bar = h('div', { class: 'dk-pl-bar', role: 'region', 'aria-label': 'Twill: pup lessons' },
+        h('div', { class: 'dk-pl-row' },
+          h('span', { class: 'dk-pl-brand', text: 'Twill' }), h('span', { class: 'dk-pl-h', text: 'Lessons' }),
+          h('span', { class: 'dk-pl-mut', text: plural(rows.length, 'pup') + ' can train today' })),
+        h('div', { class: 'dk-pl-row' }, h('span', { class: 'dk-pl-mut', text: 'When you pick a lesson:' }),
+          ...PICKS.map(([k, label]) => chip(label, st.pick === k, () => { st.pick = k; keep(); paint(); }))),
+        h('div', { class: 'dk-pl-row' }, h('span', { class: 'dk-pl-mut', text: 'Order:' }),
+          ...ORDERS.map(([k, label]) => chip(label, st.order === k, () => { st.order = k; keep(); paint(); }))),
+        h('div', { class: 'dk-pl-key' }, ...STATS.map((s) => h('span', {}, h('i', { style: 'background:' + COL[s] }), s)),
+          h('span', { text: 'grids: stats across, 1 · 2 · 3 hours down' }),
+          h('span', {}, h('i', { class: 'dk-pk' }), 'the lesson you picked')));
+      form.parentNode.insertBefore(bar, form);
+    }
+
+    function drawRows() {
+      const listed = rows.map((r) => ({ r, p: recOf(r) }));
+      // Order: soonest to grow up first (fewest days left), then Wolvden's order.
+      const order = listed.slice();
+      if (st.order === 'age') order.sort((a, b) => (daysLeft(a.r.age) ?? 99) - (daysLeft(b.r.age) ?? 99));
+      if (pick && st.pick === 'sort') {
+        const rank = { gold: 0, good: 1, no: 2 };
+        order.sort((a, b) => { const x = statusFor(a.p, pick), y = statusFor(b.p, pick); return (x ? rank[x.k] : 1.5) - (y ? rank[y.k] : 1.5); });
+      }
+      const list = rows.length ? rows[0].btn.parentNode : null;
+      if (list) list.classList.add('dk-pl-list');
+      order.forEach(({ r }, i) => { r.btn.style.order = String(i); });
+      for (const { r, p } of listed) {
+        r.info.querySelectorAll('.dk-pl-line').forEach((x) => x.remove());
+        const stt = statusFor(p, pick);
+        r.btn.classList.toggle('dk-pl-dim', !!stt && stt.k === 'no' && st.pick !== 'off');
+        r.btn.classList.toggle('dk-pl-hide', !!stt && stt.k === 'no' && st.pick === 'hide');
+        const left = daysLeft(r.age);
+        const line = h('div', { class: 'dk-pl-line' });
+        if (p) {
+          line.append(mini(p, pick), h('span', { text: p.done.length + ' done' + (left != null ? ' · ' + plural(left, 'day') + ' left' : '') }));
+          STATS.filter((s) => count(p, s) === 3).forEach((s) => line.append(h('span', { class: 'dk-pl-tag dk-gold', text: '★ ' + s })));
+        } else {
+          line.append(h('span', { class: 'dk-pl-mut', text: 'Click to see its lessons' + (left != null ? ' · ' + plural(left, 'day') + ' left' : '') }));
+        }
+        if (left === 1) line.append(h('span', { class: 'dk-pl-tag ' + (magicOn('sunset') ? 'dk-sunset' : 'dk-gold'), text: 'last day!' }));
+        if (stt && st.pick !== 'off') line.append(h('span', { class: 'dk-pl-tag dk-' + stt.k, text: stt.t }));
+        r.info.append(line);
+      }
+    }
+
+    function drawNote(sel) {
+      if (note) note.remove();
+      note = null;
+      const host = sel.closest('.row') || sel;
+      note = h('div', { class: 'dk-pl-bar dk-pl-note', role: 'note' });
+      const row = h('div', { class: 'dk-pl-row' }, h('span', { class: 'dk-pl-brand', text: 'Twill' }));
+      if (!pick) row.append(h('span', { class: 'dk-pl-mut', text: 'Pick a lesson and Twill shows which pups need it.' }));
+      else {
+        const [s, i, nm] = pick;
+        const known = rows.map((r) => recOf(r)).filter(Boolean);
+        const need = known.filter((p) => !has(p, s, i));
+        const fin = rows.filter((r) => { const p = recOf(r); return p && !has(p, s, i) && count(p, s) === 2; });
+        row.append(h('span', { class: 'dk-pl-chip dk-pl-static', text: nm + ' · ' + SNAME[s] + ' · ' + LEN[i] }),
+          h('span', { class: 'dk-pl-tag dk-good', text: plural(need.length, 'pup') + ' need it' }));
+        if (fin.length) row.append(h('span', { class: 'dk-pl-tag dk-gold', text: '★ finishes the bonus for ' + fin.map((r) => r.name || '#' + r.id).join(', ') }));
+        if (known.length - need.length) row.append(h('span', { class: 'dk-pl-tag dk-no', text: (known.length - need.length) + ' already done' }));
+        if (known.length < rows.length) row.append(h('span', { class: 'dk-pl-mut', text: plural(rows.length - known.length, 'pup') + ' not known yet' }));
+        row.append(h('span', { class: 'dk-pl-mut', text: 'up to 4 pups per lesson' }));
+      }
+      note.append(row);
+      host.insertAdjacentElement('afterend', note);
+    }
+
+    // Which pup the Training Summary is showing.
+    function summaryPup(box) {
+      const add = box.querySelector('[onclick*="addPupToTraining"]');
+      const m = add && (add.getAttribute('onclick') || '').match(/addPupToTraining\(\s*this\s*,\s*(\d+)/);
+      if (m) return m[1];
+      const v = [...document.querySelectorAll('#main button[data-puppy-id]')].find((b) => b.querySelector('.viewing i'));
+      return v ? v.getAttribute('data-puppy-id') : null;
+    }
+
+    function drawCard() {
+      const box = document.querySelector('#trainingSummary');
+      if (card) card.remove();
+      card = null;
+      if (!box) return;
+      const id = summaryPup(box);
+      const read = readTable(box.querySelector('table'));
+      const r = rows.find((x) => x.id === id);
+      if (id && read) {
+        // Hidden data, when there, is fuller (points per stat); the table is the fallback.
+        if (!hidden[id]) remember(id, Object.assign({ n: r ? r.name : '' }, read, r && r.age != null ? { age: r.age, ageAt: Date.now() } : {}));
+        keep();
+      }
+      const p = id ? (r ? recOf(r) : st.pups[id]) : null;
+      if (!p) return;
+      const name = (r && r.name) || p.n || 'This pup';
+      const left = daysLeft(r ? r.age : ageNow(p));
+      const g = h('div', { class: 'dk-pl-grid' }, h('div'), ...STATS.map((s) => h('div', { class: 'dk-pl-gh', style: 'color:' + COL[s] },
+        magicOn('star') && count(p, s) === 3 ? h('i', { class: 'dk-pl-star', 'aria-hidden': 'true' }) : null, s)));
+      LEN.forEach((L, i) => {
+        g.append(h('div', { class: 'dk-pl-rl', text: L }));
+        for (const s of STATS) {
+          const d = has(p, s, i), sel = pick && pick[0] === s && pick[1] === i;
+          g.append(d ? h('div', { class: 'dk-pl-cell dk-d', style: 'background:' + COL[s] + ';border-color:' + COL[s] }, h('b', { text: '✓' }), nameOf(s, i))
+            : h('div', { class: 'dk-pl-cell' + (sel ? ' dk-pk' : '') }, nameOf(s, i), h('span', { text: 'up to +' + MAXP[i] })));
+        }
+      });
+      g.append(h('div', { class: 'dk-pl-rl', text: 'Bonus' }), ...STATS.map((s) => count(p, s) === 3
+        ? h('div', { class: 'dk-pl-cell dk-got', text: '★ got it' }) : h('div', { class: 'dk-pl-cell', text: count(p, s) + '/3' })));
+      g.append(h('div', { class: 'dk-pl-rl', text: 'On age up' }), ...STATS.map((s) => {
+        const got = p.pts[s] || 0, mx = most(p, s);
+        return h('div', { class: 'dk-pl-cell dk-pl-tot' }, h('b', { text: '+' + got }),
+          count(p, s) === 3 ? h('span', { text: 'with bonus' }) : mx && got < mx ? h('span', { text: 'of ' + mx }) : null);
+      }));
+      const tips = [];
+      const short = STATS.filter((s) => count(p, s) < 3 && (p.pts[s] || 0) < most(p, s));
+      if (short.length) {
+        tips.push(h('div', { class: 'dk-pl-tip', text: short.map((s) => SNAME[s] + ' earned +' + (p.pts[s] || 0) + ' of a possible +' + most(p, s)).join('; ') +
+          '. Wolvden gives fewer points when the tutor’s stat isn’t well above the pup’s.' }));
+      }
+      const near = STATS.filter((s) => count(p, s) === 2);
+      if (near.length && left !== 0) {
+        tips.push(h('div', { class: 'dk-pl-tip' }, h('b', { text: 'One away from a bonus: ' }),
+          near.map((s) => { const i = [0, 1, 2].find((k) => !has(p, s, k)); return nameOf(s, i) + ' (' + SNAME[s] + ', ' + LEN[i] + ')'; }).join('; ') + '.'));
+      }
+      card = h('div', { class: 'dk-pl-bar dk-pl-card', role: 'region', 'aria-label': 'Twill: ' + name + '’s lessons' },
+        h('div', { class: 'dk-pl-row' }, h('span', { class: 'dk-pl-brand', text: 'Twill' }), h('span', { class: 'dk-pl-h', text: name + '’s lessons' }),
+          h('span', { class: 'dk-pl-mut', text: p.done.length + ' done' + (left != null ? ' · ' + plural(left, 'day') + ' left' : '') })),
+        g, ...tips);
+      const head = box.querySelector('h3');
+      if (head) head.insertAdjacentElement('afterend', card);
+      else box.prepend(card);
+    }
+
+    let busy = false;
+    function paint() {
+      if (busy) return;
+      busy = true;
+      try {
+        const form = document.querySelector('#main form button[data-puppy-id]');
+        if (!form) return;
+        const f = form.closest('form');
+        const sel = readLessonList();
+        hidden = readHidden();
+        rows = pupRows();
+        for (const r of rows) {
+          const hd = hidden[r.id];
+          if (hd) remember(r.id, Object.assign({}, hd, { n: hd.n || r.name, age: hd.age != null ? hd.age : r.age, ageAt: Date.now() }));
+          else if (r.age != null && st.pups[r.id]) remember(r.id, { age: r.age, ageAt: Date.now(), n: r.name });
+          if (hd && hd.age != null) r.age = hd.age;
+        }
+        keep();
+        readPick(sel);
+        drawBar(f);
+        drawRows();
+        if (sel) drawNote(sel);
+        drawCard();
+      } finally { busy = false; }
+    }
+
+    // ------------------------------------------------------------ Pup Training (lessons running)
+
+    let runBits = [];
+    function paintRunning() {
+      runBits.forEach((b) => b.remove());
+      runBits = [];
+      const byName = {};
+      for (const [id, v] of Object.entries(lessonMap())) byName[v[2].toLowerCase()] = [v[0], v[1], Number(id)];
+      for (const box of document.querySelectorAll('#main .alert')) {
+        const t = box.querySelector('h4');
+        const L = t ? byName[t.textContent.trim().toLowerCase()] : null;
+        if (!L) continue;
+        const [s, i, lid] = L;
+        let fin = 0;
+        for (const a of box.querySelectorAll('.card a[href*="/wolf/"]')) {
+          const m = (a.getAttribute('href') || '').match(/\/wolf\/(\d+)/);
+          const p = m ? st.pups[m[1]] : null;
+          if (!p) continue;
+          // Counted without this lesson, whether or not Wolvden has added it yet.
+          const others = Object.assign({}, p, { done: p.done.filter((x) => x !== lid) });
+          const c = count(others, s);
+          const tag = h('div', { class: 'dk-pl-pup' + (c === 2 ? ' dk-gold' : ''), text: c === 2 ? '★ ' + s + ' bonus' : (c === 0 ? '1st' : c === 1 ? '2nd' : '') + ' ' + s + ' lesson' });
+          if (c === 2) fin++;
+          (a.closest('.card') || a).append(tag);
+          runBits.push(tag);
+        }
+        const line = h('div', { class: 'dk-pl-bar dk-pl-run', role: 'note' },
+          h('div', { class: 'dk-pl-row' }, h('span', { class: 'dk-pl-brand', text: 'Twill' }),
+            h('span', { class: 'dk-pl-chip dk-pl-static', text: SNAME[s] + ' · ' + LEN[i] }),
+            fin ? h('span', { class: 'dk-pl-tag dk-gold', text: '★ finishes the ' + SNAME[s] + ' bonus for ' + plural(fin, 'pup') }) : null,
+            fin ? h('span', { class: 'dk-pl-mut', text: 'once it’s done' }) : null));
+        const at = box.querySelector('.form-row') || t;
+        at.insertAdjacentElement('afterend', line);
+        runBits.push(line);
+      }
+    }
+
+    // ------------------------------------------------------------ a pup's own page
+
+    // The Education tab keeps the kept copy fresh for your own pups. Nothing is drawn.
+    function readEducation(id) {
+      const tab = document.querySelector('#nav-education');
+      if (!tab || wolfIsMine() !== true) return;
+      const read = readTable(tab.querySelector('table'));
+      if (!read) return;
+      if (!read.done.length && !st.pups[id]) return;
+      remember(id, read);
+      keep();
+    }
+
+    // ------------------------------------------------------------ wiring
+
+    const styleEl = h('style', {}, `
+      .dk-pl-bar { position: relative; margin: 10px 0; padding: 9px 12px; font: 12px/1.5 var(--dk-body-font); color: var(--dk-text);
+        background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); text-align: left;
+        box-shadow: inset 0 18px 30px -24px var(--dk-accent); }
+      .dk-pl-bar::before, .dk-pl-bar::after { content: ""; position: absolute; width: 11px; height: 11px; border: 1px solid var(--dk-accent); opacity: .75; pointer-events: none; }
+      .dk-pl-bar::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+      .dk-pl-bar::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+      .dk-pl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+      .dk-pl-row + .dk-pl-row { margin-top: 6px; }
+      .dk-pl-brand { font: 600 11px/1 var(--dk-title-font); letter-spacing: .1em; text-transform: uppercase; color: var(--dk-accent); margin-right: 2px; }
+      .dk-pl-h { font: 600 14px/1.2 var(--dk-title-font); color: var(--dk-tip-title); }
+      .dk-pl-mut { color: var(--dk-muted); }
+      .dk-pl-chip { display: inline-flex; align-items: center; margin: 0; padding: 2px 9px; font: 12px/1.45 var(--dk-body-font); color: var(--dk-text);
+        background: var(--dk-surface); border: 1px solid var(--dk-line); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+      .dk-pl-chip[aria-pressed="true"] { background: var(--dk-accent); border-color: var(--dk-accent); color: var(--dk-on-accent); font-weight: 700; }
+      .dk-pl-chip.dk-pl-static { cursor: default; }
+      .dk-pl-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 11px; color: var(--dk-muted); }
+      .dk-pl-key span { display: inline-flex; align-items: center; gap: 4px; }
+      .dk-pl-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+      .dk-pl-key i.dk-pk { outline: 2px solid var(--dk-accent); }
+      .dk-pl-list { display: flex !important; flex-direction: column; }
+      .dk-pl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 3px; clear: both; width: fit-content; max-width: 100%;
+        padding: 2px 7px 2px 3px; font: 11.5px/1.4 var(--dk-body-font); color: var(--dk-text);
+        background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); }
+      .dk-pl-line .dk-pl-mini { padding: 0; }
+      .dk-pl-tag { padding: 0 7px; border-radius: 9px; border: 1px solid var(--dk-line); background: var(--dk-panel); color: var(--dk-text); white-space: nowrap; font: 11.5px/1.5 var(--dk-body-font); }
+      .dk-pl-tag.dk-sunset { border-color: #c98a6c; background: linear-gradient(100deg, #ffe3b5, #f7b489 60%, #d3a6c2); color: #5c2613; font-weight: 600; }
+      .dk-pl-tag.dk-good { border-color: var(--dk-good); }
+      .dk-pl-tag.dk-gold { border-color: var(--dk-accent); color: var(--dk-accent); }
+      .dk-pl-tag.dk-no { border-color: var(--dk-warn); color: var(--dk-warn-text); background: var(--dk-panel); }
+      .dk-pl-mini { display: inline-grid; grid-template-columns: repeat(5, 9px); grid-auto-rows: 9px; gap: 2px; padding: 2px;
+        background: var(--dk-panel); border-radius: 2px; vertical-align: middle; }
+      .dk-pl-mini i { border: 1px solid var(--dk-line); border-radius: 2px; }
+      .dk-pl-mini i.dk-d { border: 0; }
+      .dk-pl-mini i.dk-pk { outline: 2px solid var(--dk-accent); }
+      button.dk-pl-dim img, button.dk-pl-dim .puppy > a, button.dk-pl-dim .puppy > small { opacity: .4; }
+      button.dk-pl-hide { display: none !important; }
+      .dk-pl-grid { display: grid; grid-template-columns: 62px repeat(5, 1fr); gap: 3px; align-items: stretch; margin-top: 6px; }
+      .dk-pl-gh { font: 600 12px var(--dk-title-font); text-align: center; }
+      .dk-pl-star { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; background: currentColor;
+        clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: dkSoft 3s ease-in-out infinite; }
+      .dk-pl-rl { font-size: 11.5px; color: var(--dk-muted); text-align: right; padding-right: 6px; align-self: center; }
+      .dk-pl-cell { min-height: 38px; padding: 2px; border: 1px dashed var(--dk-line); border-radius: 3px; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; font-size: 10.5px; line-height: 1.15; color: var(--dk-muted); }
+      .dk-pl-cell.dk-d { border-style: solid; color: #1e1a10; }
+      .dk-pl-cell.dk-pk { border: 2px solid var(--dk-accent); color: var(--dk-accent); }
+      .dk-pl-cell.dk-got { border: 1px solid var(--dk-accent); color: var(--dk-accent); }
+      .dk-pl-cell.dk-pl-tot { border: 0; min-height: 0; color: var(--dk-text); }
+      .dk-pl-cell b { font-size: 11.5px; }
+      .dk-pl-tip { margin-top: 7px; padding: 5px 8px; font-size: 12px; border: 1px solid var(--dk-line); border-radius: 3px; background: var(--dk-surface); }
+      .dk-pl-tip b { color: var(--dk-accent); }
+      .dk-pl-pup { padding: 1px 2px; font: 10.5px/1.3 var(--dk-body-font); color: var(--dk-text); background: var(--dk-panel); text-align: center; }
+      .dk-pl-pup.dk-gold { color: var(--dk-accent); }
+    `);
+
+    // Wolvden's own redraws (its Training Summary loading) are what Twill waits for.
+    const wolvdens = (n) => n.nodeType === 1 && !/(^|\s)dk-/.test(typeof n.className === 'string' ? n.className : '');
+    const onPick = (e) => { if (e.target && e.target.matches && e.target.matches('#main select[name="lesson"], #main select.chooselesson')) paint(); };
+
+    function start() {
+      if (active) return;
+      const page = currentPage();
+      if (page.kind === 'pupbegin') {
+        if (!document.querySelector('#main form button[data-puppy-id]')) return;
+        active = true;
+        reload();
+        document.head.append(styleEl);
+        document.addEventListener('change', onPick, true);
+        paint();
+        const box = document.querySelector('#trainingSummary');
+        if (box) {
+          sumObs = new MutationObserver((recs) => {
+            if (busy) return;
+            if (!recs.some((r) => [...r.addedNodes, ...r.removedNodes].some(wolvdens))) return;
+            clearTimeout(pending);
+            pending = setTimeout(() => { busy = true; try { drawCard(); } finally { busy = false; } drawRowsQuiet(); }, 120);
+          });
+          sumObs.observe(box, { childList: true, subtree: true });
+        }
+      } else if (page.kind === 'puptraining') {
+        active = true;
+        reload();
+        document.head.append(styleEl);
+        paintRunning();
+      } else if (page.kind === 'wolf') {
+        reload();
+        readEducation(page.id);
+      }
+    }
+    // A newly read pup gets its grid in the list too.
+    function drawRowsQuiet() { busy = true; try { drawRows(); const sel = document.querySelector('#main select[name="lesson"]'); if (sel) drawNote(sel); } finally { busy = false; } }
+
+    function stop() {
+      clearTimeout(pending);
+      if (sumObs) sumObs.disconnect();
+      sumObs = null; active = false;
+      document.removeEventListener('change', onPick, true);
+      [bar, note, card].forEach((x) => { if (x) x.remove(); });
+      bar = note = card = null;
+      runBits.forEach((b) => b.remove());
+      runBits = [];
+      document.querySelectorAll('.dk-pl-line').forEach((x) => x.remove());
+      for (const b of document.querySelectorAll('#main button[data-puppy-id]')) { b.style.order = ''; b.classList.remove('dk-pl-dim', 'dk-pl-hide'); }
+      document.querySelectorAll('.dk-pl-list').forEach((x) => x.classList.remove('dk-pl-list'));
+      styleEl.remove();
+      rows = []; pick = null;
+    }
+
+    function settings(box) {
+      const redraw = () => { keep(); if (bar) paint(); render(); };
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'On Puppy Training › Begin a Lesson, every pup gets a small grid of the lessons it has done (stats across, 1, 2 and 3 hours down) and how many days it has left before it becomes an adolescent. Pick a lesson and Twill marks which pups need it, and which it would finish a bonus for. The pup you click gets a bigger grid with each lesson’s name and the points it has earned. Twill only reads the page. It never adds a pup or starts a lesson.' }));
+      const seg = (key, opts) => h('div', { class: 'dk-seg' }, ...opts.map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(st[key] === k),
+        onclick: () => { st[key] = k; redraw(); } }, label)));
+      box.append(h('div', { class: 'dk-lb', text: 'Order of the pups' }), seg('order', ORDERS),
+        h('div', { class: 'dk-lb', text: 'When you pick a lesson' }), seg('pick', PICKS));
+      const n = Object.keys(st.pups).length;
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:8px', text: n ? 'Twill remembers the lessons of ' + plural(n, 'pup') + ', so the Pup Training page can say what a running lesson will finish. Pups not seen for 120 days are let go.' : 'No pups remembered yet. Open Begin a Lesson and Twill reads them.' }));
+      if (n) {
+        box.append(h('div', { class: 'dk-btns' }, h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Forget remembered pups',
+          onclick: () => { st.pups = {}; redraw(); } })));
+      }
+    }
+
+    return { id: 'lessons', name: 'Pup lessons', blurb: 'Which lessons each pup has done, on Puppy Training', start, stop, settings, reload };
+  })());
+
+  // ================================================= module: socializing
+
+  defineModule((() => {
+    /* Wolvden's Socializing page, sorted by who gets on with whom. Wolvden lists
+       every wolf with its personality; how far a relationship moves depends on
+       the two wolves' dispositions (the same numbers as the personality card).
+       Twill puts a heading over each disposition, a pill on each wolf, and marks
+       for who suits whom.
+
+       The wolves stay where Wolvden put them: the list is a flex column, so the
+       groups are made with CSS order. Wolvden's search reads the first span in
+       each wolf's row (its name), so nothing of Twill's goes in front of that.
+       Who is in the group is read from Wolvden's own hidden box. Twill never
+       adds, removes or sends a wolf, and never loads a relationship itself.
+
+       denkit:social { marks: 'live' | 'dots' | 'heads', group, best: bool,
+                       fold: [disposition] } */
+    const KEY = 'social';
+    const MARKS = [['live', 'Live numbers'], ['dots', 'Match dots'], ['heads', 'Headings only']];
+    const ORDER = ['Friendly', 'Romantic', 'Stoic', 'Aggressive'];
+    const COL = { Aggressive: '#b0463a', Friendly: '#4f7a3a', Romantic: '#a8487a', Stoic: '#3f6a90' };
+    const fresh = () => ({ marks: 'live', group: true, best: true, fold: [] });
+    let st = fresh();
+    function reload() {
+      const kept = load(KEY, null);
+      st = Object.assign(fresh(), kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {});
+      if (!MARKS.some(([k]) => k === st.marks)) st.marks = 'live';
+      if (!Array.isArray(st.fold)) st.fold = [];
+    }
+    reload();
+    const keep = () => save(KEY, st);
+
+    let list = null, bar = null, heads = {}, wolves = new Map(), obs = [], pending = 0;
+
+    const value = (a, b) => (a === b ? PERSONALITY.social.same : PERSONALITY.social[[a, b].sort().join('|')]) || 0;
+    const sign = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    const suits = (d) => ORDER.filter((x) => value(d, x) > 0).sort((a, b) => value(d, b) - value(d, a));
+    const pillFor = (d) => h('span', { class: 'dk-so dk-so-pill', style: '--so:' + COL[d], text: d });
+
+    // Each wolf in Wolvden's list: its row, name and disposition.
+    function readWolves() {
+      wolves = new Map();
+      for (const row of list.querySelectorAll('.wolfie[data-wolf]')) {
+        const name = row.querySelector('.h4');
+        const cell = name && name.parentElement;
+        const node = cell && [...cell.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim());
+        const p = node && PERSONALITY.p[node.textContent.trim().toLowerCase()];
+        wolves.set(row.dataset.wolf, { row, node, name: name ? name.textContent.replace(/\s+/g, ' ').trim() : '', d: p ? p.d : null });
+      }
+    }
+    const team = () => {
+      const box = document.querySelector('#wolvesSelected');
+      return (box ? box.value : '').split(',').map((x) => x.trim()).filter((id) => wolves.has(id));
+    };
+    // Compared with the group, or with the wolf you clicked while it's empty.
+    function compared(ids) {
+      if (ids.length) return ids;
+      for (const [id, w] of wolves) if (w.row.classList.contains('active')) return [id];
+      return [];
+    }
+
+    function marksFor(id, d, ids, against) {
+      const box = h('span', { class: 'dk-so dk-so-marks' });
+      if (!d || st.marks === 'heads') return null;
+      if (st.marks === 'dots') {
+        for (const x of suits(d)) {
+          const say = 'Goes with ' + x + ', ' + sign(value(d, x));
+          box.append(h('span', { class: 'dk-so-dot' + (x === d ? '' : ' dk-so-sm'), style: 'background:' + COL[x], title: say, role: 'img', 'aria-label': say, text: x[0] }));
+        }
+        return box;
+      }
+      if (ids.includes(id)) return null;
+      for (const other of against) {
+        const o = wolves.get(other);
+        if (other === id || !o.d) continue;
+        const v = value(d, o.d);
+        const say = sign(v) + ' with ' + o.name;
+        box.append(h('span', { class: 'dk-so-n ' + (v >= 5 ? 'dk-so-up2' : v > 0 ? 'dk-so-up' : v > -5 ? 'dk-so-dn' : 'dk-so-dn2'), title: say, role: 'img', 'aria-label': say, text: sign(v) }));
+      }
+      return box.childNodes.length ? box : null;
+    }
+
+    function drawList(ids, against) {
+      list.querySelectorAll('.wolfie .dk-so').forEach((x) => x.remove());
+      for (const [id, w] of wolves) {
+        if (!w.d) continue;
+        w.node.before(pillFor(w.d));
+        const marks = marksFor(id, w.d, ids, against);
+        const line = w.row.querySelector('.form-row');
+        if (marks && line) { marks.classList.add('col-auto'); line.insertBefore(marks, line.querySelector('.arrow')); }
+      }
+    }
+
+    function drawGroups(ids) {
+      const typed = ((document.querySelector('#filter') || {}).value || '').trim();
+      const score = (d) => ids.reduce((n, id) => n + (wolves.get(id).d ? value(d, wolves.get(id).d) : 0), 0);
+      const order = st.best && ids.length ? ORDER.slice().sort((a, b) => score(b) - score(a)) : ORDER;
+      const groups = order.concat('Other');
+      for (const d of groups) {
+        const mine = [...wolves.values()].filter((w) => (w.d || 'Other') === d);
+        const seen = mine.filter((w) => w.row.style.display !== 'none').length;
+        const at = groups.indexOf(d) * 2 + 1;
+        // Searching opens every group, so a match is never hidden in a folded one.
+        const shut = st.group && !typed && st.fold.includes(d);
+        for (const w of mine) {
+          w.row.style.order = st.group ? at + 1 : '';
+          w.row.classList.toggle('dk-so-shut', shut);
+        }
+        const head = heads[d];
+        head.hidden = !st.group || !seen;
+        head.style.order = at;
+        head.setAttribute('aria-expanded', String(!shut));
+        head.replaceChildren(h('span', { class: 'dk-so-fold', 'aria-hidden': 'true', text: shut ? '▸' : '▾' }),
+          d === 'Other' ? h('b', { text: 'Other' }) : pillFor(d),
+          h('span', { class: 'dk-so-mut', text: seen + (seen === 1 ? ' wolf' : ' wolves') }),
+          d === 'Other' ? '' : h('span', { class: 'dk-so-goes', text: 'Goes with ' + suits(d).map((x) => x + ' ' + sign(value(d, x))).join(', ') }));
+      }
+    }
+
+    const chip = (key, text) => h('button', { type: 'button', class: 'dk-so-chip', 'aria-pressed': String(!!st[key]),
+      onclick: () => { st[key] = !st[key]; keep(); paint(); } }, text);
+    function drawBar(against) {
+      const names = against.map((id) => wolves.get(id).name).join(', ');
+      bar.replaceChildren(h('span', { class: 'dk-so-brand', text: 'Twill' }), chip('group', 'Group by type'),
+        st.group ? chip('best', 'Best matches first') : '',
+        st.marks === 'live' ? h('span', { class: 'dk-so-mut dk-so-note', text: names ? 'Compared with ' + names : 'Click a wolf, or add one, to compare.' }) : '');
+    }
+
+    // The same marks in Current Relationships, which Wolvden loads for the wolf you click.
+    function drawFriends(ids, against) {
+      const box = document.querySelector('#friendships');
+      if (!box) return;
+      box.querySelectorAll('.dk-so').forEach((x) => x.remove());
+      for (const row of box.querySelectorAll('.list-group-item')) {
+        const btn = row.querySelector('[onclick*="addToSocialize"]'), img = row.querySelector('img');
+        const m = (btn && btn.getAttribute('onclick').match(/\((\d+)/)) || (img && (img.getAttribute('src') || '').match(/\.(\d+)\.[^./]+\.png/));
+        const w = m && wolves.get(m[1]);
+        const tags = row.querySelector('.badge');
+        if (!w || !w.d || !tags) continue;
+        tags.before(pillFor(w.d));
+        const marks = marksFor(m[1], w.d, ids, against);
+        if (marks) tags.parentElement.append(marks);
+      }
+    }
+
+    const watch = () => {
+      const slots = document.querySelector('.socializeWolf');
+      if (slots) obs[0].observe(slots.parentElement, { childList: true, subtree: true });
+      const friends = document.querySelector('#friendships');
+      if (friends) obs[0].observe(friends, { childList: true });
+    };
+    function paint() {
+      if (!list) return;
+      // Twill's own drawing must not set the watcher off again.
+      obs.forEach((o) => o.disconnect());
+      const ids = team(), against = compared(ids);
+      drawBar(against);
+      drawGroups(ids);
+      drawList(ids, against);
+      drawFriends(ids, against);
+      watch();
+    }
+    const soon = () => { clearTimeout(pending); pending = setTimeout(paint, 30); };
+    const onType = (e) => { if (e.target && e.target.id === 'filter') soon(); };
+
+    const styleEl = h('style', {}, `
+      .dk-so-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; margin: 0 0 8px; padding: 8px 10px; font: 12px/1.5 var(--dk-body-font);
+        color: var(--dk-text); background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); text-align: left; }
+      .dk-so-brand { font: 600 11px/1 var(--dk-title-font); letter-spacing: .1em; text-transform: uppercase; color: var(--dk-accent); margin-right: 2px; }
+      .dk-so-mut { color: var(--dk-muted); }
+      .dk-so-note { flex-basis: 100%; overflow-wrap: anywhere; }
+      .dk-so-chip { margin: 0; padding: 2px 10px; font: 12px/1.6 var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface);
+        border: 1px solid var(--dk-line); border-radius: 999px; cursor: pointer; }
+      .dk-so-chip[aria-pressed="true"] { background: var(--dk-accent); border-color: var(--dk-accent); color: var(--dk-on-accent); font-weight: 700; }
+      .dk-so-list { display: flex !important; flex-direction: column; }
+      .dk-so-head { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; margin: 0 0 1px; padding: 8px 10px;
+        font: 13px/1.5 var(--dk-body-font); color: var(--dk-text); background: var(--dk-panel); border: 1px solid var(--dk-line); border-radius: 0; text-align: left; cursor: pointer; }
+      .dk-so-head[hidden] { display: none; }
+      .dk-so-fold { width: 12px; color: var(--dk-accent); }
+      .dk-so-goes { margin-left: auto; }
+      .wolfie.dk-so-shut { display: none !important; }
+      .dk-so-pill { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 9px; font: 700 10.5px/18px var(--dk-body-font);
+        color: #fff !important; text-shadow: none; background: var(--so); vertical-align: 1px; }
+      .dk-so-marks { display: flex; flex-wrap: wrap; align-items: center; align-self: center; justify-content: flex-end; gap: 4px; max-width: 86px; }
+      #friendships .dk-so-marks { display: inline-flex; max-width: none; margin-left: 6px; vertical-align: middle; }
+      .dk-so-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 700 11px/1 var(--dk-body-font); }
+      .dk-so-dot.dk-so-sm { width: 17px; height: 17px; font-size: 9px; }
+      .dk-so-n { min-width: 30px; padding: 0 6px; border: 1px solid var(--dk-line); border-radius: 11px; text-align: center; font: 700 12px/20px var(--dk-body-font);
+        color: var(--dk-text); background: var(--dk-panel); }
+      .dk-so-up2 { color: var(--dk-good-text); background: var(--dk-good); border-color: var(--dk-good-text); }
+      .dk-so-dn, .dk-so-dn2 { border-style: dashed; border-color: var(--dk-warn-text); color: var(--dk-warn-text); }
+      .dk-so-dn2 { background: var(--dk-warn); }
+      @media (max-width: 767px) {
+        #wolfList .dk-so-marks { flex: 0 0 100%; order: 9; max-width: none; justify-content: flex-start; margin-top: 4px; }
+        .dk-so-goes { margin-left: 20px; flex-basis: 80%; }
+      }
+    `);
+
+    function start() {
+      if (list) return;
+      // Known by its own list and hidden box, whatever address it has.
+      const found = document.querySelector('#main #wolfList');
+      if (!found || !document.querySelector('#wolvesSelected') || !found.querySelector('.wolfie[data-wolf]')) return;
+      list = found;
+      reload();
+      readWolves();
+      document.head.append(styleEl);
+      list.classList.add('dk-so-list');
+      bar = h('div', { class: 'dk-so-bar', role: 'region', 'aria-label': 'Twill: socializing' });
+      const search = document.querySelector('#filter');
+      (search || list).before(bar);
+      for (const d of ORDER.concat('Other')) {
+        heads[d] = h('button', { type: 'button', class: 'dk-so-head', onclick: () => {
+          st.fold = st.fold.includes(d) ? st.fold.filter((x) => x !== d) : st.fold.concat(d);
+          keep();
+          paint();
+        } });
+        list.append(heads[d]);
+      }
+      obs = [new MutationObserver(soon)];
+      document.addEventListener('keyup', onType);
+      document.addEventListener('input', onType);
+      paint();
+    }
+
+    function stop() {
+      clearTimeout(pending);
+      if (!list) return;
+      obs.forEach((o) => o.disconnect());
+      obs = [];
+      document.removeEventListener('keyup', onType);
+      document.removeEventListener('input', onType);
+      document.querySelectorAll('#wolfList .dk-so, #friendships .dk-so').forEach((x) => x.remove());
+      Object.values(heads).forEach((x) => x.remove());
+      heads = {};
+      bar.remove();
+      for (const w of wolves.values()) { w.row.style.order = ''; w.row.classList.remove('dk-so-shut'); }
+      list.classList.remove('dk-so-list');
+      styleEl.remove();
+      list = bar = null;
+      wolves = new Map();
+    }
+
+    function settings(box) {
+      const seg = (key, opts) => h('div', { class: 'dk-seg' }, ...opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(st[key] === v),
+        onclick: () => { st[key] = v; keep(); paint(); render(); } }, label)));
+      const say = {
+        live: 'Each wolf shows how far it would move a relationship, up or down, with everyone already in your group. While the group is empty, it’s compared with the wolf you clicked.',
+        dots: 'Each wolf carries a dot for the types it goes with: F, R, S and A. The big dot is its own type, which helps most.',
+        heads: 'Only the headings say who goes with whom, and each wolf keeps its type.'
+      };
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'On the Socializing page, your wolves are grouped by type: Friendly, Romantic, Stoic and Aggressive. Every heading says who that type goes with, and folds when you click it. Twill only reads the page. It never adds a wolf or starts socializing.' }),
+        h('div', { class: 'dk-lb', text: 'Show who goes with whom as' }), seg('marks', MARKS),
+        h('div', { class: 'dk-note', style: 'margin-top:4px', text: say[st.marks] }),
+        h('div', { class: 'dk-lb', text: 'Group by type' }), seg('group', [[true, 'On'], [false, 'Off']]),
+        h('div', { class: 'dk-lb', text: 'Order of the types' }), seg('best', [[true, 'Best matches first'], [false, 'Always the same']]),
+        h('div', { class: 'dk-note', style: 'margin-top:4px', text: 'Best matches first moves the type that suits your group to the top as you add wolves.' }));
+    }
+
+    return { id: 'social', name: 'Socializing', blurb: 'Wolves grouped by type, and who goes with whom', start, stop, settings, reload };
+  })());
+
   // ================================================= module: pair lists order
 
   defineModule((() => {
@@ -11154,10 +15951,12 @@
         border-left: 2px solid var(--dk-accent); border-radius: var(--dk-radius);
         font: 12px/1.5 var(--dk-body-font); text-align: left;
       }
-      .dk-pl-bar > span { flex: 1; min-width: 200px; }
+      .dk-pl-bar > span:not(.dk-ring) { flex: 1; min-width: 200px; }
+      /* The ring keeps its own size; the rule above is for the bar's words. */
+      .dk-pl-bar > .dk-ring { flex: 0 0 48px; min-width: 0; }
       .dk-pl-bar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; margin: 0; }
       .dk-pl-grp {
-        flex: 0 0 100%; max-width: 100%; display: flex; gap: 8px; align-items: center; margin: 6px 15px 8px;
+        flex: 0 0 calc(100% - 30px); max-width: calc(100% - 30px); display: flex; gap: 8px; align-items: center; margin: 6px 15px 8px;
         font: 700 10.5px var(--dk-title-font); letter-spacing: .07em; text-transform: uppercase; color: var(--dk-tip-title);
         text-shadow: none;
       }
@@ -11382,7 +16181,7 @@
         h('div', { class: 'dk-btns' }, h('button', { type: 'button', class: 'dk-btn', text: 'Open Comfort', onclick: () => { screen = 'comfort'; render(); } })));
     }
 
-    return { id: 'layouts', name: 'Custom layouts', blurb: 'Switch a hard-to-read den layout off', start, stop, settings,
+    return { id: 'layouts', name: 'CSS', blurb: 'Switch a hard-to-read den layout off', start, stop, settings,
       sync: () => { if (sheets.length) apply(); else start(); } };
   })());
 
@@ -11408,6 +16207,14 @@
         border: 1px solid var(--dk-line); border-radius: var(--dk-radius); padding: 3px 6px; margin: 0;
       }
       .dk-rm-slip input[type=text] { flex: 1; min-width: 180px; }
+      .dk-rm-seg { display: inline-flex; border: 1px solid var(--dk-line); border-radius: var(--dk-radius); overflow: hidden; }
+      .dk-rm-seg button { margin: 0; padding: 3px 9px; font: 11px/1.3 var(--dk-body-font); color: var(--dk-text); background: transparent; border: 0; cursor: pointer; }
+      .dk-rm-seg button + button { border-left: 1px solid var(--dk-line); }
+      .dk-rm-seg button[aria-pressed="true"] { background: var(--dk-accent); color: var(--dk-on-accent); }
+      .dk-rm-slip input.dk-rm-num { width: 56px; text-align: right; }
+      .dk-rm-m { color: var(--dk-muted); font-size: 11px; }
+      .dk-rm-full { flex-basis: 100%; }
+      .dk-rm-slip [hidden] { display: none !important; }
       .dk-rm-bell { margin-left: 6px; padding: 3px 8px; cursor: pointer; vertical-align: middle;
         font: 11px/1.3 var(--dk-body-font); color: var(--dk-text); background: var(--dk-surface);
         border: 1px solid var(--dk-line); border-radius: var(--dk-radius); }
@@ -11431,26 +16238,48 @@
       if (editing) {
         const text = h('input', { type: 'text', maxLength: 140, value: r ? r.t : '', placeholder: 'Remind me to…', 'aria-label': 'Reminder' });
         const date = h('input', { type: 'date', value: r && r.d ? r.d : '', 'aria-label': 'Due on (optional)' });
+        // Or in rollovers, counted by this wolf's Age in Rollovers.
+        const age = Number(wolfPageRow('Age in Rollovers'));
+        const canRoll = Number.isInteger(age) && age >= 0;
+        const name = wolfPageName().slice(0, 60) || 'this wolf';
+        let mode = canRoll && r && r.ro != null ? 'ro' : 'date';
+        const num = h('input', { type: 'number', class: 'dk-rm-num', min: 1, max: 999, value: canRoll && r && r.ro != null ? Math.max(1, r.ro - age) : 20, 'aria-label': 'How many rollovers' });
+        const unit = h('span', { class: 'dk-rm-m', text: 'rollovers' });
+        const hint = h('span', { class: 'dk-rm-m dk-rm-full' });
+        const howMany = () => Math.min(999, Math.max(1, Math.round(Number(num.value) || 0)));
+        const bDate = h('button', { type: 'button', text: 'On a date', onclick: () => { mode = 'date'; show(); } });
+        const bRoll = h('button', { type: 'button', text: 'In rollovers', onclick: () => { mode = 'ro'; show(); num.focus(); } });
+        const seg = canRoll ? h('span', { class: 'dk-rm-seg', role: 'group', 'aria-label': 'When' }, bDate, bRoll) : null;
+        const show = () => {
+          bDate.setAttribute('aria-pressed', String(mode === 'date'));
+          bRoll.setAttribute('aria-pressed', String(mode === 'ro'));
+          date.hidden = mode !== 'date';
+          num.hidden = unit.hidden = hint.hidden = mode !== 'ro';
+          hint.textContent = 'Counted by ' + name + '’s age: due when ' + name + ' is ' + (age + howMany()) + ' rollovers old.';
+        };
+        num.addEventListener('input', show);
         const saveIt = () => {
           const t = text.value.trim();
           const all = remindersAll();
-          if (t) all[id] = { t, d: /^\d{4}-\d\d-\d\d$/.test(date.value) ? date.value : '', n: wolfPageName().slice(0, 60), at: Date.now() };
+          if (t && mode === 'ro' && canRoll) all[id] = { t, ro: age + howMany(), w: id, n: name, at: Date.now() };
+          else if (t) all[id] = { t, d: /^\d{4}-\d\d-\d\d$/.test(date.value) ? date.value : '', n: wolfPageName().slice(0, 60), at: Date.now() };
           else delete all[id];
           save('remind', all);
           editing = false;
           paint();
         };
-        text.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveIt(); if (e.key === 'Escape') { editing = false; paint(); } });
-        slip = h('div', { class: 'dk-rm-slip' }, text, date,
+        for (const el of [text, num]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveIt(); if (e.key === 'Escape') { editing = false; paint(); } });
+        slip = h('div', { class: 'dk-rm-slip' }, text, seg, date, num, unit,
           h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Save', onclick: saveIt }),
-          h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Cancel', onclick: () => { editing = false; paint(); } }));
+          h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Cancel', onclick: () => { editing = false; paint(); } }), hint);
+        show();
         head.insertAdjacentElement('afterend', slip);
         text.focus();
         return;
       }
       const due = reminderDue(r);
       slip = h('div', { class: 'dk-rm-slip' + (due.now ? ' dk-due' : ''), role: 'note' },
-        h('div', {}, h('strong', { text: '🔔 Your reminder' }), r.t + (due.text ? '  ·  ' + due.text : '')),
+        h('div', {}, h('strong', { text: '🔔 Your reminder' }), r.t + (due.text ? '  ·  ' + due.text : '') + (r.ro != null ? ' (at ' + r.ro + ')' : '')),
         h('button', { type: 'button', class: 'dk-btn', text: 'Done', title: 'Clear this reminder',
           onclick: () => { const all = remindersAll(); delete all[id]; save('remind', all); paint(); } }),
         h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Edit', onclick: () => { editing = true; paint(); } }));
@@ -11476,17 +16305,55 @@
       styleEl.remove();
     }
 
+    // A reminder for your account rather than a wolf: on a date, or in rollovers.
+    function acctForm(box) {
+      const st = rollState();
+      let mode = st ? 'ro' : 'date';
+      const text = h('input', { type: 'text', maxLength: 140, placeholder: 'Remind me to…', 'aria-label': 'Reminder for your account', style: 'flex:1;min-width:160px' });
+      const date = h('input', { type: 'date', 'aria-label': 'Due on', style: 'width:auto' });
+      const num = h('input', { type: 'number', min: 1, max: 999, value: 20, 'aria-label': 'How many rollovers', style: 'width:64px;text-align:right' });
+      const unit = h('span', { class: 'dk-gl-m', text: 'rollovers' });
+      const bDate = h('button', { type: 'button', text: 'On a date', onclick: () => { mode = 'date'; show(); } });
+      const bRoll = h('button', { type: 'button', text: 'In rollovers', onclick: () => { mode = 'ro'; show(); } });
+      const show = () => {
+        bDate.setAttribute('aria-pressed', String(mode === 'date'));
+        bRoll.setAttribute('aria-pressed', String(mode === 'ro'));
+        date.style.display = mode === 'date' ? '' : 'none';
+        num.style.display = unit.style.display = mode === 'ro' ? '' : 'none';
+      };
+      const saveIt = () => {
+        const t = text.value.trim();
+        if (!t) { text.focus(); return; }
+        const all = remindersAll();
+        const n = Math.min(999, Math.max(1, Math.round(Number(num.value) || 0)));
+        all['acct-' + Date.now()] = mode === 'ro' && st ? { t, rn: st.n + n, n: '', at: Date.now() }
+          : { t, d: /^\d{4}-\d\d-\d\d$/.test(date.value) ? date.value : '', n: '', at: Date.now() };
+        save('remind', all);
+        render();
+      };
+      text.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveIt(); });
+      box.append(h('div', { class: 'dk-lb', text: 'For your account' }),
+        h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px' }, text,
+          st ? h('div', { class: 'dk-seg dk-rm-hseg', role: 'group', 'aria-label': 'When' }, bDate, bRoll) : null, date, num, unit,
+          h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Save', onclick: saveIt })));
+      if (!st) box.append(h('div', { class: 'dk-note', text: 'Open your den once, and Twill starts counting your rollovers. Then a reminder can be “in 20 rollovers” too.' }));
+      show();
+    }
+
     function settings(box) {
       const all = remindersAll();
-      const ids = Object.keys(all).sort((a, b) => (all[a].d || '9999').localeCompare(all[b].d || '9999'));
-      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'Write a reminder from the button beside a wolf’s name. It shows on that wolf’s page and on Den Manager.' }),
-        h('div', { class: 'dk-lb', text: 'Your reminders  ·  ' + ids.length }));
+      const ids = Object.keys(all).sort((a, b) => ((reminderDue(all[a]).days ?? 1e9) - (reminderDue(all[b]).days ?? 1e9)) || ((all[b].at || 0) - (all[a].at || 0)));
+      box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text: 'Write a reminder from the button beside a wolf’s name, or for your account below. A wolf’s shows on its page and on Den Manager.' }));
+      acctForm(box);
+      box.append(h('div', { class: 'dk-lb', text: 'Your reminders  ·  ' + ids.length }));
       if (!ids.length) box.append(h('div', { class: 'dk-empty', text: 'None yet.' }));
       for (const id of ids) {
         const r = all[id];
+        const due = reminderDue(r);
+        const late = due.roll && rollStale() ? '  ·  open your den to bring this up to date' : '';
         box.append(h('div', { class: 'dk-find' },
-          h('strong', {}, h('a', { href: '/wolf/' + id, text: r.n || '#' + id })),
-          h('span', { text: r.t + (reminderDue(r).text ? '  ·  ' + reminderDue(r).text : '') }),
+          h('strong', {}, id.startsWith('acct-') ? h('span', { text: 'Your account' }) : h('a', { href: '/wolf/' + id, text: r.n || '#' + id })),
+          h('span', { text: r.t + (due.text ? '  ·  ' + due.text : '') + late }),
           h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Done',
             onclick: () => { const a = remindersAll(); delete a[id]; save('remind', a); render(); } })));
       }
@@ -11613,8 +16480,18 @@
       if (!host) return;
       for (const el of host.querySelectorAll('.dk-wd-layer')) el.remove();
       const base = host.querySelector('#preview-shadow') || host.querySelector('#preview-base');
-      const put = (src, below, extra) => {
+      const put = (src, below, extra, at) => {
         const img = h('img', Object.assign({ class: 'dk-wd-layer', src, alt: '' }, extra));
+        // Layer order: just above the layer it was moved to, after any custom
+        // layer already there, so their own order holds.
+        const anchor = AT_OK.test(at || '') ? host.querySelector(at === 'wolf' ? '#preview-eyes' : '#' + at) : null;
+        if (anchor) {
+          img.dataset.dkAt = at;
+          let ref = anchor.nextSibling;
+          while (ref && ref.nodeType === 1 && ref.classList.contains('dk-wd-layer') && ref.dataset.dkAt === at) ref = ref.nextSibling;
+          host.insertBefore(img, ref);
+          return;
+        }
         if (!below || !base) host.append(img);
         else host.insertBefore(img, base);
       };
@@ -11626,7 +16503,7 @@
       }
       for (const [i, c] of (trying ? trying.o.c || [] : ws.custom).entries()) {
         if (!c.on || !IMG_OK.test(c.url || '')) continue;
-        put(c.url, !c.over, { 'data-dk-i': String(i) });
+        put(c.url, !c.over, { 'data-dk-i': String(i) }, c.at);
       }
     }
 
@@ -11692,7 +16569,7 @@
             h('span', { text: sel.name.toUpperCase() + (pick.path.startsWith('below/') ? '  \u00b7  behind' : '') })));
         if (r) {
           line.append(h('div', { class: 'dk-wd-rec',
-            text: 'crafted  \u00b7  ' + r.i.map(([n, q]) => n + (q > 1 ? ' \u00d7' + q : '')).join(', ') }));
+            text: 'crafted  \u00b7  ' + (r.i.length ? '' : 'ingredients not listed yet') + r.i.map(([n, q]) => n + (q > 1 ? ' \u00d7' + q : '')).join(', ') }));
         }
         rows.push(line);
       }
@@ -11723,8 +16600,93 @@
 
     const readLook = () => ({
       d: slots().map((s) => s.value),
-      c: ws.custom.map((c) => ({ url: c.url, over: !!c.over, on: c.on !== false }))
+      c: ws.custom.map((c) => Object.assign({ url: c.url, over: !!c.over, on: c.on !== false }, c.at ? { at: c.at } : {}))
     });
+
+    /* Layer order (TW-WP76). The picture is a stack: the backdrop, the decor slots
+       set behind, the wolf, the slots set in front. A custom layer can sit just
+       above any of them: c.at names the layer under it ('wolf' for the wolf).
+       Without one it goes where it always has: on top, or just behind the wolf. */
+    const AT_OK = /^(wolf|preview-background|preview-d\d{1,2}-(below|over))$/;
+    function stackItems() {
+      const host = document.querySelector(PREVIEW);
+      if (!host) return [];
+      const ss = slots();
+      const filled = (img) => img && img.getAttribute('src') && getComputedStyle(img).display !== 'none';
+      const out = [];
+      const bg = host.querySelector('#preview-background');
+      out.push({ id: 'preview-background', name: 'Backdrop', src: bg && bg.getAttribute('src') });
+      const slotItems = (side) => {
+        for (let n = 1; n <= 12; n++) {
+          const img = host.querySelector('#preview-d' + n + '-' + side);
+          const sel = ss[n - 1];
+          const opt = sel && sel.options[sel.selectedIndex];
+          // Every slot has an image on both sides; only the side its decor is drawn on counts.
+          if (!filled(img) || !opt || !opt.value || !(opt.getAttribute('data-path') || '').startsWith(side)) continue;
+          out.push({ id: 'preview-d' + n + '-' + side, name: 'Slot ' + n + (opt && opt.value ? '  ·  ' + opt.textContent.trim() : ''), src: img.getAttribute('src') });
+        }
+      };
+      slotItems('below');
+      const base = host.querySelector('#preview-base');
+      out.push({ id: 'wolf', name: 'The wolf', src: base && base.getAttribute('src'), wolf: true });
+      slotItems('over');
+      return out;
+    }
+    // Wolvden's layers and your custom ones, bottom to top.
+    function fullStack() {
+      const off = stackItems();
+      const wolfAt = off.findIndex((x) => x.wolf);
+      const list = off.map((x) => Object.assign({ kind: 'off' }, x));
+      ws.custom.forEach((c, i) => {
+        let at = c.at && list.some((x) => x.kind === 'off' && x.id === c.at) ? c.at : null;
+        if (!at) at = c.over ? list.filter((x) => x.kind === 'off').pop().id : (off[wolfAt - 1] || off[0]).id;
+        let k = list.findIndex((x) => x.kind === 'off' && x.id === at) + 1;
+        while (k < list.length && list[k].kind === 'mine') k++;
+        list.splice(k, 0, { kind: 'mine', c, i, name: (c.url.split('/').pop() || 'custom layer').split('?')[0], src: c.url });
+      });
+      return list;
+    }
+    function moveLayer(i, dir) {
+      const list = fullStack();
+      const k = list.findIndex((x) => x.kind === 'mine' && x.i === i);
+      const j = k + dir;
+      if (k < 0 || j < 1 || j >= list.length) return;     // never under the backdrop
+      [list[k], list[j]] = [list[j], list[k]];
+      let anchor = null, past = false;
+      for (const x of list) {
+        if (x.kind === 'off') { anchor = x.id; if (x.wolf) past = true; continue; }
+        x.c.at = anchor; x.c.over = past;
+      }
+      ws.custom = list.filter((x) => x.kind === 'mine').map((x) => x.c);
+      saveWardrobe(); inject(); paint();
+    }
+    function layerOrder(into) {
+      if (!ws.custom.length) return;
+      const open = !!ws.layersOpen;
+      into.append(h('button', { type: 'button', class: 'dk-wd-fold', 'aria-expanded': String(open),
+        onclick: () => { ws.layersOpen = !open; saveWardrobe(); paint(); } },
+      h('b', { text: 'Layer order' }), h('span', { text: open ? 'top to bottom  ▾' : ws.custom.length + (ws.custom.length === 1 ? ' custom layer' : ' custom layers') + '  ▸' })));
+      if (!open) return;
+      const list = fullStack().reverse();
+      const thumbs = ws.thumbs !== false;
+      const box = h('div', { class: 'dk-wd-stack' });
+      let saidFront = false, saidBehind = false;
+      list.forEach((x, n) => {
+        const behind = list.slice(n).some((y) => y.wolf) ? !x.wolf && list.slice(0, n).some((y) => y.wolf) : false;
+        if (!saidFront && !list.slice(0, n + 1).some((y) => y.wolf)) { box.append(h('div', { class: 'dk-wd-grp', text: 'IN FRONT OF THE WOLF' })); saidFront = true; }
+        if (!saidBehind && list.slice(0, n).some((y) => y.wolf)) { box.append(h('div', { class: 'dk-wd-grp', text: 'BEHIND THE WOLF' })); saidBehind = true; }
+        const pic = thumbs ? h('span', { class: 'dk-wd-th' }, x.src ? h('img', { src: x.src, alt: '' }) : null) : null;
+        const row = h('div', { class: 'dk-wd-ly' + (x.kind === 'mine' ? ' dk-wd-mine' : '') + (x.wolf ? ' dk-wd-wolf' : '') }, pic,
+          h('span', { class: 'dk-wd-lyn' }, x.name, x.kind === 'mine' ? h('small', { text: 'your custom layer' }) : x.wolf || x.id === 'preview-background' ? null : h('small', { text: 'Wolvden’s decor' })));
+        if (x.kind === 'mine') {
+          row.append(h('button', { type: 'button', class: 'dk-wd-mv', text: '↑', title: 'Move up one layer', 'aria-label': 'Move up', disabled: n === 0, onclick: () => moveLayer(x.i, 1) }),
+            h('button', { type: 'button', class: 'dk-wd-mv', text: '↓', title: 'Move down one layer', 'aria-label': 'Move down', disabled: n >= list.length - 2, onclick: () => moveLayer(x.i, -1) }));
+        }
+        void behind;
+        box.append(row);
+      });
+      into.append(box, h('div', { class: 'dk-wd-hint', text: '↑ and ↓ move a custom layer past one layer at a time, even past the wolf. Only Twill’s drawing changes.' }));
+    }
 
     // ---- the panel ----
 
@@ -11771,7 +16733,7 @@
         const where = h('select', { 'aria-label': 'Above or below the wolf' },
           h('option', { value: 'below', text: 'behind', selected: !c.over }),
           h('option', { value: 'over', text: 'in front', selected: !!c.over }));
-        where.addEventListener('change', (e) => { if (!e.isTrusted) { where.value = c.over ? 'over' : 'below'; return; } c.over = where.value === 'over'; saveWardrobe(); inject(); });
+        where.addEventListener('change', (e) => { if (!e.isTrusted) { where.value = c.over ? 'over' : 'below'; return; } c.over = where.value === 'over'; delete c.at; saveWardrobe(); inject(); paint(); });
         row.append(tick,
           h('span', { class: 'dk-wd-url', text: c.url, title: c.url }),
           where,
@@ -11803,6 +16765,7 @@
           h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Add', onclick: add })), err);
       }
 
+      layerOrder(body);
       body.append(h('div', { class: 'dk-lb', text: 'Outfits  \u00b7  ' + ws.outfits.length }));
       if (!ws.outfits.length) {
         body.append(h('div', { class: 'dk-wd-hint', text: 'A look is gone the moment you leave this page. Save one and it keeps, so two ideas can be put next to each other.' }));
@@ -11830,7 +16793,55 @@
       body.append(h('div', { class: 'dk-wd-row' }, nameIn,
         h('button', { type: 'button', class: 'dk-btn dk-primary', text: 'Save look', onclick: keep })));
 
+      compareRow(body);
       slotList(body);
+    }
+
+    /* Compare looks: two saved outfits side by side, each drawn the way Try on
+       would draw it, from this page's own wolf layers and the outfit's decor and
+       custom layers. Two small pictures of Twill's own; the game's preview and
+       your dropdowns are left as they are. */
+    let comparing = null;   // [i, j] into ws.outfits
+    function lookPic(o) {
+      const host = document.querySelector(PREVIEW);
+      if (!host) return null;
+      const box = h('div', { class: 'dk-wd-cmp-pic' });
+      if (host.offsetWidth && host.offsetHeight) box.style.aspectRatio = host.offsetWidth + ' / ' + host.offsetHeight;
+      const add = (src, opacity) => { if (src) box.append(h('img', { src, alt: '', style: opacity != null && opacity !== '' ? 'opacity:' + opacity : '' })); };
+      const own = (id) => { const img = host.querySelector('#' + id); return img && img.getAttribute('src') ? img : null; };
+      const bg = own('preview-background');
+      if (bg) add(bg.getAttribute('src'));
+      const decor = lookDecor(o).sort((x, y) => x.slot - y.slot);
+      for (const d of decor) if (d.below) add(decorSrc(d.opt));
+      for (const c of o.c || []) if (c.on !== false && !c.over && IMG_OK.test(c.url || '')) add(c.url);
+      const WOLF = ['preview-shadow', 'preview-base', ...Array.from({ length: 10 }, (_, i) => 'preview-m' + (i + 1)),
+        'preview-skin', 'preview-nose', 'preview-details', 'preview-claws', 'preview-overlay', 'preview-tertiary', 'preview-eyes'];
+      for (const id of WOLF) { const img = own(id); if (img) add(img.getAttribute('src'), img.style.opacity); }
+      for (const d of decor) if (!d.below) add(decorSrc(d.opt));
+      for (const c of o.c || []) if (c.on !== false && c.over && IMG_OK.test(c.url || '')) add(c.url);
+      return box;
+    }
+    function compareRow(into) {
+      if (ws.outfits.length < 2) { comparing = null; return; }
+      const pick = (sel) => h('select', { 'aria-label': 'Look to compare' },
+        ...ws.outfits.map((o, i) => h('option', { value: String(i), text: o.n, selected: i === sel })));
+      const [i0, j0] = comparing && ws.outfits[comparing[0]] && ws.outfits[comparing[1]] ? comparing : [0, 1];
+      const a = pick(i0), b = pick(j0);
+      into.append(h('div', { class: 'dk-wd-row dk-wd-cmprow' }, h('span', { class: 'dk-wd-hint', text: 'Compare' }), a, b,
+        h('button', { type: 'button', class: 'dk-btn', text: 'Compare', onclick: () => { comparing = [Number(a.value), Number(b.value)]; paint(); } })));
+      if (!comparing) return;
+      const looks = comparing.map((k) => ws.outfits[k]).filter(Boolean);
+      if (looks.length !== 2) { comparing = null; return; }
+      const grid = h('div', { class: 'dk-wd-cmp' });
+      for (const o of looks) {
+        const n = (o.d || []).filter(Boolean).length + (o.c || []).length;
+        grid.append(h('div', {}, lookPic(o) || h('div', { class: 'dk-wd-hint', text: 'No picture on this page.' }),
+          h('div', { class: 'dk-wd-cmpcap' }, h('b', { text: o.n }), ' · ' + n + (n === 1 ? ' layer' : ' layers')),
+          h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Try this one on', onclick: () => { comparing = null; tryOn(o); } })));
+      }
+      into.append(grid, h('div', { class: 'dk-btns', style: 'margin-top:4px' },
+        h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Swap sides', onclick: () => { comparing = [comparing[1], comparing[0]]; paint(); } }),
+        h('button', { type: 'button', class: 'dk-btn dk-quiet', text: 'Close', onclick: () => { comparing = null; paint(); } })));
     }
 
     function build() {
@@ -11862,6 +16873,29 @@
         .dk-wd-h span { margin-left: auto; font: 400 11px var(--dk-body-font); opacity: .85; }
         .dk-wd-b { padding: 4px 12px 12px; }
         .dk-wd-row { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+        .dk-wd-cmprow select { flex: 1; min-width: 0; }
+        .dk-wd-fold { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 8px 0 0; padding: 5px 8px; cursor: pointer;
+          background: var(--dk-surface); color: var(--dk-text); border: 1px solid var(--dk-line); border-radius: var(--dk-radius); font: inherit; }
+        .dk-wd-fold b { color: var(--dk-tip-title); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
+        .dk-wd-fold span { color: var(--dk-muted); font-size: 11px; }
+        .dk-wd-fold[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .dk-wd-stack { border: 1px solid var(--dk-line); border-top: 0; margin-bottom: 4px; }
+        .dk-wd-grp { padding: 2px 8px; font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--dk-muted); background: var(--dk-panel); border-top: 1px solid var(--dk-line); }
+        .dk-wd-grp:first-child { border-top: 0; }
+        .dk-wd-ly { display: flex; align-items: center; gap: 7px; padding: 4px 8px; border-top: 1px solid var(--dk-line); font-size: 11.5px; }
+        .dk-wd-ly.dk-wd-wolf { background: var(--dk-hover); color: var(--dk-tip-title); font-weight: 700; }
+        .dk-wd-ly.dk-wd-mine { box-shadow: inset 3px 0 0 var(--dk-edge, var(--dk-accent)); background: color-mix(in srgb, var(--dk-edge, var(--dk-accent)) 12%, transparent); }
+        .dk-wd-lyn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .dk-wd-lyn small { display: block; color: var(--dk-muted); font-size: 10px; font-weight: 400; }
+        .dk-wd-th { flex: none; width: 26px; height: 22px; border: 1px solid var(--dk-line); border-radius: 2px; overflow: hidden; background: var(--dk-panel); }
+        .dk-wd-th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .dk-wd-mv { padding: 0 6px; background: none; border: 1px solid var(--dk-line); border-radius: var(--dk-radius); color: var(--dk-text); cursor: pointer; }
+        .dk-wd-mv:disabled { opacity: .35; cursor: default; }
+        .dk-wd-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+        .dk-wd-cmp-pic { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--dk-line); border-radius: var(--dk-radius); background: var(--dk-surface); }
+        .dk-wd-cmp-pic img { position: absolute; top: 0; left: 0; width: 100%; height: auto; }
+        .dk-wd-cmpcap { font-size: 11.5px; margin: 3px 0; }
+        .dk-wd-cmpcap b { color: var(--dk-tip-title); }
         .dk-wd-row input[type=text] {
           flex: 1; min-width: 0; height: auto; margin: 0; padding: 4px 7px;
           font: 12px/1.4 var(--dk-body-font); color: var(--dk-text);
@@ -11941,20 +16975,36 @@
         check('Coloured outline', !!look.outline, (v) => keep('outline', v)),
         check('Underline', !!look.under, (v) => keep('under', v)),
         check('Show the colour key button', look.key !== false, (v) => keep('key', v)));
+      box.append(h('div', { class: 'dk-lb', text: 'Layer order' }),
+        check('Show small pictures of each layer', ws.thumbs !== false, (v) => { ws.thumbs = v; saveWardrobe(); paint(); }));
       box.append(h('div', { class: 'dk-lb', text: 'About' }));
       box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text:
         'Wolvden\u2019s wardrobe already lets you preview every decor, owned or not, 10 at a time. Twill adds the 3 things it does not: custom decor as extra layers, looks you can keep and compare, and a line under each slot saying where that decor comes from.' }));
-      box.append(h('div', { class: 'dk-lb', text: 'Saved' }));
-      box.append(h('div', { class: 'dk-note', style: 'margin-top:0',
-        text: ws.outfits.length + (ws.outfits.length === 1 ? ' outfit' : ' outfits') + ', '
-          + ws.custom.length + (ws.custom.length === 1 ? ' custom layer' : ' custom layers') + '.' }));
+      box.append(h('div', { class: 'dk-lb', text: 'Custom decor  ·  ' + ws.custom.length }));
+      if (!ws.custom.length) box.append(h('div', { class: 'dk-empty', text: 'Add custom decor on the Wardrobe page, as extra layers.' }));
+      ws.custom.forEach((c, i) => box.append(h('div', { class: 'dk-wish-row' },
+        h('span', { style: 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: c.url, text: c.url.split('/').pop() || c.url }),
+        h('span', { class: 'dk-muted', text: (c.over ? 'in front' : 'behind') + (c.on === false ? ', hidden' : '') }),
+        h('button', { type: 'button', class: 'dk-sp-act', text: '×', title: 'Remove', 'aria-label': 'Remove this layer', onclick: () => {
+          if (!confirm('Remove this custom layer?')) return;
+          ws.custom.splice(i, 1); saveWardrobe(); render();
+        } }))));
+      box.append(h('div', { class: 'dk-lb', text: 'Outfits  ·  ' + ws.outfits.length }));
+      if (!ws.outfits.length) box.append(h('div', { class: 'dk-empty', text: 'Keep a look on the Wardrobe page and it shows here.' }));
+      ws.outfits.forEach((o, i) => box.append(h('div', { class: 'dk-wish-row' },
+        h('span', { style: 'flex:1', text: o.n || 'Untitled look' }),
+        h('button', { type: 'button', class: 'dk-sp-act', text: '×', title: 'Forget', 'aria-label': 'Forget ' + (o.n || 'this look'), onclick: () => {
+          if (!confirm('Forget the outfit “' + (o.n || 'Untitled look') + '”?')) return;
+          if (trying) stopTrying();
+          ws.outfits.splice(i, 1); saveWardrobe(); render();
+        } }))));
       box.append(h('div', { class: 'dk-btns' }, h('button', {
         type: 'button', class: 'dk-btn dk-quiet', text: 'Forget all outfits',
         onclick: () => {
           const n = ws.outfits.length;
           if (!confirm('Forget all ' + n + (n === 1 ? ' saved outfit' : ' saved outfits') + '? This can’t be undone.')) return;
           if (trying) stopTrying();
-          ws.outfits = []; saveWardrobe(); screen = 'wardrobe'; render();
+          ws.outfits = []; saveWardrobe(); render();
         }
       })));
       box.append(h('div', { class: 'dk-note', text:
@@ -12312,7 +17362,7 @@
       box.append(rng);
       hubCtl = { mode: sel, clarity: rng };
       box.append(h('div', { class: 'dk-note', style: 'margin-top:5px', text:
-        'Saturation and contrast over the whole picture, which is what makes the ripple stand off the water. It lifts everything equally and finds nothing, so it is a brighter window on the same game.' }));
+        'Saturation and contrast over the whole picture, which is what makes the ripple stand out from the water. It lifts everything equally and finds nothing, so it is a brighter window on the same game.' }));
 
       box.append(h('div', { class: 'dk-lb', text: 'What it will not do' }));
       box.append(h('div', { class: 'dk-note', style: 'margin-top:0', text:
@@ -12329,17 +17379,17 @@
 
   // Glyph's recipe catalogue. Regenerate with: python tools/export_recipes.py
   /* @recipes-begin: generated by tools/export_recipes.py, do not edit by hand */
-  const RECIPE_BOOK = {"exported":"2026-11-20","known":287,"wiki":"https://grousehouse.wiki/Crafting_and_Recipes","recipes":[{"k":"Abandonedden","n":"Abandoned Den","t":"background","i":[["Large Rock",10],["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Acornbundledecor","n":"Acorn Bundle Decor","t":"scenery","i":[["Remnant: Acorn",5]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Angeloak","n":"Angel Oak","t":"background","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Arcticdrabaandamethystfields","n":"Arctic Draba and Amethyst Fields","t":"background","i":[["Flower: Arctic Draba",10],["Gem: Amethyst",10],["Large Leaf",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Arizonawhiteoaksapling","n":"Arizona White Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Arnicaflowerdecor","n":"Arnica Flower Decor","t":"trinket","i":[["Arnica",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Arnicameadow","n":"Arnica Meadow","t":"background","i":[["Arnica",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Azurehoodedjay","n":"Azure-Hooded Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Backgroundrocksbrown","n":"Background Rocks [Brown]","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Backgroundrocksgray","n":"Background Rocks [Gray]","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Baseapplicatorbadger","n":"Base Applicator [Badger]","t":"applicator","i":[["Mustelid Claws",15],["Mustelid Fangs",15],["Remnant: Badger Pelt",3],["Remnant: Badger Skull",1],["Remnant: Bone",20]],"s":["Drops rarely as a trophy, from seeing off any Badger enemy."]},{"k":"Baseapplicatorcaribou","n":"Base Applicator [Caribou]","t":"applicator","i":[["Broken Antler",10],["Butterfly Wing",30],["Remnant: Caribou Antlers",5],["Remnant: Caribou Calf Carcass",2],["Remnant: Gnawing Hoof",15],["Thick Fur Tuft",15]],"s":["Drops rarely as a trophy, from seeing off any Caribou enemy."]},{"k":"Baseapplicatorfossil","n":"Base Applicator [Fossil]","t":"applicator","i":[["Boneset",10],["Fossilized Bone Dust",50],["Large Rock",10],["Odd Teeth",4],["Remnant: Bone",20],["Remnant: Rattling Spine",2]],"s":["Drops occasionally when you choose to investigate the strange markings during the September event."]},{"k":"Baseapplicatorfox","n":"Base Applicator [Fox]","t":"applicator","i":[["Canine Claw",20],["Canine Fang",20],["Remnant: Fox Pelt [Red]",5],["Remnant: Fox Skull",1],["Remnant: Fox Tail [Red]",10]],"s":["Drops rarely as a trophy, from seeing off any Fox enemy."]},{"k":"Baseapplicatorlynx","n":"Base Applicator [Lynx]","t":"applicator","i":[["Charcoal",20],["Remnant: Lynx Pelt",1],["Remnant: Lynx Skull",2],["Remnant: Lynx Tail",2],["Remnant: Massive Pinecone",10],["Remnant: Rattling Spine",10],["Thick Fur Tuft",20]],"s":["Drops rarely as a trophy, from seeing off any Lynx enemy."]},{"k":"Baseapplicatornarwhal","n":"Base Applicator [Narwhal]","t":"applicator","i":[["Remnant: Blubber",1],["Remnant: Bone",50],["Remnant: Narwhal Tooth",2],["Remnant: Rugged Flipper",1],["Remnant: Whale Rib Bone",30]],"s":["Drops rarely as a trophy, from seeing off any Narwhal enemy."]},{"k":"Baseapplicatorskull","n":"Base Applicator [Skull]","t":"applicator","i":[["Aloe",15],["Remnant: Delicate Meat",10],["Remnant: Wolf Pelt [Brown]",1],["Remnant: Wolf Pelt [Red]",2],["Remnant: Wolf Skull",15],["Remnant: Wolf Tail",1]],"s":["Drops rarely as a trophy, from seeing off any Wolf Pack enemy."]},{"k":"Bearpawpeltblack","n":"Bear Paw Pelt [Black]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Black]",3],["Remnant: Bear Pelt [Black]",1]],"s":["Drops rarely as a trophy, from seeing off any Black Bear enemy."]},{"k":"Bearpawpeltbrown","n":"Bear Paw Pelt [Brown]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Brown]",3],["Remnant: Bear Pelt [Brown]",1]],"s":["Drops rarely as a trophy, from seeing off any Brown Bear enemy."]},{"k":"Bearpawpeltcinnamon","n":"Bear Paw Pelt [Cinnamon]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Cinnamon]",3],["Remnant: Bear Pelt [Cinnamon]",1]],"s":["Drops rarely as a trophy, from seeing off any Cinnamon Bear enemy."]},{"k":"Bearpawpeltgrizzly","n":"Bear Paw Pelt [Grizzly]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Grizzly]",3],["Remnant: Bear Pelt [Grizzly]",1]],"s":["Drops rarely as a trophy, from seeing off any Grizzly Bear enemy."]},{"k":"Bearpawpeltkermode","n":"Bear Paw Pelt [Kermode]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Kermode]",3],["Remnant: Bear Pelt [Kermode]",1]],"s":["Drops rarely as a trophy, from seeing off any Kermode Bear enemy."]},{"k":"Bearpawpeltpolar","n":"Bear Paw Pelt [Polar]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Polar]",3],["Remnant: Bear Pelt [Polar]",1]],"s":["Drops rarely as a trophy, from seeing off any Polar Bear enemy."]},{"k":"Bearpawpeltspectacled","n":"Bear Paw Pelt [Spectacled]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Spectacled]",3],["Remnant: Bear Pelt [Spectacled]",1]],"s":["Drops rarely as a trophy, from seeing off any Spectacled Bear enemy."]},{"k":"Bearberryherbcrown","n":"Bearberry Herb Crown","t":"ornament","i":[["Bearberry",5],["Remnant: Parrot Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Berrybearingbramble","n":"Berry-bearing Bramble","t":"scenery","i":[["Butterfly Wing",5],["Elder",20],["Large Branch",2]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Bigcatclawnecklace","n":"Big Cat Claw Necklace","t":"ornament","i":[["Remnant: Big Cat Claw",5],["Remnant: Cougar Tail",5],["Yarrow",5]],"s":["Drops rarely as a trophy, from seeing off any Cougar or Jaguar enemy."]},{"k":"Birdsnestbranch","n":"Bird's Nest [Branch]","t":"foliage","i":[["Remnant: Acorn",2],["Remnant: Blue Jay Feather",5],["Remnant: Owl Feather",5],["Remnant: Puffin Feather",3],["Remnant: Roadrunner Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Birdsnestbush","n":"Bird's Nest [Bush]","t":"foliage","i":[["Large Leaf",4],["Remnant: Blue Jay Feather",5],["Remnant: Duck Feather",5],["Remnant: Peregrine Falcon Feather",3],["Remnant: Skua Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Birdsnesttree","n":"Bird's Nest [Tree]","t":"scenery","i":[["Large Branch",4],["Remnant: Blue Jay Feather",5],["Remnant: Grouse Feather",5],["Remnant: Owl Feather",3],["Remnant: Swan Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Blackthroatedmagpiejay","n":"Black-Throated Magpie-Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Blindedsphinx","n":"Blinded Sphinx","t":"animal","i":[["Butterfly Wing",5],["Banded Sphinx Moth",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Bloominggarlic","n":"Blooming Garlic","t":"background","i":[["Garlic",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Blossomingguaiactree","n":"Blossoming Guaiac Tree","t":"background","i":[["Guaiacum",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Bluejayfeatherdecor","n":"Blue Jay Feather Decor","t":"trinket","i":[["Remnant: Blue Jay Feather",30]],"s":["Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to take the Blue Jay feather."]},{"k":"Bluelunarbacklinefluffbody","n":"Blue Lunar Backline Fluff [Body]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bluelunarbacklinefluffhead","n":"Blue Lunar Backline Fluff [Head]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bluelunarbacklineflufftail","n":"Blue Lunar Backline Fluff [Tail]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bonedecor","n":"Bone Decor","t":"trinket","i":[["Remnant: Bone",5]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Brokenantlerdecor","n":"Broken Antler Decor","t":"trinket","i":[["Broken Antler",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms event enemies"},{"k":"Brownlongtail","n":"Brown Longtail","t":"animal","i":[["Butterfly Wing",5],["Banded Sphinx Moth",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Burningbushcrown","n":"Burning Bush Crown","t":"ornament","i":[["Burning Bush",5],["Remnant: Toucan Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Burningbushtree","n":"Burning Bush Tree","t":"background","i":[["Burning Bush",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Burrowsamongtheroots","n":"Burrows Among the Roots","t":"background","i":[["Large Branch",15],["Large Leaf",15],["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Bushycrestedjay","n":"Bushy-Crested Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Californiascrubjay","n":"California Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Caninefangnecklace","n":"Canine Fang Necklace","t":"ornament","i":[["Canine Fang",5],["Remnant: Ibis Feather",5]],"s":["Drops rarely as a trophy, from seeing off any Coyote enemy.","Drops occasionally when you choose to interrupt the Wolf and Coyote Pair during the February event."]},{"k":"Canyonrubyspot","n":"Canyon Rubyspot","t":"animal","i":[["Butterfly Wing",5],["Ebony Jewelwing",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Carrionflowerherbcrown","n":"Carrionflower Herb Crown","t":"ornament","i":[["Carrionflower",5],["Remnant: Duck Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Cedarbarkcrown","n":"Cedar Bark Crown","t":"ornament","i":[["Cedar Bark",5],["Remnant: Roadrunner Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Cedartrees","n":"Cedar Trees","t":"background","i":[["Cedar Bark",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Chaparralherbcrown","n":"Chaparral Herb Crown","t":"ornament","i":[["Chaparral",5],["Remnant: Gull Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Chargedeyes","n":"Charged Eyes","t":"lunar","i":[["Charged Eyeball",2],["Glowing Spores",20]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Chargedparticles","n":"Charged Particles","t":"lunar","i":[["Charged Eyeball",5],["Essence-Covered Egg",1],["Glowing Spores",10]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Chargedthrowingball","n":"Charged Throwing Ball","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Flickering Flower",5],["Remnant: Hiker's Rope",2]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Chatteringparakeets","n":"Chattering Parakeets","t":"background","i":[["Large Branch",20],["Remnant: Parrot Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Chillingbluejays","n":"Chilling Blue Jays","t":"background","i":[["Large Branch",20],["Remnant: Blue Jay Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Cnitharianfrillaccents","n":"Cnitharian Frill Accents","t":"lunar","i":[["Aloe",5],["Charcoal",5],["Glowing Spores",20],["Growth Root",3],["Remnant: Essence-Covered Feather",5]],"s":["Drops now and then when you choose to say hello to the Cnitharian Pair in the Dreamlands."]},{"k":"Cnitharianfrillaccentspurple","n":"Cnitharian Frill Accents [Purple]","t":"lunar","i":[["Aloe",5],["Charcoal",5],["Glowing Spores",20],["Growth Root",3],["Remnant: Essence-Covered Feather",5]],"s":["Drops now and then when you choose to say hello to the Cnitharian Pair in the Dreamlands."]},{"k":"Cnithariantuggytendriltoy","n":"Cnitharian Tuggy Tendril Toy","t":"lunar","i":[["Remnant: Cnitharian Tuggy Tendril",3],["Remnant: Essence-Covered Feather",5],["Remnant: Whale Rib Bone",4]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Coldcave","n":"Cold Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Cozyden","n":"Cozy Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Cozynest","n":"Cozy Nest","t":"lunar","i":[["Large Branch",15],["Remnant: Essence-Covered Feather",15],["Turmeric",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Dandeliondecor","n":"Dandelion Decor","t":"foliage","i":[["Dandelion",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Deerearaccessory","n":"Deer Ear Accessory","t":"ornament","i":[["Deer Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Denofpelts","n":"Den of Pelts","t":"background","i":[["Remnant: Coyote Pelt",5],["Remnant: Wolf Pelt [Brown]",5],["Remnant: Wolf Pelt [Red]",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Deserttraveler","n":"Desert Traveler","t":"background","i":[["Large Rock",10],["Remnant: Tortoise Shell",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Desolatecave","n":"Desolate Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Dianafritillary","n":"Diana Fritillary","t":"animal","i":[["Butterfly Wing",5],["Regal Fritillary",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Dwarfjay","n":"Dwarf Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Elkbullmask","n":"Elk Bull Mask","t":"ornament","i":[["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkbullmaskmelanistic","n":"Elk Bull Mask [Melanistic]","t":"ornament","i":[["Charcoal",10],["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkcowmask","n":"Elk Cow Mask","t":"ornament","i":[["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkcowmaskmelanistic","n":"Elk Cow Mask [Melanistic]","t":"ornament","i":[["Charcoal",10],["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkearaccessory","n":"Elk Ear Accessory","t":"ornament","i":[["Elk Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Eternalslumber","n":"Eternal Slumber","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Remnant: Elk Antlers",2]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Europeannettle","n":"European Nettle","t":"scenery","i":[["Butterfly Wing",5],["Large Leaf",2],["Nettle",20]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Eyeapplicatorbone","n":"Eye Applicator [Bone]","t":"applicator","i":[["Glowing Spores",15],["Remnant: Bone",50],["Winterfat",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcarapace","n":"Eye Applicator [Carapace]","t":"applicator","i":[["Charcoal",10],["Glowing Spores",15],["Remnant: Tortoise Shell",30]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcetacean","n":"Eye Applicator [Cetacean]","t":"applicator","i":[["Charcoal",10],["Glowing Spores",15],["Remnant: Walrus Tusk",5],["Remnant: Whale Rib Bone",15]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcrotalus","n":"Eye Applicator [Crotalus]","t":"applicator","i":[["Chaparral",5],["Glowing Spores",15],["Remnant: Rattle",30],["Remnant: Rattlesnake Skull",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorfox","n":"Eye Applicator [Fox]","t":"applicator","i":[["Canine Claw",10],["Canine Fang",10],["Remnant: Fox Pelt [Gray]",3],["Remnant: Fox Skull",2],["Remnant: Fox Tail [Gray]",5]],"s":["Drops rarely as a trophy, from seeing off any Fox enemy."]},{"k":"Eyeapplicatorpuma","n":"Eye Applicator [Puma]","t":"applicator","i":[["Dandelion",5],["Glowing Spores",15],["Remnant: Cougar Skull",15],["Remnant: Cougar Tail",10]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorrangifer","n":"Eye Applicator [Rangifer]","t":"applicator","i":[["Broken Antler",10],["Butterfly Wing",30],["Remnant: Caribou Antlers",2],["Remnant: Caribou Calf Carcass",1],["Remnant: Gnawing Hoof",10],["Thick Fur Tuft",5]],"s":["Drops rarely as a trophy, from seeing off any Caribou enemy."]},{"k":"Eyeapplicatorscallop","n":"Eye Applicator [Scallop]","t":"applicator","i":[["Aloe",10],["Glowing Spores",15],["Remnant: Mollusk Shell",30]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatoryagou","n":"Eye Applicator [Yagou]","t":"applicator","i":[["Glowing Spores",15],["Remnant: Jaguarundi Skull",5],["Remnant: Jaguarundi Tail",10],["Yarrow",10]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Falconsnest","n":"Falcon's Nest","t":"background","i":[["Large Rock",20],["Remnant: Peregrine Falcon Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Fallentree","n":"Fallen Tree","t":"background","i":[["Large Branch",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Fallentreeden","n":"Fallen Tree Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Fieldsoftansy","n":"Fields of Tansy","t":"background","i":[["Tansy",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Fieryskipper","n":"Fiery Skipper","t":"animal","i":[["Butterfly Wing",5],["Spicebush Swallowtail",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Fireweedandmoonstonecliffs","n":"Fireweed and Moonstone Cliffs","t":"background","i":[["Flower: Fireweed",10],["Gem: Moonstone",10],["Large Rock",10]],"s":["Drops occasionally when you choose to admire the Courting Birds during the February event."]},{"k":"Flickeringmeadow","n":"Flickering Meadow","t":"lunar","i":[["Dandelion",10],["Flickering Flower",15],["Large Leaf",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Floridascrubjay","n":"Florida Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Foregroundrocksbrown","n":"Foreground Rocks [Brown]","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Foregroundrocksgray","n":"Foreground Rocks [Gray]","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Forestdwelling","n":"Forest Dwelling","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Frozenpearlfetch","n":"Frozen Pearl Fetch","t":"lunar","i":[["Flickering Flower",10],["Frozen Pearl",2],["Lunar Oil",2],["Remnant: Bone",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Gambeloaksapling","n":"Gambel Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Gatheringlunarbutterflies","n":"Gathering Lunar Butterflies","t":"lunar","i":[["Butterfly Wing",15],["Large Leaf",15],["St. John's Wort",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Gemcave","n":"Gem Cave","t":"lunar","i":[["Charged Core",1],["Glowing Spores",10],["Large Rock",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Giantswallowtail","n":"Giant Swallowtail","t":"animal","i":[["Butterfly Wing",5],["Cliff Swallowtail",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Gnawinghooftrinket","n":"Gnawing Hoof Trinket","t":"trinket","i":[["Remnant: Gnawing Hoof",5]],"s":["Drops rarely as a trophy, from seeing off any Deer enemy."]},{"k":"Goldensealaccent","n":"Goldenseal Accent","t":"ornament","i":[["Goldenseal",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Greenjay","n":"Green Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Greenmeadow","n":"Green Meadow","t":"background","i":[["St. John's Wort",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Grousefeatherdecor","n":"Grouse Feather Decor","t":"trinket","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Growthroottreat","n":"Growth Root Treat","t":"lunar","i":[["Growth Root",3],["Remnant: Growth Chunk",2],["Remnant: Muskrat Carcass",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Guaiacumcrown","n":"Guaiacum Crown","t":"ornament","i":[["Guaiacum",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Gulffritillary","n":"Gulf Fritillary","t":"animal","i":[["Butterfly Wing",5],["Baltimore Checkerspot",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Gunnisonsagegrousefeatherfemale","n":"Gunnison Sage-Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Gunnisonsagegrousefeathermale","n":"Gunnison Sage-Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Gypsumcrystalcave","n":"Gypsum Crystal Cave","t":"background","i":[["Charcoal",5],["Gem: Diamond",5],["Gem: Emerald",5],["Gem: Opal",5],["Gem: Ruby",5],["Remnant: Growth Chunk",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Gyrfalconobserver","n":"Gyrfalcon Observer","t":"background","i":[["Remnant: Gyrfalcon Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Hollowtreeden","n":"Hollow Tree Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Huntingbarnowl","n":"Hunting Barn Owl","t":"background","i":[["Large Leaf",20],["Remnant: Owl Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Islandscrubjay","n":"Island Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Largebranchdecor","n":"Large Branch Decor","t":"scenery","i":[["Large Branch",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Largerocksdecor","n":"Large Rocks Decor","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Leatherstrapsarcticdrabahead","n":"Leather Straps - Arctic Draba [Head]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsarcticdrabalegs","n":"Leather Straps - Arctic Draba [Legs]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsarcticdrabaneck","n":"Leather Straps - Arctic Draba [Neck]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedhead","n":"Leather Straps - Fireweed [Head]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedlegs","n":"Leather Straps - Fireweed [Legs]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedneck","n":"Leather Straps - Fireweed [Neck]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppyhead","n":"Leather Straps - Golden Poppy [Head]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppylegs","n":"Leather Straps - Golden Poppy [Legs]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppyneck","n":"Leather Straps - Golden Poppy [Neck]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifragehead","n":"Leather Straps - Mossy Saxifrage [Head]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifragelegs","n":"Leather Straps - Mossy Saxifrage [Legs]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifrageneck","n":"Leather Straps - Mossy Saxifrage [Neck]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerhead","n":"Leather Straps - Pelican Flower [Head]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerlegs","n":"Leather Straps - Pelican Flower [Legs]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerneck","n":"Leather Straps - Pelican Flower [Neck]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidhead","n":"Leather Straps - Phantom Orchid [Head]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidlegs","n":"Leather Straps - Phantom Orchid [Legs]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidneck","n":"Leather Straps - Phantom Orchid [Neck]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerhead","n":"Leather Straps - Purple Coneflower [Head]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerlegs","n":"Leather Straps - Purple Coneflower [Legs]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerneck","n":"Leather Straps - Purple Coneflower [Neck]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestresseshead","n":"Leather Straps - Scarlet Ladies' Tresses [Head]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestresseslegs","n":"Leather Straps - Scarlet Ladies' Tresses [Legs]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestressesneck","n":"Leather Straps - Scarlet Ladies' Tresses [Neck]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirishead","n":"Leather Straps - Siskiyou Iris [Head]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirislegs","n":"Leather Straps - Siskiyou Iris [Legs]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirisneck","n":"Leather Straps - Siskiyou Iris [Neck]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidhead","n":"Leather Straps - Snakemouth Orchid [Head]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidlegs","n":"Leather Straps - Snakemouth Orchid [Legs]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidneck","n":"Leather Straps - Snakemouth Orchid [Neck]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirishead","n":"Leather Straps - Tulare Lavender Iris [Head]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirislegs","n":"Leather Straps - Tulare Lavender Iris [Legs]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirisneck","n":"Leather Straps - Tulare Lavender Iris [Neck]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellshead","n":"Leather Straps - Virgina Bluebells [Head]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellslegs","n":"Leather Straps - Virgina Bluebells [Legs]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellsneck","n":"Leather Straps - Virgina Bluebells [Neck]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leftoverbones","n":"Leftover Bones","t":"background","i":[["Remnant: Bone",30]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Lunarbutterflies","n":"Lunar Butterflies","t":"lunar","i":[["Butterfly Wing",20],["Glowing Spores",10]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarbutterflyden","n":"Lunar Butterfly Den","t":"lunar","i":[["Butterfly Wing",30],["Glowing Spores",10],["Large Leaf",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Grasslands, Mountains, or Prairie."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Lunarchargedmane","n":"Lunar Charged Mane","t":"lunar","i":[["Charged Core",5],["Charged Eyeball",5],["Pherris Fur Tuft",15]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunaressencecoveredfeatherearring","n":"Lunar Essence-Covered Feather Earring","t":"lunar","i":[["Glowing Spores",5],["Pherris Fur Tuft",2],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunaressencecoveredtailwrap","n":"Lunar Essence-Covered Tail Wrap","t":"lunar","i":[["Glowing Spores",5],["Pherris Fur Tuft",2],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarflickeringflowerpin","n":"Lunar Flickering Flower Pin","t":"lunar","i":[["Flickering Flower",8],["Glowing Spores",5],["Remnant: Growth Chunk",3]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarfurdust","n":"Lunar Fur Dust","t":"lunar","i":[["Essence-Covered Fur Clump",15],["Glowing Spores",10]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarglowingclaws","n":"Lunar Glowing Claws","t":"lunar","i":[["Glowing Claw",5],["Glowing Spores",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarglowingtalonnecklace","n":"Lunar Glowing Talon Necklace","t":"lunar","i":[["Essence-Covered Fur Clump",10],["Glowing Spores",5],["Glowing Talon",5]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarnightsky","n":"Lunar Night Sky","t":"lunar","i":[["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Yarrow",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Desert, Glacier, or Tundra."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Lunaroakcrown","n":"Lunar Oak Crown","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lunaroaknecklace","n":"Lunar Oak Necklace","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lunaroaktailwrap","n":"Lunar Oak Tailwrap","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lynxmask","n":"Lynx Mask","t":"ornament","i":[["Remnant: Lynx Pelt",1],["Remnant: Lynx Skull",3],["Remnant: Lynx Tail",5],["Winterfat",10]],"s":["Drops rarely as a trophy, from seeing off a Canadian Lynx or Charged Lynx enemy."]},{"k":"Mexicanjay","n":"Mexican Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Mooseearaccessory","n":"Moose Ear Accessory","t":"ornament","i":[["Moose Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Mossybranchdecor","n":"Mossy Branch Decor","t":"scenery","i":[["Large Branch",5],["Large Leaf",5]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Mountainlaurelblossoms","n":"Mountain Laurel Blossoms","t":"background","i":[["Spoonwood",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Mouthfuloffeathers","n":"Mouthful of Feathers","t":"trinket","i":[["Remnant: Toucan Feather",7]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Mushroomgateway","n":"Mushroom Gateway","t":"lunar","i":[["Glowing Spores",10],["Large Branch",20],["Remnant: Growth Chunk",10]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Rainforest, Swamp, or Taiga."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Mushroompath","n":"Mushroom Path","t":"lunar","i":[["Growth Root",1],["Large Leaf",15],["Remnant: Growth Chunk",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Muskratcarcassdecor","n":"Muskrat Carcass Decor","t":"trinket","i":[["Remnant: Muskrat Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Mustelidfangstailjewelry","n":"Mustelid Fangs Tail Jewelry","t":"ornament","i":[["Mustelid Fangs",5],["Remnant: Puffin Feather",5]],"s":["Drops rarely as a trophy, from seeing off any Badger or Wolverine enemy."]},{"k":"Mysteriousruins","n":"Mysterious Ruins","t":"lunar","i":[["Flickering Flower",20],["Glowing Spores",10],["Large Rock",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Coniferous Forest, Deciduous Forest, or Riparian Woodland."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Northernredoaksapling","n":"Northern Red Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Oddteethbracelets","n":"Odd Teeth Bracelets","t":"ornament","i":[["Chaparral",5],["Odd Teeth",5],["Remnant: Owl Feather",5],["Winterfat",5]],"s":["Drops rarely as a trophy, from seeing off any Equine or Human enemy."]},{"k":"Oddteethtiara","n":"Odd Teeth Tiara","t":"ornament","i":[["Chaparral",5],["Odd Teeth",5],["Remnant: Owl Feather",5],["Winterfat",5]],"s":["Drops rarely as a trophy, from seeing off any Equine or Human enemy."]},{"k":"Oldrailway","n":"Old Railway","t":"background","i":[["Large Branch",15],["Large Leaf",15],["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Ornatefangnecklace","n":"Ornate Fang Necklace","t":"ornament","i":[["Bear Fangs",5],["Remnant: Coyote Pelt",1],["Yarrow",5]],"s":["Drops rarely as a trophy, from seeing off any Bear enemy."],"x":"Excludes Lunar enemies"},{"k":"Overgrownarches","n":"Overgrown Arches","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrowncar","n":"Overgrown Car","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrowncave","n":"Overgrown Cave","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrownden","n":"Overgrown Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Owlfeatherdecor","n":"Owl Feather Decor","t":"trinket","i":[["Remnant: Owl Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Owltalonnecklace","n":"Owl Talon Necklace","t":"ornament","i":[["Remnant: Owl Talon",10]],"s":["Drops rarely out exploring, from encounters that give amusement items.","Drops occasionally when you choose to interrupt the Wolf and Coyote Pair during the February event."]},{"k":"Parrotfeatherdecor","n":"Parrot Feather Decor","t":"ornament","i":[["Remnant: Parrot Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Pasadenaoakbranch","n":"Pasadena Oak Branch","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Pathofboulders","n":"Path of Boulders","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Peltmerchantoutfit","n":"Pelt Merchant Outfit","t":"ornament","i":[["Ginger",7],["Large Leaf",10],["Remnant: Bone",5],["Remnant: Dog Pelt",1],["Remnant: Rattle",3],["Remnant: Wolf Pelt [Brown]",1]],"s":["Drops rarely as a trophy, from seeing off an Eastern Wolf or Guardian Sled Dogs enemy."]},{"k":"Pherishfurbody","n":"Pherish Fur Body","t":"lunar","i":[["Charcoal",2],["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Pherris Fur Tuft",10]],"s":["Drops rarely as a trophy, from seeing off any Pherris enemy in the Dreamlands."]},{"k":"Pherishfurhead","n":"Pherish Fur Head","t":"lunar","i":[["Charcoal",2],["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Pherris Fur Tuft",10]],"s":["Drops rarely as a trophy, from seeing off any Pherris enemy in the Dreamlands."]},{"k":"Pherrischewingtoy","n":"Pherris Chewing Toy","t":"lunar","i":[["Glowing Spores",3],["Large Branch",2],["Remnant: Essence-Covered Feather",5],["Remnant: Pherris Rolling Ball",3]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Pherrisplushtoy","n":"Pherris Plush Toy","t":"lunar","i":[["Flickering Flower",5],["Glowing Spores",3],["Pherris Fur Tuft",10],["Remnant: Owl Feather",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Pipevineswallowtailanklets","n":"Pipevine Swallowtail Anklets","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailbracelets","n":"Pipevine Swallowtail Bracelets","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailearrings","n":"Pipevine Swallowtail Earrings","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailtailwrap","n":"Pipevine Swallowtail Tailwrap","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailwingsbottom","n":"Pipevine Swallowtail Wings [Bottom]","t":"ornament","i":[["Butterfly Wing",20],["Cedar Bark",5],["Charcoal",5],["Remnant: Tortoise Shell",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."],"x":"Always drops at the same time as the other Pipevine Swallowtail wing recipe."},{"k":"Pipevineswallowtailwingstop","n":"Pipevine Swallowtail Wings [Top]","t":"ornament","i":[["Butterfly Wing",20],["Cedar Bark",5],["Charcoal",5],["Remnant: Tortoise Shell",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."],"x":"Always drops at the same time as the other Pipevine Swallowtail wing recipe."},{"k":"Playfulcacomistle","n":"Playful Cacomistle","t":"animal","i":[["Butterfly Wing",10],["Large Leaf",2],["Remnant: Toucan Feather",10],["Thick Fur Tuft",5]],"s":["Drops when you choose to offer acorns to the Cacomistle."]},{"k":"Playfuljaeger","n":"Playful Jaeger","t":"animal","i":[["Butterfly Wing",10],["Remnant: Dead Fish",5],["Remnant: Jaeger Feather",4],["Remnant: Puffin Feather",10]],"s":["Drops when you choose to offer acorns to the Parasitic Jaeger."]},{"k":"Playfulnorthamericanriverotter","n":"Playful North American River Otter","t":"animal","i":[["Butterfly Wing",10],["Large Rock",2],["Remnant: Dead Fish",5],["Remnant: Mollusk Shell",10]],"s":["Drops when you choose to offer acorns to the North American River Otter."]},{"k":"Playfulspottedskunk","n":"Playful Spotted Skunk","t":"animal","i":[["Butterfly Wing",10],["Large Branch",2],["Remnant: Acorn",5],["Remnant: Quail Egg",10]],"s":["Drops occasionally when you choose to approach the Spotted Skunk."]},{"k":"Posevariantsentinel","n":"Pose Variant [Sentinel]","t":"variant","i":[["Canine Claw",4],["Canine Fang",4],["Glowing Spores",15],["Remnant: Wolf Skull",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Potmarigold","n":"Pot Marigold","t":"scenery","i":[["Butterfly Wing",5],["English Marigold",20],["Large Leaf",2]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Puffincolony","n":"Puffin Colony","t":"background","i":[["Remnant: Puffin Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Pupsitterden","n":"Pupsitter Den","t":"background","i":[["Large Rock",10],["Remnant: Gnawing Hoof",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Purplelunarbacklinefluffbody","n":"Purple Lunar Backline Fluff [Body]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplelunarbacklinefluffhead","n":"Purple Lunar Backline Fluff [Head]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplelunarbacklineflufftail","n":"Purple Lunar Backline Fluff [Tail]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplishbackedjay","n":"Purplish-Backed Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Quailtrail","n":"Quail Trail","t":"background","i":[["Remnant: Quail Egg",15]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Rabbitcarcassdecor","n":"Rabbit Carcass Decor","t":"trinket","i":[["Remnant: Rabbit Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Rabbitfootden","n":"Rabbit Foot Den","t":"background","i":[["Large Branch",10],["Large Rock",10],["Lucky Foot",5]],"s":["Drops rarely out exploring, from encounters that give lucky feet."]},{"k":"Rattlesnakeden","n":"Rattlesnake Den","t":"background","i":[["Large Rock",10],["Rattlesnake Skin",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Redoakbranchgreen","n":"Red Oak Branch [Green]","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Redoakbranchred","n":"Red Oak Branch [Red]","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Redwoodsorrelherbcrown","n":"Redwood Sorrel Herb Crown","t":"ornament","i":[["Redwood Sorrel",5],["Remnant: Toucan Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Redwoodsorrelmeadow","n":"Redwood Sorrel Meadow","t":"background","i":[["Redwood Sorrel",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Restinggrouseflock","n":"Resting Grouse Flock","t":"background","i":[["Remnant: Grouse Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Risingibis","n":"Rising Ibis","t":"background","i":[["Remnant: Ibis Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Roamingchickens","n":"Roaming Chickens","t":"background","i":[["Dandelion",20],["Remnant: Chicken Egg",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Rockyden","n":"Rocky Den","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Rootcave","n":"Root Cave","t":"background","i":[["Large Branch",20],["Large Leaf",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Ruffedgrousefeatherfemale","n":"Ruffed Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Ruffedgrousefeathermale","n":"Ruffed Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Sanblasjay","n":"San Blas Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Sandstonecavern","n":"Sandstone Cavern","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scarceunderstorydry","n":"Scarce Understory [Dry]","t":"scenery","i":[["Large Branch",4],["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scarceunderstorygreen","n":"Scarce Understory [Green]","t":"scenery","i":[["Large Branch",4],["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredbones","n":"Scattered Bones","t":"trinket","i":[["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Scatteredfoliagedry","n":"Scattered Foliage [Dry]","t":"scenery","i":[["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredfoliagegreen","n":"Scattered Foliage [Green]","t":"scenery","i":[["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredrocks","n":"Scattered Rocks","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredsticks","n":"Scattered Sticks","t":"scenery","i":[["Large Branch",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scoutscapelunar","n":"Scout's Cape [Lunar]","t":"lunar","i":[["Blue Skin",5],["Glowing Spores",10],["Glowing Talon",2],["Lunar Chitin",2],["Lunar Oil",2],["Pherris Fur Tuft",5],["Remnant: Volukros Feather",5]],"s":["Drops rarely as a trophy, from seeing off an Undercover Pherris Scout or Undercover Volukros Scout in the Dreamlands."]},{"k":"Scoutscapepurple","n":"Scout's Cape [Purple]","t":"lunar","i":[["Blue Skin",5],["Glowing Spores",10],["Glowing Talon",2],["Lunar Chitin",2],["Lunar Oil",2],["Pherris Fur Tuft",5],["Remnant: Volukros Feather",5]],"s":["Drops rarely as a trophy, from seeing off an Undercover Pherris Scout or Undercover Volukros Scout in the Dreamlands."]},{"k":"Seasidegullflock","n":"Seaside Gull Flock","t":"background","i":[["Large Rock",20],["Remnant: Gull Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Secludedspringden","n":"Secluded Spring Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Silverythroatedjay","n":"Silvery-Throated Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Siskiyouirisandsunstonehills","n":"Siskiyou Iris and Sunstone Hills","t":"background","i":[["Flower: Siskiyou Iris",10],["Gem: Sunstone",10],["Large Rock",10]],"s":["Drops when you choose to approach the Flirting Wolves during the February event."]},{"k":"Skeletalremains","n":"Skeletal Remains","t":"trinket","i":[["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Soaringcondor","n":"Soaring Condor","t":"background","i":[["Remnant: Condor Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Sporechewingropetoy","n":"Spore Chewing Rope Toy","t":"lunar","i":[["Glowing Spores",10],["Lunar Chitin",3],["Lunar Oil",2],["Remnant: Hiker's Rope",2]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Sprucegrousefeatherfemale","n":"Spruce Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Sprucegrousefeathermale","n":"Spruce Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Squirrelcarcassdecor","n":"Squirrel Carcass Decor","t":"trinket","i":[["Remnant: Squirrel Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Stellersjay","n":"Steller's Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Stonepathcave","n":"Stone Path Cave","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Sunlitcave","n":"Sunlit Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Superchargedarc","n":"Supercharged Arc","t":"lunar","i":[["Charged Core",3],["Charged Eyeball",7],["Glowing Spores",5]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Superchargedfur","n":"Supercharged Fur","t":"lunar","i":[["Charged Core",5],["Charged Eyeball",10],["Essence-Covered Fur Clump",10],["Glowing Spores",5]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Swanfeatherdecor","n":"Swan Feather Decor","t":"ornament","i":[["Remnant: Swan Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Swanlake","n":"Swan Lake","t":"background","i":[["Large Leaf",20],["Remnant: Swan Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Swimmingmallardducks","n":"Swimming Mallard Ducks","t":"background","i":[["Remnant: Duck Egg",10],["Remnant: Duck Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Tansycrown","n":"Tansy Crown","t":"ornament","i":[["Tansy",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Transvolcanicjay","n":"Transvolcanic Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Tropicalcave","n":"Tropical Cave","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Tuftedjay","n":"Tufted Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Uhlersarctic","n":"Uhler's Arctic","t":"animal","i":[["Butterfly Wing",5],["Arctic White",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Unicoloredjay","n":"Unicolored Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Valleyoak","n":"Valley Oak","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Vinegrowthden","n":"Vine Growth Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Volukrosgentlefeathersbody","n":"Volukros Gentle Feathers [Body]","t":"lunar","i":[["Charcoal",2],["Glowing Spores",10],["Remnant: Essence-Covered Feather",10],["Remnant: Volukros Feather",10]],"s":["Drops rarely as a trophy, from seeing off any Volukros enemy in the Dreamlands."]},{"k":"Volukrosgentlefeathershead","n":"Volukros Gentle Feathers [Head]","t":"lunar","i":[["Charcoal",2],["Glowing Spores",10],["Remnant: Essence-Covered Feather",10],["Remnant: Volukros Feather",10]],"s":["Drops rarely as a trophy, from seeing off any Volukros enemy in the Dreamlands."]},{"k":"Volukrossqueakytoydecor","n":"Volukros Squeaky Toy Decor","t":"lunar","i":[["Remnant: Volukros Squeaky Toy",5]],"s":["Drops when you choose to bark at the Winged Fox in the Dreamlands."]},{"k":"Whiteoaksapling","n":"White Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Whitepeacock","n":"White Peacock","t":"animal","i":[["Butterfly Wing",5],["Zebra Longwing",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Whitethroatedmagpiejay","n":"White-Throated Magpie-Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Wildtoucans","n":"Wild Toucans","t":"background","i":[["Remnant: Toucan Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Wintercave","n":"Winter Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Winterfattrail","n":"Winterfat Trail","t":"background","i":[["Winterfat",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Wolftrophytailbandblack","n":"Wolf Trophy Tail Band [Black]","t":"ornament","i":[["Charcoal",5],["Remnant: Owl Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailbandtimber","n":"Wolf Trophy Tail Band [Timber]","t":"ornament","i":[["Remnant: Owl Feather",10],["Remnant: Wolf Pelt [Brown]",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailbandwhite","n":"Wolf Trophy Tail Band [White]","t":"ornament","i":[["Remnant: Bone",5],["Remnant: Owl Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklaceblack","n":"Wolf Trophy Tail Necklace [Black]","t":"ornament","i":[["Charcoal",5],["Remnant: Grouse Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklacetimber","n":"Wolf Trophy Tail Necklace [Timber]","t":"ornament","i":[["Remnant: Grouse Feather",10],["Remnant: Wolf Pelt [Brown]",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklacewhite","n":"Wolf Trophy Tail Necklace [White]","t":"ornament","i":[["Remnant: Bone",5],["Remnant: Grouse Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Woodhousesscrubjay","n":"Woodhouse's Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Yarrowdecor","n":"Yarrow Decor","t":"foliage","i":[["Yarrow",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Yucatanjay","n":"Yucatan Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]}]};
+  const RECIPE_BOOK = {"exported":"2026-11-20","known":287,"wiki":"https://grousehouse.wiki/Crafting_and_Recipes","recipes":[{"k":"Abandonedden","n":"Abandoned Den","t":"background","i":[["Large Rock",10],["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Acornbundledecor","n":"Acorn Bundle Decor","t":"scenery","i":[["Remnant: Acorn",5]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Angeloak","n":"Angel Oak","t":"background","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Anhingafeatherdecor","n":"Anhinga Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Arcticdrabaandamethystfields","n":"Arctic Draba and Amethyst Fields","t":"background","i":[["Flower: Arctic Draba",10],["Gem: Amethyst",10],["Large Leaf",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Arizonawhiteoaksapling","n":"Arizona White Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Arnicaflowerdecor","n":"Arnica Flower Decor","t":"trinket","i":[["Arnica",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Arnicameadow","n":"Arnica Meadow","t":"background","i":[["Arnica",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Azurehoodedjay","n":"Azure-Hooded Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Backgroundrocksbrown","n":"Background Rocks [Brown]","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Backgroundrocksgray","n":"Background Rocks [Gray]","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Baseapplicatorbadger","n":"Base Applicator [Badger]","t":"applicator","i":[["Mustelid Claws",15],["Mustelid Fangs",15],["Remnant: Badger Pelt",3],["Remnant: Badger Skull",1],["Remnant: Bone",20]],"s":["Drops rarely as a trophy, from seeing off any Badger enemy."]},{"k":"Baseapplicatorcaribou","n":"Base Applicator [Caribou]","t":"applicator","i":[["Broken Antler",10],["Butterfly Wing",30],["Remnant: Caribou Antlers",5],["Remnant: Caribou Calf Carcass",2],["Remnant: Gnawing Hoof",15],["Thick Fur Tuft",15]],"s":["Drops rarely as a trophy, from seeing off any Caribou enemy."]},{"k":"Baseapplicatorfossil","n":"Base Applicator [Fossil]","t":"applicator","i":[["Boneset",10],["Fossilized Bone Dust",50],["Large Rock",10],["Odd Teeth",4],["Remnant: Bone",20],["Remnant: Rattling Spine",2]],"s":["Drops occasionally when you choose to investigate the strange markings during the September event."]},{"k":"Baseapplicatorfox","n":"Base Applicator [Fox]","t":"applicator","i":[["Canine Claw",20],["Canine Fang",20],["Remnant: Fox Pelt [Red]",5],["Remnant: Fox Skull",1],["Remnant: Fox Tail [Red]",10]],"s":["Drops rarely as a trophy, from seeing off any Fox enemy."]},{"k":"Baseapplicatorlynx","n":"Base Applicator [Lynx]","t":"applicator","i":[["Charcoal",20],["Remnant: Lynx Pelt",1],["Remnant: Lynx Skull",2],["Remnant: Lynx Tail",2],["Remnant: Massive Pinecone",10],["Remnant: Rattling Spine",10],["Thick Fur Tuft",20]],"s":["Drops rarely as a trophy, from seeing off any Lynx enemy."]},{"k":"Baseapplicatornarwhal","n":"Base Applicator [Narwhal]","t":"applicator","i":[["Remnant: Blubber",1],["Remnant: Bone",50],["Remnant: Narwhal Tooth",2],["Remnant: Rugged Flipper",1],["Remnant: Whale Rib Bone",30]],"s":["Drops rarely as a trophy, from seeing off any Narwhal enemy."]},{"k":"Baseapplicatorskull","n":"Base Applicator [Skull]","t":"applicator","i":[["Aloe",15],["Remnant: Delicate Meat",10],["Remnant: Wolf Pelt [Brown]",1],["Remnant: Wolf Pelt [Red]",2],["Remnant: Wolf Skull",15],["Remnant: Wolf Tail",1]],"s":["Drops rarely as a trophy, from seeing off any Wolf Pack enemy."]},{"k":"Bearpawpeltblack","n":"Bear Paw Pelt [Black]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Black]",3],["Remnant: Bear Pelt [Black]",1]],"s":["Drops rarely as a trophy, from seeing off any Black Bear enemy."]},{"k":"Bearpawpeltbrown","n":"Bear Paw Pelt [Brown]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Brown]",3],["Remnant: Bear Pelt [Brown]",1]],"s":["Drops rarely as a trophy, from seeing off any Brown Bear enemy."]},{"k":"Bearpawpeltcinnamon","n":"Bear Paw Pelt [Cinnamon]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Cinnamon]",3],["Remnant: Bear Pelt [Cinnamon]",1]],"s":["Drops rarely as a trophy, from seeing off any Cinnamon Bear enemy."]},{"k":"Bearpawpeltgrizzly","n":"Bear Paw Pelt [Grizzly]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Grizzly]",3],["Remnant: Bear Pelt [Grizzly]",1]],"s":["Drops rarely as a trophy, from seeing off any Grizzly Bear enemy."]},{"k":"Bearpawpeltkermode","n":"Bear Paw Pelt [Kermode]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Kermode]",3],["Remnant: Bear Pelt [Kermode]",1]],"s":["Drops rarely as a trophy, from seeing off any Kermode Bear enemy."]},{"k":"Bearpawpeltpolar","n":"Bear Paw Pelt [Polar]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Polar]",3],["Remnant: Bear Pelt [Polar]",1]],"s":["Drops rarely as a trophy, from seeing off any Polar Bear enemy."]},{"k":"Bearpawpeltspectacled","n":"Bear Paw Pelt [Spectacled]","t":"ornament","i":[["Bear Fangs",2],["Dandelion",10],["Large Branch",5],["Remnant: Bear Paw [Spectacled]",3],["Remnant: Bear Pelt [Spectacled]",1]],"s":["Drops rarely as a trophy, from seeing off any Spectacled Bear enemy."]},{"k":"Bearberryherbcrown","n":"Bearberry Herb Crown","t":"ornament","i":[["Bearberry",5],["Remnant: Parrot Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Berrybearingbramble","n":"Berry-bearing Bramble","t":"scenery","i":[["Butterfly Wing",5],["Elder",20],["Large Branch",2]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Bigcatclawnecklace","n":"Big Cat Claw Necklace","t":"ornament","i":[["Remnant: Big Cat Claw",5],["Remnant: Cougar Tail",5],["Yarrow",5]],"s":["Drops rarely as a trophy, from seeing off any Cougar or Jaguar enemy."]},{"k":"Birdsnestbranch","n":"Bird's Nest [Branch]","t":"foliage","i":[["Remnant: Acorn",2],["Remnant: Blue Jay Feather",5],["Remnant: Owl Feather",5],["Remnant: Puffin Feather",3],["Remnant: Roadrunner Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Birdsnestbush","n":"Bird's Nest [Bush]","t":"foliage","i":[["Large Leaf",4],["Remnant: Blue Jay Feather",5],["Remnant: Duck Feather",5],["Remnant: Peregrine Falcon Feather",3],["Remnant: Skua Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Birdsnesttree","n":"Bird's Nest [Tree]","t":"scenery","i":[["Large Branch",4],["Remnant: Blue Jay Feather",5],["Remnant: Grouse Feather",5],["Remnant: Owl Feather",3],["Remnant: Swan Feather",3]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Blackthroatedmagpiejay","n":"Black-Throated Magpie-Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Blindedsphinx","n":"Blinded Sphinx","t":"animal","i":[["Butterfly Wing",5],["Banded Sphinx Moth",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Bloominggarlic","n":"Blooming Garlic","t":"background","i":[["Garlic",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Blossomingguaiactree","n":"Blossoming Guaiac Tree","t":"background","i":[["Guaiacum",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Bluejayfeatherdecor","n":"Blue Jay Feather Decor","t":"trinket","i":[["Remnant: Blue Jay Feather",30]],"s":["Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to take the Blue Jay feather."]},{"k":"Bluejayfeathernecklace","n":"Blue Jay Feather Necklace","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Bluelunarbacklinefluffbody","n":"Blue Lunar Backline Fluff [Body]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bluelunarbacklinefluffhead","n":"Blue Lunar Backline Fluff [Head]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bluelunarbacklineflufftail","n":"Blue Lunar Backline Fluff [Tail]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Bonedecor","n":"Bone Decor","t":"trinket","i":[["Remnant: Bone",5]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Brokenantlerdecor","n":"Broken Antler Decor","t":"trinket","i":[["Broken Antler",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms event enemies"},{"k":"Brownlongtail","n":"Brown Longtail","t":"animal","i":[["Butterfly Wing",5],["Banded Sphinx Moth",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Burningbushcrown","n":"Burning Bush Crown","t":"ornament","i":[["Burning Bush",5],["Remnant: Toucan Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Burningbushtree","n":"Burning Bush Tree","t":"background","i":[["Burning Bush",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Burrowsamongtheroots","n":"Burrows Among the Roots","t":"background","i":[["Large Branch",15],["Large Leaf",15],["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Bushycrestedjay","n":"Bushy-Crested Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Californiascrubjay","n":"California Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Caninefangnecklace","n":"Canine Fang Necklace","t":"ornament","i":[["Canine Fang",5],["Remnant: Ibis Feather",5]],"s":["Drops rarely as a trophy, from seeing off any Coyote enemy.","Drops occasionally when you choose to interrupt the Wolf and Coyote Pair during the February event."]},{"k":"Canyonrubyspot","n":"Canyon Rubyspot","t":"animal","i":[["Butterfly Wing",5],["Ebony Jewelwing",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Carrionflowerherbcrown","n":"Carrionflower Herb Crown","t":"ornament","i":[["Carrionflower",5],["Remnant: Duck Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Cedarbarkcrown","n":"Cedar Bark Crown","t":"ornament","i":[["Cedar Bark",5],["Remnant: Roadrunner Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Cedartrees","n":"Cedar Trees","t":"background","i":[["Cedar Bark",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Chaparralherbcrown","n":"Chaparral Herb Crown","t":"ornament","i":[["Chaparral",5],["Remnant: Gull Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Chargedeyes","n":"Charged Eyes","t":"lunar","i":[["Charged Eyeball",2],["Glowing Spores",20]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Chargedparticles","n":"Charged Particles","t":"lunar","i":[["Charged Eyeball",5],["Essence-Covered Egg",1],["Glowing Spores",10]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Chargedthrowingball","n":"Charged Throwing Ball","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Flickering Flower",5],["Remnant: Hiker's Rope",2]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Chatteringparakeets","n":"Chattering Parakeets","t":"background","i":[["Large Branch",20],["Remnant: Parrot Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Chillingbluejays","n":"Chilling Blue Jays","t":"background","i":[["Large Branch",20],["Remnant: Blue Jay Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Cnitharianfrillaccents","n":"Cnitharian Frill Accents","t":"lunar","i":[["Aloe",5],["Charcoal",5],["Glowing Spores",20],["Growth Root",3],["Remnant: Essence-Covered Feather",5]],"s":["Drops now and then when you choose to say hello to the Cnitharian Pair in the Dreamlands."]},{"k":"Cnitharianfrillaccentspurple","n":"Cnitharian Frill Accents [Purple]","t":"lunar","i":[["Aloe",5],["Charcoal",5],["Glowing Spores",20],["Growth Root",3],["Remnant: Essence-Covered Feather",5]],"s":["Drops now and then when you choose to say hello to the Cnitharian Pair in the Dreamlands."]},{"k":"Cnithariantuggytendriltoy","n":"Cnitharian Tuggy Tendril Toy","t":"lunar","i":[["Remnant: Cnitharian Tuggy Tendril",3],["Remnant: Essence-Covered Feather",5],["Remnant: Whale Rib Bone",4]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Coldcave","n":"Cold Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Condorfeatherdecor","n":"Condor Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Cozyden","n":"Cozy Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Cozynest","n":"Cozy Nest","t":"lunar","i":[["Large Branch",15],["Remnant: Essence-Covered Feather",15],["Turmeric",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Dandeliondecor","n":"Dandelion Decor","t":"foliage","i":[["Dandelion",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Deerearaccessory","n":"Deer Ear Accessory","t":"ornament","i":[["Deer Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Denofpelts","n":"Den of Pelts","t":"background","i":[["Remnant: Coyote Pelt",5],["Remnant: Wolf Pelt [Brown]",5],["Remnant: Wolf Pelt [Red]",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Deserttraveler","n":"Desert Traveler","t":"background","i":[["Large Rock",10],["Remnant: Tortoise Shell",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Desolatecave","n":"Desolate Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Dianafritillary","n":"Diana Fritillary","t":"animal","i":[["Butterfly Wing",5],["Regal Fritillary",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Duckfeatherdecor","n":"Duck Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Dwarfjay","n":"Dwarf Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Elkbullmask","n":"Elk Bull Mask","t":"ornament","i":[["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkbullmaskmelanistic","n":"Elk Bull Mask [Melanistic]","t":"ornament","i":[["Charcoal",10],["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkcowmask","n":"Elk Cow Mask","t":"ornament","i":[["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkcowmaskmelanistic","n":"Elk Cow Mask [Melanistic]","t":"ornament","i":[["Charcoal",10],["Elk Ear",4],["Remnant: Elk Antlers",6]],"s":["Drops rarely as a trophy, from seeing off any Elk enemy."]},{"k":"Elkearaccessory","n":"Elk Ear Accessory","t":"ornament","i":[["Elk Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Eternalslumber","n":"Eternal Slumber","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Remnant: Elk Antlers",2]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Europeannettle","n":"European Nettle","t":"scenery","i":[["Butterfly Wing",5],["Large Leaf",2],["Nettle",20]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Eyeapplicatorbone","n":"Eye Applicator [Bone]","t":"applicator","i":[["Glowing Spores",15],["Remnant: Bone",50],["Winterfat",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcarapace","n":"Eye Applicator [Carapace]","t":"applicator","i":[["Charcoal",10],["Glowing Spores",15],["Remnant: Tortoise Shell",30]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcetacean","n":"Eye Applicator [Cetacean]","t":"applicator","i":[["Charcoal",10],["Glowing Spores",15],["Remnant: Walrus Tusk",5],["Remnant: Whale Rib Bone",15]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorcrotalus","n":"Eye Applicator [Crotalus]","t":"applicator","i":[["Chaparral",5],["Glowing Spores",15],["Remnant: Rattle",30],["Remnant: Rattlesnake Skull",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorfox","n":"Eye Applicator [Fox]","t":"applicator","i":[["Canine Claw",10],["Canine Fang",10],["Remnant: Fox Pelt [Gray]",3],["Remnant: Fox Skull",2],["Remnant: Fox Tail [Gray]",5]],"s":["Drops rarely as a trophy, from seeing off any Fox enemy."]},{"k":"Eyeapplicatorpuma","n":"Eye Applicator [Puma]","t":"applicator","i":[["Dandelion",5],["Glowing Spores",15],["Remnant: Cougar Skull",15],["Remnant: Cougar Tail",10]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatorrangifer","n":"Eye Applicator [Rangifer]","t":"applicator","i":[["Broken Antler",10],["Butterfly Wing",30],["Remnant: Caribou Antlers",2],["Remnant: Caribou Calf Carcass",1],["Remnant: Gnawing Hoof",10],["Thick Fur Tuft",5]],"s":["Drops rarely as a trophy, from seeing off any Caribou enemy."]},{"k":"Eyeapplicatorscallop","n":"Eye Applicator [Scallop]","t":"applicator","i":[["Aloe",10],["Glowing Spores",15],["Remnant: Mollusk Shell",30]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Eyeapplicatoryagou","n":"Eye Applicator [Yagou]","t":"applicator","i":[["Glowing Spores",15],["Remnant: Jaguarundi Skull",5],["Remnant: Jaguarundi Tail",10],["Yarrow",10]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Falconfeatherdecor","n":"Falcon Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Falconsnest","n":"Falcon's Nest","t":"background","i":[["Large Rock",20],["Remnant: Peregrine Falcon Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Fallentree","n":"Fallen Tree","t":"background","i":[["Large Branch",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Fallentreeden","n":"Fallen Tree Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Fallingfeathersblack","n":"Falling Feathers [Black]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersblue","n":"Falling Feathers [Blue]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersbrown","n":"Falling Feathers [Brown]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersgray","n":"Falling Feathers [Gray]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersgreen","n":"Falling Feathers [Green]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersmulticolor","n":"Falling Feathers [Multicolor]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersorange","n":"Falling Feathers [Orange]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeatherspink","n":"Falling Feathers [Pink]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeatherspurple","n":"Falling Feathers [Purple]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersred","n":"Falling Feathers [Red]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeatherswhite","n":"Falling Feathers [White]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fallingfeathersyellow","n":"Falling Feathers [Yellow]","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Fieldsoftansy","n":"Fields of Tansy","t":"background","i":[["Tansy",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Fieryskipper","n":"Fiery Skipper","t":"animal","i":[["Butterfly Wing",5],["Spicebush Swallowtail",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Fireweedandmoonstonecliffs","n":"Fireweed and Moonstone Cliffs","t":"background","i":[["Flower: Fireweed",10],["Gem: Moonstone",10],["Large Rock",10]],"s":["Drops occasionally when you choose to admire the Courting Birds during the February event."]},{"k":"Flickeringmeadow","n":"Flickering Meadow","t":"lunar","i":[["Dandelion",10],["Flickering Flower",15],["Large Leaf",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Floridascrubjay","n":"Florida Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Foregroundrocksbrown","n":"Foreground Rocks [Brown]","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Foregroundrocksgray","n":"Foreground Rocks [Gray]","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Forestdwelling","n":"Forest Dwelling","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Frozenpearlfetch","n":"Frozen Pearl Fetch","t":"lunar","i":[["Flickering Flower",10],["Frozen Pearl",2],["Lunar Oil",2],["Remnant: Bone",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Gambeloaksapling","n":"Gambel Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Gatheringlunarbutterflies","n":"Gathering Lunar Butterflies","t":"lunar","i":[["Butterfly Wing",15],["Large Leaf",15],["St. John's Wort",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Gemcave","n":"Gem Cave","t":"lunar","i":[["Charged Core",1],["Glowing Spores",10],["Large Rock",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Giantswallowtail","n":"Giant Swallowtail","t":"animal","i":[["Butterfly Wing",5],["Cliff Swallowtail",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Gnawinghooftrinket","n":"Gnawing Hoof Trinket","t":"trinket","i":[["Remnant: Gnawing Hoof",5]],"s":["Drops rarely as a trophy, from seeing off any Deer enemy."]},{"k":"Goldensealaccent","n":"Goldenseal Accent","t":"ornament","i":[["Goldenseal",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Grebefeatherdecor","n":"Grebe Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Greenjay","n":"Green Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Greenmeadow","n":"Green Meadow","t":"background","i":[["St. John's Wort",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Grousefeatherdecor","n":"Grouse Feather Decor","t":"trinket","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Growthroottreat","n":"Growth Root Treat","t":"lunar","i":[["Growth Root",3],["Remnant: Growth Chunk",2],["Remnant: Muskrat Carcass",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Guaiacumcrown","n":"Guaiacum Crown","t":"ornament","i":[["Guaiacum",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Gulffritillary","n":"Gulf Fritillary","t":"animal","i":[["Butterfly Wing",5],["Baltimore Checkerspot",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Gullfeatherdecor","n":"Gull Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Gunnisonsagegrousefeatherfemale","n":"Gunnison Sage-Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Gunnisonsagegrousefeathermale","n":"Gunnison Sage-Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Gypsumcrystalcave","n":"Gypsum Crystal Cave","t":"background","i":[["Charcoal",5],["Gem: Diamond",5],["Gem: Emerald",5],["Gem: Opal",5],["Gem: Ruby",5],["Remnant: Growth Chunk",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Gyrfalconfeatherdecor","n":"Gyrfalcon Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Gyrfalconobserver","n":"Gyrfalcon Observer","t":"background","i":[["Remnant: Gyrfalcon Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Hollowtreeden","n":"Hollow Tree Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Huntingbarnowl","n":"Hunting Barn Owl","t":"background","i":[["Large Leaf",20],["Remnant: Owl Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Ibisfeatherdecor","n":"Ibis Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Islandscrubjay","n":"Island Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Jaegerfeatherdecor","n":"Jaeger Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Largebranchdecor","n":"Large Branch Decor","t":"scenery","i":[["Large Branch",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Largerocksdecor","n":"Large Rocks Decor","t":"scenery","i":[["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Leatherstrapsarcticdrabahead","n":"Leather Straps - Arctic Draba [Head]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsarcticdrabalegs","n":"Leather Straps - Arctic Draba [Legs]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsarcticdrabaneck","n":"Leather Straps - Arctic Draba [Neck]","t":"ornament","i":[["Flower: Arctic Draba",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedhead","n":"Leather Straps - Fireweed [Head]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedlegs","n":"Leather Straps - Fireweed [Legs]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsfireweedneck","n":"Leather Straps - Fireweed [Neck]","t":"ornament","i":[["Flower: Fireweed",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppyhead","n":"Leather Straps - Golden Poppy [Head]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppylegs","n":"Leather Straps - Golden Poppy [Legs]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsgoldenpoppyneck","n":"Leather Straps - Golden Poppy [Neck]","t":"ornament","i":[["Flower: Golden Poppy",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifragehead","n":"Leather Straps - Mossy Saxifrage [Head]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifragelegs","n":"Leather Straps - Mossy Saxifrage [Legs]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsmossysaxifrageneck","n":"Leather Straps - Mossy Saxifrage [Neck]","t":"ornament","i":[["Flower: Mossy Saxifrage",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerhead","n":"Leather Straps - Pelican Flower [Head]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerlegs","n":"Leather Straps - Pelican Flower [Legs]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspelicanflowerneck","n":"Leather Straps - Pelican Flower [Neck]","t":"ornament","i":[["Flower: Pelican Flower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidhead","n":"Leather Straps - Phantom Orchid [Head]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidlegs","n":"Leather Straps - Phantom Orchid [Legs]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsphantomorchidneck","n":"Leather Straps - Phantom Orchid [Neck]","t":"ornament","i":[["Flower: Phantom Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerhead","n":"Leather Straps - Purple Coneflower [Head]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerlegs","n":"Leather Straps - Purple Coneflower [Legs]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapspurpleconeflowerneck","n":"Leather Straps - Purple Coneflower [Neck]","t":"ornament","i":[["Flower: Purple Coneflower",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestresseshead","n":"Leather Straps - Scarlet Ladies' Tresses [Head]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestresseslegs","n":"Leather Straps - Scarlet Ladies' Tresses [Legs]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsscarletladiestressesneck","n":"Leather Straps - Scarlet Ladies' Tresses [Neck]","t":"ornament","i":[["Flower: Scarlet Ladies' Tresses",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirishead","n":"Leather Straps - Siskiyou Iris [Head]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirislegs","n":"Leather Straps - Siskiyou Iris [Legs]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssiskiyouirisneck","n":"Leather Straps - Siskiyou Iris [Neck]","t":"ornament","i":[["Flower: Siskiyou Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidhead","n":"Leather Straps - Snakemouth Orchid [Head]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidlegs","n":"Leather Straps - Snakemouth Orchid [Legs]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapssnakemouthorchidneck","n":"Leather Straps - Snakemouth Orchid [Neck]","t":"ornament","i":[["Flower: Snakemouth Orchid",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirishead","n":"Leather Straps - Tulare Lavender Iris [Head]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirislegs","n":"Leather Straps - Tulare Lavender Iris [Legs]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapstularelavenderirisneck","n":"Leather Straps - Tulare Lavender Iris [Neck]","t":"ornament","i":[["Flower: Tulare Lavender Iris",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellshead","n":"Leather Straps - Virgina Bluebells [Head]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellslegs","n":"Leather Straps - Virgina Bluebells [Legs]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leatherstrapsvirginiabluebellsneck","n":"Leather Straps - Virgina Bluebells [Neck]","t":"ornament","i":[["Flower: Virginia Bluebells",7],["Remnant: Bone",5],["Charcoal",2]],"s":["Drops rarely out exploring during the February event, from Flower and Gem encounters."]},{"k":"Leftoverbones","n":"Leftover Bones","t":"background","i":[["Remnant: Bone",30]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Lunarbutterflies","n":"Lunar Butterflies","t":"lunar","i":[["Butterfly Wing",20],["Glowing Spores",10]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarbutterflyden","n":"Lunar Butterfly Den","t":"lunar","i":[["Butterfly Wing",30],["Glowing Spores",10],["Large Leaf",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Grasslands, Mountains, or Prairie."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Lunarchargedmane","n":"Lunar Charged Mane","t":"lunar","i":[["Charged Core",5],["Charged Eyeball",5],["Pherris Fur Tuft",15]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunaressencecoveredfeatherearring","n":"Lunar Essence-Covered Feather Earring","t":"lunar","i":[["Glowing Spores",5],["Pherris Fur Tuft",2],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunaressencecoveredtailwrap","n":"Lunar Essence-Covered Tail Wrap","t":"lunar","i":[["Glowing Spores",5],["Pherris Fur Tuft",2],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarflickeringflowerpin","n":"Lunar Flickering Flower Pin","t":"lunar","i":[["Flickering Flower",8],["Glowing Spores",5],["Remnant: Growth Chunk",3]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarfurdust","n":"Lunar Fur Dust","t":"lunar","i":[["Essence-Covered Fur Clump",15],["Glowing Spores",10]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarglowingclaws","n":"Lunar Glowing Claws","t":"lunar","i":[["Glowing Claw",5],["Glowing Spores",15]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Lunarglowingtalonnecklace","n":"Lunar Glowing Talon Necklace","t":"lunar","i":[["Essence-Covered Fur Clump",10],["Glowing Spores",5],["Glowing Talon",5]],"s":["Drops rarely when a fight with any enemy goes badly in the Dreamlands."]},{"k":"Lunarnightsky","n":"Lunar Night Sky","t":"lunar","i":[["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Yarrow",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Desert, Glacier, or Tundra."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Lunaroakcrown","n":"Lunar Oak Crown","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lunaroaknecklace","n":"Lunar Oak Necklace","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lunaroaktailwrap","n":"Lunar Oak Tailwrap","t":"lunar","i":[["Glowing Spores",10],["Remnant: Acorn",5],["Remnant: Essence-Covered Feather",10]],"s":["Drops rarely when you choose to offer acorns to one of: Cnitharian Fox, Lunar Alaska Marmot, Lunar Larks, Resting Petrel, Wandering Lunar Cat in the Dreamlands."]},{"k":"Lynxmask","n":"Lynx Mask","t":"ornament","i":[["Remnant: Lynx Pelt",1],["Remnant: Lynx Skull",3],["Remnant: Lynx Tail",5],["Winterfat",10]],"s":["Drops rarely as a trophy, from seeing off a Canadian Lynx or Charged Lynx enemy."]},{"k":"Magpiefeatherdecor","n":"Magpie Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Markingsetapplicatorjay","n":"Marking Set Applicator [Jay]","t":"applicator","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Mexicanjay","n":"Mexican Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Mooseearaccessory","n":"Moose Ear Accessory","t":"ornament","i":[["Moose Ear",5]],"s":["Drops rarely as a trophy, from seeing off any enemy."],"x":"Excludes Cataclysms enemies"},{"k":"Mossybranchdecor","n":"Mossy Branch Decor","t":"scenery","i":[["Large Branch",5],["Large Leaf",5]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Mountainlaurelblossoms","n":"Mountain Laurel Blossoms","t":"background","i":[["Spoonwood",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Mouthfuloffeathers","n":"Mouthful of Feathers","t":"trinket","i":[["Remnant: Toucan Feather",7]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Mushroomgateway","n":"Mushroom Gateway","t":"lunar","i":[["Glowing Spores",10],["Large Branch",20],["Remnant: Growth Chunk",10]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Rainforest, Swamp, or Taiga."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Mushroompath","n":"Mushroom Path","t":"lunar","i":[["Growth Root",1],["Large Leaf",15],["Remnant: Growth Chunk",5]],"s":["Drops now and then when you choose to offer acorns to one of: Crested Lunar Chipmunk, Lunar Amphiuma, Resting Lunar Petrel, Stalking Lunar Oncilla, Striped Lunar Chipmunk, Spotted Lunar Chipmunk in the Dreamlands."]},{"k":"Muskratcarcassdecor","n":"Muskrat Carcass Decor","t":"trinket","i":[["Remnant: Muskrat Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Mustelidfangstailjewelry","n":"Mustelid Fangs Tail Jewelry","t":"ornament","i":[["Mustelid Fangs",5],["Remnant: Puffin Feather",5]],"s":["Drops rarely as a trophy, from seeing off any Badger or Wolverine enemy."]},{"k":"Mysteriousruins","n":"Mysterious Ruins","t":"lunar","i":[["Flickering Flower",20],["Glowing Spores",10],["Large Rock",20]],"s":["Drops rarely out exploring in the Dreamlands, from filler encounters in the Coniferous Forest, Deciduous Forest, or Riparian Woodland."],"x":"Criteria bugged, drops rarely in any biome"},{"k":"Northernredoaksapling","n":"Northern Red Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Oddteethbracelets","n":"Odd Teeth Bracelets","t":"ornament","i":[["Chaparral",5],["Odd Teeth",5],["Remnant: Owl Feather",5],["Winterfat",5]],"s":["Drops rarely as a trophy, from seeing off any Equine or Human enemy."]},{"k":"Oddteethtiara","n":"Odd Teeth Tiara","t":"ornament","i":[["Chaparral",5],["Odd Teeth",5],["Remnant: Owl Feather",5],["Winterfat",5]],"s":["Drops rarely as a trophy, from seeing off any Equine or Human enemy."]},{"k":"Oldrailway","n":"Old Railway","t":"background","i":[["Large Branch",15],["Large Leaf",15],["Large Rock",15]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Ornatefangnecklace","n":"Ornate Fang Necklace","t":"ornament","i":[["Bear Fangs",5],["Remnant: Coyote Pelt",1],["Yarrow",5]],"s":["Drops rarely as a trophy, from seeing off any Bear enemy."],"x":"Excludes Lunar enemies"},{"k":"Overgrownarches","n":"Overgrown Arches","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrowncar","n":"Overgrown Car","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrowncave","n":"Overgrown Cave","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Overgrownden","n":"Overgrown Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Owlfeatherdecor","n":"Owl Feather Decor","t":"trinket","i":[["Remnant: Owl Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Owltalonnecklace","n":"Owl Talon Necklace","t":"ornament","i":[["Remnant: Owl Talon",10]],"s":["Drops rarely out exploring, from encounters that give amusement items.","Drops occasionally when you choose to interrupt the Wolf and Coyote Pair during the February event."]},{"k":"Parrotfeatherdecor","n":"Parrot Feather Decor","t":"ornament","i":[["Remnant: Parrot Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Parrotfeatherearring","n":"Parrot Feather Earring","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Pasadenaoakbranch","n":"Pasadena Oak Branch","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Pathofboulders","n":"Path of Boulders","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Peltmerchantoutfit","n":"Pelt Merchant Outfit","t":"ornament","i":[["Ginger",7],["Large Leaf",10],["Remnant: Bone",5],["Remnant: Dog Pelt",1],["Remnant: Rattle",3],["Remnant: Wolf Pelt [Brown]",1]],"s":["Drops rarely as a trophy, from seeing off an Eastern Wolf or Guardian Sled Dogs enemy."]},{"k":"Pherishfurbody","n":"Pherish Fur Body","t":"lunar","i":[["Charcoal",2],["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Pherris Fur Tuft",10]],"s":["Drops rarely as a trophy, from seeing off any Pherris enemy in the Dreamlands."]},{"k":"Pherishfurhead","n":"Pherish Fur Head","t":"lunar","i":[["Charcoal",2],["Essence-Covered Fur Clump",10],["Glowing Spores",10],["Pherris Fur Tuft",10]],"s":["Drops rarely as a trophy, from seeing off any Pherris enemy in the Dreamlands."]},{"k":"Pherrischewingtoy","n":"Pherris Chewing Toy","t":"lunar","i":[["Glowing Spores",3],["Large Branch",2],["Remnant: Essence-Covered Feather",5],["Remnant: Pherris Rolling Ball",3]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Pherrisplushtoy","n":"Pherris Plush Toy","t":"lunar","i":[["Flickering Flower",5],["Glowing Spores",3],["Pherris Fur Tuft",10],["Remnant: Owl Feather",10]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Pipevineswallowtailanklets","n":"Pipevine Swallowtail Anklets","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailbracelets","n":"Pipevine Swallowtail Bracelets","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailearrings","n":"Pipevine Swallowtail Earrings","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailtailwrap","n":"Pipevine Swallowtail Tailwrap","t":"ornament","i":[["Arnica",5],["Butterfly Wing",10],["Remnant: Peregrine Falcon Feather",5]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Pipevineswallowtailwingsbottom","n":"Pipevine Swallowtail Wings [Bottom]","t":"ornament","i":[["Butterfly Wing",20],["Cedar Bark",5],["Charcoal",5],["Remnant: Tortoise Shell",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."],"x":"Always drops at the same time as the other Pipevine Swallowtail wing recipe."},{"k":"Pipevineswallowtailwingstop","n":"Pipevine Swallowtail Wings [Top]","t":"ornament","i":[["Butterfly Wing",20],["Cedar Bark",5],["Charcoal",5],["Remnant: Tortoise Shell",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."],"x":"Always drops at the same time as the other Pipevine Swallowtail wing recipe."},{"k":"Playfulcacomistle","n":"Playful Cacomistle","t":"animal","i":[["Butterfly Wing",10],["Large Leaf",2],["Remnant: Toucan Feather",10],["Thick Fur Tuft",5]],"s":["Drops when you choose to offer acorns to the Cacomistle."]},{"k":"Playfuljaeger","n":"Playful Jaeger","t":"animal","i":[["Butterfly Wing",10],["Remnant: Dead Fish",5],["Remnant: Jaeger Feather",4],["Remnant: Puffin Feather",10]],"s":["Drops when you choose to offer acorns to the Parasitic Jaeger."]},{"k":"Playfulnorthamericanriverotter","n":"Playful North American River Otter","t":"animal","i":[["Butterfly Wing",10],["Large Rock",2],["Remnant: Dead Fish",5],["Remnant: Mollusk Shell",10]],"s":["Drops when you choose to offer acorns to the North American River Otter."]},{"k":"Playfulspottedskunk","n":"Playful Spotted Skunk","t":"animal","i":[["Butterfly Wing",10],["Large Branch",2],["Remnant: Acorn",5],["Remnant: Quail Egg",10]],"s":["Drops occasionally when you choose to approach the Spotted Skunk."]},{"k":"Posevariantsentinel","n":"Pose Variant [Sentinel]","t":"variant","i":[["Canine Claw",4],["Canine Fang",4],["Glowing Spores",15],["Remnant: Wolf Skull",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely when a scout finishes rescouting a biome they'd already found."]},{"k":"Potmarigold","n":"Pot Marigold","t":"scenery","i":[["Butterfly Wing",5],["English Marigold",20],["Large Leaf",2]],"s":["Drops now and then out exploring during Coigreach, from an encounter nobody has pinned down yet."]},{"k":"Puffincolony","n":"Puffin Colony","t":"background","i":[["Remnant: Puffin Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Pupsitterden","n":"Pupsitter Den","t":"background","i":[["Large Rock",10],["Remnant: Gnawing Hoof",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Purplelunarbacklinefluffbody","n":"Purple Lunar Backline Fluff [Body]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplelunarbacklinefluffhead","n":"Purple Lunar Backline Fluff [Head]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplelunarbacklineflufftail","n":"Purple Lunar Backline Fluff [Tail]","t":"lunar","i":[["Charged Core",1],["Charged Eyeball",2],["Essence-Covered Fur Clump",10],["Glowing Spores",15]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Purplishbackedjay","n":"Purplish-Backed Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Quailtrail","n":"Quail Trail","t":"background","i":[["Remnant: Quail Egg",15]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Rabbitcarcassdecor","n":"Rabbit Carcass Decor","t":"trinket","i":[["Remnant: Rabbit Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Rabbitfootden","n":"Rabbit Foot Den","t":"background","i":[["Large Branch",10],["Large Rock",10],["Lucky Foot",5]],"s":["Drops rarely out exploring, from encounters that give lucky feet."]},{"k":"Rattlesnakeden","n":"Rattlesnake Den","t":"background","i":[["Large Rock",10],["Rattlesnake Skin",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Redoakbranchgreen","n":"Red Oak Branch [Green]","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Redoakbranchred","n":"Red Oak Branch [Red]","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Redwoodsorrelherbcrown","n":"Redwood Sorrel Herb Crown","t":"ornament","i":[["Redwood Sorrel",5],["Remnant: Toucan Feather",5]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Redwoodsorrelmeadow","n":"Redwood Sorrel Meadow","t":"background","i":[["Redwood Sorrel",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Restinggrouseflock","n":"Resting Grouse Flock","t":"background","i":[["Remnant: Grouse Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Risingibis","n":"Rising Ibis","t":"background","i":[["Remnant: Ibis Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Roadrunnerfeatherdecor","n":"Roadrunner Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Roamingchickens","n":"Roaming Chickens","t":"background","i":[["Dandelion",20],["Remnant: Chicken Egg",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Rockyden","n":"Rocky Den","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Rootcave","n":"Root Cave","t":"background","i":[["Large Branch",20],["Large Leaf",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Ruffedgrousefeatherfemale","n":"Ruffed Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Ruffedgrousefeathermale","n":"Ruffed Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Sanblasjay","n":"San Blas Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Sandstonecavern","n":"Sandstone Cavern","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scarceunderstorydry","n":"Scarce Understory [Dry]","t":"scenery","i":[["Large Branch",4],["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scarceunderstorygreen","n":"Scarce Understory [Green]","t":"scenery","i":[["Large Branch",4],["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredbones","n":"Scattered Bones","t":"trinket","i":[["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Scatteredfoliagedry","n":"Scattered Foliage [Dry]","t":"scenery","i":[["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredfoliagegreen","n":"Scattered Foliage [Green]","t":"scenery","i":[["Large Leaf",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredrocks","n":"Scattered Rocks","t":"scenery","i":[["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scatteredsticks","n":"Scattered Sticks","t":"scenery","i":[["Large Branch",4]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Scoutscapelunar","n":"Scout's Cape [Lunar]","t":"lunar","i":[["Blue Skin",5],["Glowing Spores",10],["Glowing Talon",2],["Lunar Chitin",2],["Lunar Oil",2],["Pherris Fur Tuft",5],["Remnant: Volukros Feather",5]],"s":["Drops rarely as a trophy, from seeing off an Undercover Pherris Scout or Undercover Volukros Scout in the Dreamlands."]},{"k":"Scoutscapepurple","n":"Scout's Cape [Purple]","t":"lunar","i":[["Blue Skin",5],["Glowing Spores",10],["Glowing Talon",2],["Lunar Chitin",2],["Lunar Oil",2],["Pherris Fur Tuft",5],["Remnant: Volukros Feather",5]],"s":["Drops rarely as a trophy, from seeing off an Undercover Pherris Scout or Undercover Volukros Scout in the Dreamlands."]},{"k":"Seasidegullflock","n":"Seaside Gull Flock","t":"background","i":[["Large Rock",20],["Remnant: Gull Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Secludedspringden","n":"Secluded Spring Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Silverythroatedjay","n":"Silvery-Throated Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Siskiyouirisandsunstonehills","n":"Siskiyou Iris and Sunstone Hills","t":"background","i":[["Flower: Siskiyou Iris",10],["Gem: Sunstone",10],["Large Rock",10]],"s":["Drops when you choose to approach the Flirting Wolves during the February event."]},{"k":"Skeletalremains","n":"Skeletal Remains","t":"trinket","i":[["Remnant: Bone",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Skuafeatherdecor","n":"Skua Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Snowyowlfeatherdecor","n":"Snowy Owl Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Soaringcondor","n":"Soaring Condor","t":"background","i":[["Remnant: Condor Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Spoonbillfeathercrown","n":"Spoonbill Feather Crown","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Sporechewingropetoy","n":"Spore Chewing Rope Toy","t":"lunar","i":[["Glowing Spores",10],["Lunar Chitin",3],["Lunar Oil",2],["Remnant: Hiker's Rope",2]],"s":["Drops now and then when you choose to give Delicate Meat to the Toy Trader in the Dreamlands."]},{"k":"Sprucegrousefeatherfemale","n":"Spruce Grouse Feather [Female]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Sprucegrousefeathermale","n":"Spruce Grouse Feather [Male]","t":"ornament","i":[["Remnant: Grouse Feather",30]],"s":["Drops rarely when you choose to take a chance on the Greater Sage-Grouse.","Drops rarely when you choose to watch the Sharp-Tailed Grouse."]},{"k":"Squirrelcarcassdecor","n":"Squirrel Carcass Decor","t":"trinket","i":[["Remnant: Squirrel Carcass",10]],"s":["Drops rarely out exploring, from encounters that give bones."]},{"k":"Stellersjay","n":"Steller's Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Stonepathcave","n":"Stone Path Cave","t":"background","i":[["Large Leaf",10],["Large Rock",20]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Sunlitcave","n":"Sunlit Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Superchargedarc","n":"Supercharged Arc","t":"lunar","i":[["Charged Core",3],["Charged Eyeball",7],["Glowing Spores",5]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Superchargedfur","n":"Supercharged Fur","t":"lunar","i":[["Charged Core",5],["Charged Eyeball",10],["Essence-Covered Fur Clump",10],["Glowing Spores",5]],"s":["Drops rarely as a trophy, from seeing off any Charged enemy in the Dreamlands."]},{"k":"Swanfeathercrown","n":"Swan Feather Crown","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Swanfeatherdecor","n":"Swan Feather Decor","t":"ornament","i":[["Remnant: Swan Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Swanlake","n":"Swan Lake","t":"background","i":[["Large Leaf",20],["Remnant: Swan Feather",20]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Swimmingmallardducks","n":"Swimming Mallard Ducks","t":"background","i":[["Remnant: Duck Egg",10],["Remnant: Duck Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Tansycrown","n":"Tansy Crown","t":"ornament","i":[["Tansy",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Toucanfeatherdecor","n":"Toucan Feather Decor","t":"decor","i":[],"s":["Bought or gambled for from the Recipe Raccoon Merchant, a fairly common encounter in every biome."],"x":"From Wolvden’s Art Development Update #40, December 2026."},{"k":"Transvolcanicjay","n":"Transvolcanic Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Tropicalcave","n":"Tropical Cave","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Tuftedjay","n":"Tufted Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Uhlersarctic","n":"Uhler's Arctic","t":"animal","i":[["Butterfly Wing",5],["Arctic White",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Unicoloredjay","n":"Unicolored Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Valleyoak","n":"Valley Oak","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Vinegrowthden","n":"Vine Growth Den","t":"background","i":[["Large Branch",10],["Large Leaf",10],["Large Rock",10]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Volukrosgentlefeathersbody","n":"Volukros Gentle Feathers [Body]","t":"lunar","i":[["Charcoal",2],["Glowing Spores",10],["Remnant: Essence-Covered Feather",10],["Remnant: Volukros Feather",10]],"s":["Drops rarely as a trophy, from seeing off any Volukros enemy in the Dreamlands."]},{"k":"Volukrosgentlefeathershead","n":"Volukros Gentle Feathers [Head]","t":"lunar","i":[["Charcoal",2],["Glowing Spores",10],["Remnant: Essence-Covered Feather",10],["Remnant: Volukros Feather",10]],"s":["Drops rarely as a trophy, from seeing off any Volukros enemy in the Dreamlands."]},{"k":"Volukrossqueakytoydecor","n":"Volukros Squeaky Toy Decor","t":"lunar","i":[["Remnant: Volukros Squeaky Toy",5]],"s":["Drops when you choose to bark at the Winged Fox in the Dreamlands."]},{"k":"Whiteoaksapling","n":"White Oak Sapling","t":"foliage","i":[["Remnant: Acorn",6]],"s":["Drops now and then when you choose to offer acorns to the Opossum, kindly or meanly.","Drops rarely when you choose to offer acorns to one of: Blue Jay, Cedar Waxwing, Great Skua, Greater Grison, Lesser Prairie Chicken, Little Auk, Mountain Beaver, Nutria, Oncilla, Red Squirrel, Red-bellied Woodpecker, Two-barred Crossbill."]},{"k":"Whitepeacock","n":"White Peacock","t":"animal","i":[["Butterfly Wing",5],["Zebra Longwing",5]],"s":["Drops rarely when you choose to chomp or watch the Butterfly."]},{"k":"Whitethroatedmagpiejay","n":"White-Throated Magpie-Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Wildtoucans","n":"Wild Toucans","t":"background","i":[["Remnant: Toucan Feather",10]],"s":["Drops rarely out exploring, from encounters that give amusement items."]},{"k":"Wintercave","n":"Winter Cave","t":"background","i":[["Large Rock",30]],"s":["Drops rarely out exploring, from encounters that give cave-building items."]},{"k":"Winterfattrail","n":"Winterfat Trail","t":"background","i":[["Winterfat",30]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Wolftrophytailbandblack","n":"Wolf Trophy Tail Band [Black]","t":"ornament","i":[["Charcoal",5],["Remnant: Owl Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailbandtimber","n":"Wolf Trophy Tail Band [Timber]","t":"ornament","i":[["Remnant: Owl Feather",10],["Remnant: Wolf Pelt [Brown]",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailbandwhite","n":"Wolf Trophy Tail Band [White]","t":"ornament","i":[["Remnant: Bone",5],["Remnant: Owl Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklaceblack","n":"Wolf Trophy Tail Necklace [Black]","t":"ornament","i":[["Charcoal",5],["Remnant: Grouse Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklacetimber","n":"Wolf Trophy Tail Necklace [Timber]","t":"ornament","i":[["Remnant: Grouse Feather",10],["Remnant: Wolf Pelt [Brown]",2],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Wolftrophytailnecklacewhite","n":"Wolf Trophy Tail Necklace [White]","t":"ornament","i":[["Remnant: Bone",5],["Remnant: Grouse Feather",10],["Remnant: Wolf Tail",2]],"s":["Drops rarely as a trophy, from seeing off any Wolf enemy."]},{"k":"Woodhousesscrubjay","n":"Woodhouse's Scrub Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]},{"k":"Yarrowdecor","n":"Yarrow Decor","t":"foliage","i":[["Yarrow",10]],"s":["Drops rarely when a herbalist comes back in from foraging."]},{"k":"Yucatanjay","n":"Yucatan Jay","t":"animal","i":[["Remnant: Blue Jay Feather",25]],"s":["Drops rarely when you choose to follow the Raven.","Drops rarely when you choose to growl at the Beaver.","Drops rarely when you choose to offer acorns to the Blue Jay.","Drops rarely when you choose to snatch the Arctic Woolly Bear Moth."]}],"news":31};
   /* @recipes-end */
 
   // The guides' facts from the Grouse House Wiki snapshot. Regenerate with: python tools/export_guides.py
   /* @guides-begin: generated by tools/export_guides.py, do not edit by hand */
-  const GUIDES = {"exported":"2026-11-20","wiki":"https://grousehouse.wiki/","biomes":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"starters":["Deciduous Forest","Grasslands","Mountains"],"herbs":{"Aloe":{"m":[["Ringworm Salve",1],["Cure-for-All",1],["Rich Healing Salve",3]],"b":["Desert","Swamp","Rainforest"],"all":0},"Arnica":{"m":[["Mange Salve",1],["Cure-for-All",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Bearberry":{"m":[["Constipation Cure",1],["Tapeworm Remedy",1]],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga","Tundra"],"all":0},"Boneset":{"m":[["Hepatitis Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Prairie","Riparian Woodland","Taiga","Swamp"],"all":0},"Buffaloberry":{"m":[["Constipation Cure",1],["Rich Healing Salve",3]],"b":["Mountains","Coniferous Forest","Prairie","Riparian Woodland","Taiga"],"all":0},"Burning Bush":{"m":[["Constipation Cure",1],["Rich Healing Salve",3]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Prairie","Riparian Woodland"],"all":0},"Carrionflower":{"m":[["Ear Mites Ointment",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Riparian Woodland","Taiga"],"all":0},"Cedar Bark":{"m":[["Tick Remedy",1],["Cure-for-All",1]],"b":["Coniferous Forest","Mountains","Grasslands","Deciduous Forest","Riparian Woodland","Prairie","Desert","Swamp","Rainforest"],"all":0},"Chaparral":{"m":[["Antidote",3],["Rich Healing Salve",3]],"b":["Desert"],"all":0},"Charcoal":{"m":[["Diarrhea Cure",3],["Healing Salves",1],["Rich Healing Salve",3]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Dandelion":{"m":[["Cystitis Cure",1],["Healing Salves",1],["Hepatitis Cure",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Feverfew":{"m":[["Heatstroke Remedy",1],["Infection Balm",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Rainforest"],"all":0},"Garlic":{"m":[["Tapeworm Remedy",1],["Tick Remedy",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Swamp"],"all":0},"Ginger":{"m":[["Heatstroke Remedy",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Taiga"],"all":0},"Goldenseal":{"m":[["Cough Cure",1],["Distemper Cure",1]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Riparian Woodland"],"all":0},"Guaiacum":{"m":[["Distemper Cure",1],["Influenza Cure",2]],"b":["Swamp","Rainforest"],"all":0},"Kava":{"m":[["Cough Cure",1],["Cystitis Cure",1]],"b":["Rainforest"],"all":0},"Mullein":{"m":[["Distemper Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Desert"],"all":0},"Oregano":{"m":[["Infection Balm",1],["Pox Balm",1],["Ringworm Salve",1]],"b":["Mountains","Prairie","Desert","Swamp","Rainforest"],"all":0},"Pineapple Leaf":{"m":[["Cough Cure",1],["Influenza Cure",2]],"b":["Rainforest"],"all":0},"Redwood Sorrel":{"m":[["Cystitis Cure",1],["Pox Balm",1]],"b":["Mountains","Coniferous Forest","Swamp"],"all":0},"Spoonwood":{"m":[["Hepatitis Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Riparian Woodland","Swamp"],"all":0},"St. John's Wort":{"m":[["Infection Balm",1],["Open Wound Salve",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Swamp"],"all":0},"Tansy":{"m":[["Tapeworm Remedy",1],["Cure-for-All",1]],"b":["Grasslands","Deciduous Forest","Mountains","Prairie","Riparian Woodland","Coniferous Forest","Desert"],"all":0},"Tobacco":{"m":[["Ear Mites Ointment",1],["Fleas Remedy",3],["Mange Salve",1],["Tick Remedy",1]],"b":["Mountains","Prairie","Desert"],"all":0},"Turmeric":{"m":[["Ringworm Salve",1],["Cure-for-All",1]],"b":["Swamp","Rainforest"],"all":0},"Winterfat":{"m":[["Ear Mites Ointment",1],["Heatstroke Remedy",1],["Open Wound Salve",1]],"b":["Mountains","Prairie","Desert"],"all":0},"Yarrow":{"m":[["Mange Salve",1],["Open Wound Salve",1],["Pox Balm",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1}},"meds":{"Antidote":{"u":"Cures Poison","r":[["Chaparral",3]]},"Constipation Cure":{"u":"Cures Constipation","r":[["Bearberry",1],["Buffaloberry",1],["Burning Bush",1]]},"Cough Cure":{"u":"Cures Cough","r":[["Goldenseal",1],["Kava",1],["Pineapple Leaf",1]]},"Cure-for-All":{"u":"Cures any illness and gives illness immunity for three rollovers.","r":[["Aloe",1],["Arnica",1],["Boneset",1],["Carrionflower",1],["Cedar Bark",1],["Ginger",1],["Mullein",1],["Spoonwood",1],["Tansy",1],["Turmeric",1]]},"Cystitis Cure":{"u":"Cures Cystitis","r":[["Dandelion",1],["Kava",1],["Redwood Sorrel",1]]},"Diarrhea Cure":{"u":"Cures Diarrhea","r":[["Charcoal",3]]},"Distemper Cure":{"u":"Cures Distemper","r":[["Goldenseal",1],["Guaiacum",1],["Mullein",1]]},"Ear Mites Ointment":{"u":"Cures Ear Mites","r":[["Carrionflower",1],["Tobacco",1],["Winterfat",1]]},"Fleas Remedy":{"u":"Cures Fleas","r":[["Tobacco",3]]},"Healing Salves":{"u":"Restores 20 HP","r":[["Charcoal",1],["Dandelion",1]]},"Heatstroke Remedy":{"u":"Cures Heatstroke","r":[["Feverfew",1],["Ginger",1],["Winterfat",1]]},"Hepatitis Cure":{"u":"Cures Hepatitis","r":[["Boneset",1],["Dandelion",1],["Spoonwood",1]]},"Infection Balm":{"u":"Cures Infection","r":[["Feverfew",1],["Oregano",1],["St. John's Wort",1]]},"Influenza Cure":{"u":"Cures Influenza","r":[["Guaiacum",2],["Pineapple Leaf",2]]},"Mange Salve":{"u":"Cures Mange","r":[["Arnica",1],["Tobacco",1],["Yarrow",1]]},"Open Wound Salve":{"u":"Cures Open Wound","r":[["St. John's Wort",1],["Winterfat",1],["Yarrow",1]]},"Pox Balm":{"u":"Cures Pox","r":[["Oregano",1],["Redwood Sorrel",1],["Yarrow",1]]},"Rich Healing Salve":{"u":"Restores 50 HP and gives illness immunity for three rollovers.","r":[["Aloe",1],["Buffaloberry",1],["Burning Bush",1],["Chaparral",1],["Charcoal",1]]},"Ringworm Salve":{"u":"Cures Ringworm","r":[["Aloe",1],["Oregano",1],["Turmeric",1]]},"Tapeworm Remedy":{"u":"Cures Tapeworm","r":[["Bearberry",1],["Garlic",1],["Tansy",1]]},"Tick Remedy":{"u":"Cures Ticks","r":[["Cedar Bark",1],["Garlic",1],["Tobacco",1]]}},"renamed":13,"scout":{"Grasslands":"Speed","Deciduous Forest":"Speed","Mountains":"Speed","Riparian Woodland":"Wisdom","Prairie":"Speed","Coniferous Forest":"Smarts","Desert":"Strength","Taiga":"Agility","Swamp":"Agility","Tundra":"Smarts","Rainforest":"Strength","Glacier":"Wisdom"},"scoutMin":{"Glacier":[101,"Wisdom"],"Rainforest":[101,"Strength"]},"difficulty":{"Grasslands":"Easy","Deciduous Forest":"Easy","Mountains":"Easy","Riparian Woodland":"Medium","Prairie":"Medium","Coniferous Forest":"Medium","Desert":"Difficult","Taiga":"Difficult","Swamp":"Challenging","Tundra":"Challenging","Rainforest":"Challenging","Glacier":"Challenging"},"diffOrder":["Easy","Medium","Difficult","Challenging"],"rates":[{"p":["Non-carrier","Non-carrier"],"o":[["Non-carrier",100]]},{"p":["Carrier","Non-carrier"],"o":[["Non-carrier",90],["Carrier",10]]},{"p":["Mutation","Non-carrier"],"o":[["Non-carrier",85],["Carrier",15],["Mutation",0]]},{"p":["Carrier","Carrier"],"o":[["Non-carrier",80],["Carrier",10],["Mutation",10]]},{"p":["Mutation","Carrier"],"o":[["Non-carrier",70],["Carrier",15],["Mutation",15]]},{"p":["Mutation","Mutation"],"o":[["Non-carrier",70],["Mutation",20],["Carrier",10]]}],"genetic":{"Albinism":"Secondary Mutation","Brachycephaly":"Mutation","Hereditary Cataracts":"Secondary Mutation","Melanism":"Secondary Mutation"},"ills":[{"n":"Constipation","hp":"None","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Won't eat, Low chance to cure on rollover","cure":"Constipation Cure"},{"n":"Cough","hp":"−2 HP","en":"None","br":"Contagious","sp":"21%","o":"Low chance to cure on rollover","cure":"Cough Cure"},{"n":"Cystitis","hp":"−2 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Low chance to cure on rollover","cure":"Cystitis Cure"},{"n":"Diarrhea","hp":"−4 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Low chance to cure on rollover","cure":"Diarrhea Cure"},{"n":"Distemper","hp":"−6 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"18%","o":"Lethal","cure":"Distemper Cure"},{"n":"Ear Mites","hp":"None","en":"None","br":"Contagious","sp":"60%","o":"Can't hunt or scout","cure":"Ear Mites Ointment"},{"n":"Fleas","hp":"None","en":"None","br":"Contagious","sp":"36%","o":"−3 HP on contraction unless from breeding","cure":"Fleas Remedy"},{"n":"Heatstroke","hp":"−4 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Heatstroke Remedy"},{"n":"Hepatitis","hp":"−6 HP","en":"None","br":"Contagious","sp":"18%","o":"None","cure":"Hepatitis Cure"},{"n":"Infection","hp":"−4 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Infection Balm"},{"n":"Influenza","hp":"−6 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"90%","o":"Energy set to zero on contraction","cure":"Influenza Cure"},{"n":"Mange","hp":"−6 HP","en":"None","br":"Can't Breed","sp":"18%","o":"None","cure":"Mange Salve"},{"n":"Open Wound","hp":"−6 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"HP set to zero on contraction","cure":"Open Wound Salve"},{"n":"Poison","hp":"−10 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Antidote"},{"n":"Pox","hp":"−6 HP","en":"None","br":"Contagious","sp":"18%","o":"Lethal to pups after one rollover","cure":"Pox Balm"},{"n":"Ringworm","hp":"−2 HP","en":"None","br":"Contagious","sp":"18%","o":"None","cure":"Ringworm Salve"},{"n":"Tapeworms","hp":"None","en":"None","br":"None","sp":"Not Contagious","o":"Additional -10% hunger at rollover","cure":"Tapeworm Remedy"},{"n":"Ticks","hp":"Keeps HP max at −3 from full","en":"None","br":"None","sp":"Not Contagious","o":"None","cure":"Tick Remedy"}],"pairs":[[10,2,true],[10,3,false],[20,4,false],[30,5,false],[40,6,false],[50,7,false],[60,8,false],[70,9,false],[80,10,false],[90,11,false],[100,12,false],[110,13,false],[120,14,false],[130,15,false],[140,16,false],[150,17,false],[160,18,false],[170,19,false],[180,20,false],[190,21,false],[200,22,false]],"prey":[{"n":"Bat Carcass","c":"Critter Prey","u":1,"w":[["Grasslands","All trails"]]},{"n":"Ground Squirrel Carcass","c":"Critter Prey","u":1,"w":[["Tundra","All trails"]]},{"n":"Lemming Carcass","c":"Critter Prey","u":1,"w":[["Glacier","All trails"]]},{"n":"Woodpecker Carcass","c":"Critter Prey","u":1,"w":[["Mountains","All trails"]]},{"n":"Jacana Carcass","c":"Critter Prey","u":2,"w":[["Swamp","All trails"]]},{"n":"Merlin Carcass","c":"Critter Prey","u":2,"w":[["Coniferous Forest","All trails"]]},{"n":"Milk Snake Carcass","c":"Critter Prey","u":2,"w":[["Prairie","All trails"]]},{"n":"Mink Carcass","c":"Critter Prey","u":2,"w":[["Taiga","All trails"]]},{"n":"Woodcock Carcass","c":"Critter Prey","u":2,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Deciduous Forest","Overgrown Valley"]]},{"n":"Jackrabbit Carcass","c":"Critter Prey","u":3,"w":[["Desert","All trails"]]},{"n":"Raccoon Carcass","c":"Critter Prey","u":3,"w":[["Riparian Woodland","All trails"]]},{"n":"Stoat Carcass","c":"Critter Prey","u":3,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"],["Taiga","All trails"],["Tundra","Timberline"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"],["Glacier","Coast"]]},{"n":"Agouti Carcass","c":"Critter Prey","u":4,"w":[["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Highlands"]]},{"n":"Grouse Carcass","c":"Critter Prey","u":4,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Deciduous Forest","Overgrown Valley"],["Mountains","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"]]},{"n":"Gull Carcass","c":"Critter Prey","u":4,"w":[["Tundra","Highlands"],["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","All trails"]]},{"n":"Hare Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Rocky Waterfall"],["Mountains","All trails"],["Prairie","All trails"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"],["Desert","All trails"],["Tundra","Timberline"],["Tundra","Heathlands"]]},{"n":"Muskrat Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Deciduous Forest","All trails"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Opossum Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Giant River"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Pheasant Hen Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","All trails"],["Coniferous Forest","All trails"]]},{"n":"Pheasant Rooster Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","All trails"],["Coniferous Forest","All trails"]]},{"n":"Quail Carcass","c":"Critter Prey","u":4,"w":[["Mountains","All trails"],["Desert","All trails"]]},{"n":"Rabbit Carcass","c":"Critter Prey","u":4,"w":[["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Silky Anteater Carcass","c":"Critter Prey","u":4,"w":[["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Porcupine Carcass","c":"Small Prey","u":8,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Overgrown Valley"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Coniferous Forest","All trails"],["Desert","All trails"],["Taiga","All trails"],["Tundra","Timberline"],["Tundra","Highlands"],["Tundra","Heathlands"],["Rainforest","Tropical Coast"],["Rainforest","Highlands"]]},{"n":"Beaver Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Overgrown Valley"],["Mountains","Lakes"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Coniferous Forest","All trails"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Boar Carcass","c":"Small Prey","u":8,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Muskox Calf Carcass","c":"Small Prey","u":8,"w":[["Tundra","All trails"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Peccary Carcass","c":"Small Prey","u":8,"w":[["Desert","All trails"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Turkey Hen Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Swamp","Temperate Swamp"]]},{"n":"Turkey Tom Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Swamp","Temperate Swamp"]]},{"n":"Small Doe Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Hills"],["Deciduous Forest","Ancient Woodland"],["Mountains","Forest"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","Great Plains Prairie (Pothole Wetlands"],["Prairie","Shrub Steppe"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Canyons"],["Desert","Desert"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Temperate Swamp"],["Rainforest","Tropical Coast"]]},{"n":"Swine Carcass","c":"Small Prey","u":9,"w":[["Grasslands","Oak Savanna"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Desert","Mesa"],["Desert","Canyons"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Seal Pup Carcass","c":"Small Prey","u":9,"w":[["Tundra","Highlands"],["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Pronghorn Buck Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Desert","Shrubland"],["Desert","Mesa"]]},{"n":"Pronghorn Doe Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Desert","Shrubland"],["Desert","Mesa"]]},{"n":"Whitetail Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Fields"],["Grasslands","Oak Savanna"],["Deciduous Forest","All trails"],["Mountains","Mountains"],["Mountains","Forest"],["Mountains","Lakes"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Pothole Wetlands"],["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Desert","Shrubland"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"],["Rainforest","Highlands"]]},{"n":"Bighorn Sheep Ewe Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Desert","Mesa"],["Desert","Canyons"],["Desert","Desert"],["Taiga","Mossy Cliffs"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Bighorn Sheep Ram Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Desert","Mesa"],["Desert","Canyons"],["Desert","Desert"],["Taiga","Mossy Cliffs"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Blacktail Carcass","c":"Medium Prey","u":12,"w":[["Grasslands","Fields"],["Grasslands","Oak Savanna"],["Deciduous Forest","All trails"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Coniferous Forest","All trails"]]},{"n":"Doe Carcass","c":"Medium Prey","u":12,"w":[["Grasslands","Fields"],["Grasslands","Hills"],["Deciduous Forest","All trails"],["Mountains","Lakes"],["Riparian Woodland","All trails"],["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"],["Coniferous Forest","All trails"],["Desert","Canyons"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"]]},{"n":"Mule Deer Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Forest"],["Mountains","High Plains"],["Desert","Shrubland"],["Desert","Canyons"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"]]},{"n":"Caribou Calf Carcass","c":"Medium Prey","u":12,"w":[["Tundra","Timberline"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Seal Carcass","c":"Medium Prey","u":15,"w":[["Tundra","Coast"],["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Donkey Carcass","c":"Medium Prey","u":16,"w":[["Desert","Shrubland"],["Desert","Canyons"],["Desert","Desert"]]},{"n":"Mountain Goat Carcass","c":"Medium Prey","u":16,"w":[["Mountains","Mountains"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"]]},{"n":"Tapir Carcass","c":"Medium Prey","u":16,"w":[["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Walrus Pup Carcass","c":"Medium Prey","u":16,"w":[["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Dall Sheep Carcass","c":"Large Prey","u":17,"w":[["Tundra","Highlands"]]},{"n":"Elk Cow Carcass","c":"Large Prey","u":17,"w":[["Deciduous Forest","All trails"],["Mountains","All trails"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Mesa"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Horse Carcass","c":"Large Prey","u":18,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"]]},{"n":"Alligator Carcass","c":"Large Prey","u":20,"w":[["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"]]},{"n":"Caribou Bull Carcass","c":"Large Prey","u":20,"w":[["Taiga","Lichen Woodland"],["Taiga","Large Forest"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Caribou Cow Carcass","c":"Large Prey","u":20,"w":[["Taiga","Lichen Woodland"],["Taiga","Large Forest"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Bovine Carcass","c":"Large Prey","u":20,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Riparian Woodland","All trails"],["Desert","All trails"],["Rainforest","Broadleaf Forest"],["Rainforest","Highlands"]]},{"n":"Elk Bull Carcass","c":"Large Prey","u":20,"w":[["Deciduous Forest","All trails"],["Mountains","All trails"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Mesa"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Crocodile Carcass","c":"Large Prey","u":20,"w":[["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Moose Bull Carcass","c":"Large Prey","u":24,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"],["Tundra","All trails"]]},{"n":"Moose Cow Carcass","c":"Large Prey","u":24,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"],["Tundra","All trails"]]},{"n":"Muskox Carcass","c":"Large Prey","u":24,"w":[["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Bison Carcass","c":"Large Prey","u":28,"w":[["Prairie","Pine Barrens, Great Plains"],["Coniferous Forest","Aspen Parkland"]]},{"n":"Walrus Carcass","c":"Large Prey","u":30,"w":[["Glacier","Coast"],["Glacier","Sea Ice"]]}],"preyUnknownBiomes":[],"enemies":[{"n":"African Rock Python","e":0,"lv":[14,19],"st":["Strength","Wisdom","Smarts"],"mo":["Fearless","Slow","Thick skin"],"b":["Swamp"],"d":["Python Eggs","Python Skin","Python Skull","Snake Meat","Scar: Throat"]},{"n":"Agitated Bull","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":["Fearless","Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Bovine Carcass","Large Hoof","Odd Teeth","Scar: Abdomen"]},{"n":"Alaskan Brown Bear","e":0,"lv":[12,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Face"]},{"n":"Alaskan Malamute","e":0,"lv":[7,16],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Ear Notch [Left]","Scar: Ear Notch [Right]"]},{"n":"Alaskan Tundra Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Alaskan Tundra Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom","Smarts"],"mo":["Group"],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Alligator","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Riparian Woodland","Swamp","Rainforest"],"d":["Alligator Carcass","Alligator Leg","Alligator Skin","Alligator Skull","Alligator Tail","Scar: Wrist [Left]","Scar: Wrist [Right]"]},{"n":"American Badger","e":0,"lv":[5,15],"st":["Strength","Agility","Wisdom"],"mo":["Fearless"],"b":["Grasslands","Deciduous Forest","Mountains","Prairie","Coniferous Forest","Desert","Taiga"],"d":["Badger Pelt","Badger Skull","Mustelid Claws","Mustelid Fangs","Scar: Bite"]},{"n":"Anaconda","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Anaconda Eggs","Anaconda Skin","Anaconda Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Angry Farmer","e":0,"lv":[10,15],"st":["Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands"],"d":["Chicken Roast","Odd Teeth","Old Horseshoe","Shoe"]},{"n":"Arctic Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Fox Pelt [Arctic]","Fox Skull","Fox Tail [Arctic]","Scar: Foot"]},{"n":"Arctic Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Arctic Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom","Smarts"],"mo":["Group"],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Bald Eagle","e":0,"lv":[5,14],"st":["Wisdom","Smarts"],"mo":["Fearless","Soft skin"],"b":["Mountains","Riparian Woodland","Coniferous Forest","Taiga","Swamp","Tundra"],"d":["Eagle Beak","Eagle Skull","Eagle Talon","Large Bird Meat","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Barren Ground Caribou","e":0,"lv":[3,15],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Barren Ground Caribou Herd","e":0,"lv":[6,15],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Bighorn Sheep Ram","e":0,"lv":[3,12],"st":["Agility","Wisdom"],"mo":["Large prey","Prey","Thick skin"],"b":["Mountains","Taiga"],"d":["Bighorn Horns","Bighorn Skull","Cracked Bighorn Horn","Gnawing Hoof","Scar: Cheek"]},{"n":"Black Bear","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Deciduous Forest","Mountains","Riparian Woodland","Coniferous Forest","Taiga","Tundra"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Scratched Face"]},{"n":"Black Vulture Group","e":0,"lv":[5,15],"st":["Agility","Wisdom","Smarts"],"mo":["Group","Soft skin"],"b":["Desert","Swamp","Rainforest"],"d":["Large Bird Meat","Vulture Eggs","Vulture Skull","Vulture Talon","Scar: Dorsal Scratch"]},{"n":"Blacktail Buck","e":0,"lv":[1,11],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Coniferous Forest"],"d":["Blacktail Antlers","Broken Antler","Deer Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Bobcat","e":0,"lv":[2,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Swamp"],"d":["Big Cat Claw","Bobcat Pelt","Bobcat Skull","Bobcat Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"British Columbia Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"British Columbia Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Agility","Wisdom","Smarts"],"mo":["Group"],"b":["Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Burro","e":0,"lv":[1,15],"st":["Strength","Wisdom","Smarts"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Donkey Carcass","Donkey Skull","Large Hoof","Odd Teeth"]},{"n":"Bush Dog","e":0,"lv":[1,12],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Bush Dog Pelt","Bush Dog Skull","Canine Claw","Canine Fang","Scar: Foot"]},{"n":"California Condor","e":0,"lv":[14,19],"st":["Strength","Speed","Wisdom"],"mo":["Soft skin"],"b":["Desert","Rainforest"],"d":["Condor Egg","Condor Feather","Condor Skull","Large Bird Meat","Scar: Ear Notch [Left]","Scar: Ear Notch [Right]"]},{"n":"Canadian Lynx","e":0,"lv":[1,12],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Mountains","Taiga","Tundra"],"d":["Big Cat Claw","Lynx Pelt","Lynx Skull","Lynx Tail","Scar: Nose Bridge","Scar: Nose Bridge [Low]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Cinnamon Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Deciduous Forest","Coniferous Forest","Taiga"],"d":["Bear Fangs","Bear Paw [Cinnamon]","Bear Pelt [Cinnamon]","Bear Skull","Scar: Scratched Back"]},{"n":"Coastal Jaguar","e":0,"lv":[16,20],"st":["Agility","Wisdom"],"mo":[],"b":["Desert"],"d":["Big Cat Claw","Jaguar Pelt","Jaguar Skull","Jaguar Tail","Scar: Dorsal Scratch","Scar: Scratched Back"]},{"n":"Cougar","e":0,"lv":[9,17],"st":["Speed","Agility","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Rainforest"],"d":["Big Cat Claw","Cougar Pelt","Cougar Skull","Cougar Tail","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]","Scar: Scratched Front Leg [Left]","Scar: Scratched Front Leg [Right]","Scar: Scratched Side","Scar: Scratched Upper Leg [Left]","Scar: Scratched Upper Leg [Right]"]},{"n":"Cowboy","e":0,"lv":[10,15],"st":["Strength","Speed","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Odd Teeth","Old Horseshoe","Sausage","Shoe","Scar: Triceps Scratch [Left]","Scar: Triceps Scratch [Right]"]},{"n":"Coyote","e":0,"lv":[1,11],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail","Scar: Foot"]},{"n":"Coyote Pack","e":0,"lv":[1,13],"st":["Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail"]},{"n":"Death Rattler","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Desert Bighorn Ram","e":0,"lv":[4,12],"st":["Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Bighorn Horns","Bighorn Skull","Cracked Bighorn Horns","Gnawing Hoof"]},{"n":"Desert Mule Deer Buck","e":0,"lv":[2,13],"st":["Wisdom"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Deer Ear","Gnawing Hoof","Mule Deer Carcass","Venison Liver","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]"]},{"n":"Eastern Copperhead","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Grasslands"],"d":["Light Viper Skin","Snake Meat","Venom Gland","Viper Skull","Scar: Foot"]},{"n":"Eastern Diamondback","e":0,"lv":[8,16],"st":["Speed","Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland"]},{"n":"Eastern Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Eastern Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Elephant Seal","e":0,"lv":[7,16],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Tundra"],"d":["Blubber","Rugged Flipper","Seal Skull","Seal Teeth","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Elk Bull","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Deciduous Forest","Mountains","Riparian Woodland","Coniferous Forest","Taiga","Swamp"],"d":["Broken Antler","Elk Antlers","Elk Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Enraged Canada Goose","e":0,"lv":[10,16],"st":["Smarts","Wisdom"],"mo":["Fearless","Soft skin"],"b":["Grasslands"],"d":["Goose Beak","Goose Leg","Goose Skull","Large Bird Meat","Scar: Front Paw [Left]","Scar: Front Paw [Right]"]},{"n":"Feral Dog Pack","e":0,"lv":[7,18],"st":["Speed","Agility","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Prairie","Riparian Woodland","Swamp"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Lip","Scar: Nose"]},{"n":"Florida Black Bear","e":0,"lv":[11,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Swamp"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Scratched Face"]},{"n":"Frenzied Razorback","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Prey","Small prey"],"b":["Grasslands","Riparian Woodland","Desert","Swamp","Rainforest"],"d":["Boar Pelt","Boar Skull","Boar Tusks","Gnawing Hoof","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Ghillie Hunter","e":0,"lv":[10,15],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Deciduous Forest","Coniferous Forest","Taiga"],"d":["Nesting Material","Odd Teeth","Sausage","Shoe","Scar: Hock [Left]","Scar: Hock [Right]"]},{"n":"Glacier Bear","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Face"]},{"n":"Golden Eagle","e":0,"lv":[4,14],"st":["Smarts","Wisdom"],"mo":["Fearless","Soft skin"],"b":["Coniferous Forest","Desert","Taiga"],"d":["Eagle Beak","Eagle Skull","Eagle Talon","Large Bird Meat","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Gray Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie","Desert","Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Fox Pelt [Gray]","Fox Skull","Fox Tail [Gray]","Scar: Foot"]},{"n":"Greater Grison","e":0,"lv":[5,14],"st":["Strength","Agility","Wisdom"],"mo":[],"b":["Rainforest"],"d":["Grison Pelt","Grison Skull","Mustelid Claws","Mustelid Fangs","Scar: Scratched Hind Leg [Left]","Scar: Scratched Hind Leg [Right]"]},{"n":"Greenland Wolf","e":0,"lv":[1,20],"st":["Agility","Wisdom"],"mo":[],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Greenland Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Grizzly Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Mountains","Riparian Woodland","Coniferous Forest","Taiga","Tundra"],"d":["Bear Fangs","Bear Paw [Grizzly]","Bear Pelt [Grizzly]","Bear Skull","Scar: Face"]},{"n":"Guarding Sled Dogs","e":0,"lv":[1,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Lip"]},{"n":"Hooded Seal","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Crab Leg","Rattling Spine","Rugged Flipper","Seal Carcass","Seal Skull","Seal Teeth","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Horned Rattlesnake","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Hunter","e":0,"lv":[10,15],"st":["Strength","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Mountains","Desert","Tundra","Glacier"],"d":["Carrot","Chicken Roast","Odd Teeth","Shoe","Scar: Cheekbone [Left]","Scar: Cheekbone [Right]","Scar: Scratched Hind Leg [Left]","Scar: Scratched Hind Leg [Right]"]},{"n":"Jaguar","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":[],"b":["Desert","Rainforest"],"d":["Big Cat Claw","Jaguar Pelt","Jaguar Skull","Jaguar Tail","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]","Scar: Scratched Front Leg [Left]","Scar: Scratched Front Leg [Right]","Scar: Scratched Side","Scar: Scratched Upper Leg [Left]","Scar: Scratched Upper Leg [Right]"]},{"n":"Jaguarundi","e":0,"lv":[10,18],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Big Cat Claw","Jaguarundi Pelt","Jaguarundi Skull","Jaguarundi Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Kermode Bear","e":0,"lv":[11,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Coniferous Forest","Taiga"],"d":["Bear Fangs","Bear Paw [Kermode]","Bear Pelt [Kermode]","Bear Skull","Scar: Face"]},{"n":"Killer Whale","e":0,"lv":[15,20],"st":["Strength","Smarts","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rattling Spine","Whale Meat","Whale Rib Bone","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Kodiak Brown Bear","e":0,"lv":[14,20],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Scratched Shoulder [Left]","Scar: Scratched Shoulder [Right]"]},{"n":"Leucistic Wolf","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":[],"b":["Desert","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Leucistic Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Desert","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Lone Vicious Black Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Skull","Wolf Tail"]},{"n":"Lone Vicious Gray Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Agility","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Skull","Wolf Tail"]},{"n":"Louisiana Black Bear","e":0,"lv":[9,17],"st":["Strength","Wisdom"],"mo":["Slow","Thick skin"],"b":["Swamp"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Stop"]},{"n":"Manitoban Elk Bull","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Broken Antler","Elk Antlers","Elk Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Mearns Coyote","e":0,"lv":[1,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Desert"],"d":["Canine Fang"]},{"n":"Mearns Coyote Pack","e":0,"lv":[3,13],"st":["Agility","Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Desert"],"d":["Canine Claw","Canine Fang"]},{"n":"Melanistic Jaguar","e":0,"lv":[7,19],"st":["Agility","Wisdom"],"mo":[],"b":["Rainforest"],"d":["Big Cat Claw","Jaguar Pelt [Melanistic]","Jaguar Skull","Jaguar Tail [Melanistic]","Scar: Thigh Swipe [Left]","Scar: Thigh Swipe [Right]"]},{"n":"Mexican Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Desert"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Mexican Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Desert"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Mojave Rattlesnake","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Moose Bull","e":0,"lv":[7,17],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains","Coniferous Forest","Taiga","Tundra"],"d":["Broken Moose Antler","Gnawing Hoof","Moose Antler","Moose Ear","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Moose Cow","e":0,"lv":[5,13],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Deciduous Forest"],"d":["Gnawing Hoof","Moose Cow Carcass","Thick Fur Tuft","Scar: Cheek"]},{"n":"Morelets Crocodile","e":0,"lv":[13,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Crocodile Leg","Crocodile Skin","Crocodile Skull","Crocodile Tail","Scar: Shoulder [Left]","Scar: Shoulder [Right]"]},{"n":"Mountain Goat","e":0,"lv":[8,16],"st":["Agility","Smarts","Wisdom"],"mo":["Small prey","Prey"],"b":["Mountains"],"d":["Mountain Goat Carcass","Odd Teeth","Thick Fur Tuft","Scar: Cheekbone [Left]","Scar: Cheekbone [Right]"]},{"n":"Muskox","e":0,"lv":[6,16],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Gnawing Hoof","Muskox Horns","Muskox Skull","Thick Fur Tuft","Scar: Cheek","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Muskox Herd","e":0,"lv":[9,18],"st":["Strength","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Gnawing Hoof","Muskox Horns","Muskox Skull","Thick Fur Tuft","Scar: Forehead"]},{"n":"Mustang Herd","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Grasslands","Prairie"],"d":["Horse Carcass","Horse Skull","Large Hoof","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Mustang Stallion","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Prairie"],"d":["Horse Skull","Horse Tail","Large Hoof","Odd Teeth","Scar: Nose"]},{"n":"Narwhal","e":0,"lv":[15,20],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Narwhal Tooth","Rattling Spine","Whale Meat","Whale Rib Bone","Scar: Abdomen"]},{"n":"Northeastern Coyote","e":0,"lv":[2,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Taiga"],"d":["Canine Claw","Canine Fang","Coyote Pelt"]},{"n":"Northeastern Coyote Pack","e":0,"lv":[1,13],"st":["Speed","Agility","Wisdom"],"mo":["Group","Soft skin"],"b":["Taiga"],"d":["Canine Fang","Coyote Pelt"]},{"n":"Ocelot","e":0,"lv":[7,16],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Desert","Rainforest"],"d":["Big Cat Claw","Ocelot Pelt","Ocelot Skull","Ocelot Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Peary Caribou","e":0,"lv":[3,10],"st":["Agility","Smarts","Wisdom"],"mo":["Large prey","Prey"],"b":["Glacier"],"d":["Caribou Antlers","Caribou Bull Carcass","Caribou Cow Carcass","Gnawing Hoof","Thick Fur Tuft","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Peary Caribou Herd","e":0,"lv":[4,12],"st":["Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Glacier"],"d":["Caribou Antlers","Caribou Bull Carcass","Caribou Cow Carcass","Gnawing Hoof","Thick Fur Tuft"]},{"n":"Piebald Wolf","e":0,"lv":[1,20],"st":["Strength","Wisdom"],"mo":[],"b":["Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Piebald]","Wolf Skull","Wolf Tail"]},{"n":"Piebald Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Smarts","Agility","Wisdom"],"mo":["Group"],"b":["Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Piebald]","Wolf Skull","Wolf Tail"]},{"n":"Plains Bison","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Plains Bison Herd","e":0,"lv":[15,20],"st":["Strength","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Prairie"],"d":["Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Plains Coyote","e":0,"lv":[1,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail","Scar: Ripped Mouth"]},{"n":"Plains Coyote Pack","e":0,"lv":[1,13],"st":["Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail"]},{"n":"Poacher","e":0,"lv":[10,15],"st":["Speed","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Chicken Roast","Hiker's Rope","Shoe","Scar: Eye - Long: Left","Scar: Eye - Long: Right"]},{"n":"Polar Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Polar]","Bear Pelt [Polar]","Polar Bear Skull","Scar: Face"]},{"n":"Porcupine Caribou","e":0,"lv":[2,12],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Porcupine Caribou Herd","e":0,"lv":[4,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Tundra"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Prairie Rattlesnake","e":0,"lv":[16,20],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland","Scar: Wrist [Left]","Scar: Wrist [Right]"]},{"n":"Pronghorn Herd","e":0,"lv":[3,12],"st":["Speed","Wisdom"],"mo":["Group","Prey","Small prey"],"b":["Grasslands","Mountains","Prairie"],"d":["Gnawing Hoof","Pronghorn Horns","Pronghorn Pelt","Pronghorn Skull","Scar: Forehead"]},{"n":"Red Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Taiga","Swamp","Tundra","Rainforest"],"d":["Canine Claw","Canine Fang","Fox Pelt [Red]","Fox Skull","Fox Tail [Red]","Scar: Foot"]},{"n":"Red Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Red Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Rock Rattlesnake","e":0,"lv":[8,16],"st":["Speed","Smarts","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Hock [Left]","Scar: Hock [Right]"]},{"n":"Rocky Mountain Elk Bull","e":0,"lv":[4,13],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains"],"d":["Elk Antlers","Elk Bull Carcass","Elk Ear","Gnawing Hoof"]},{"n":"Rocky Mountain Mule Deer Buck","e":0,"lv":[2,12],"st":["Speed","Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains"],"d":["Mule Deer Carcass","Venison Liver"]},{"n":"Rocky Mountains Wolf","e":0,"lv":[1,20],"st":["Wisdom"],"mo":[],"b":["Mountains"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Tawny]","Wolf Tail"]},{"n":"Rocky Mountains Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Mountains"],"d":["Canine Fang","Wolf Pelt [Light]","Wolf Pelt [Tawny]","Wolf Skull"]},{"n":"Shiras Moose Bull","e":0,"lv":[6,17],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Riparian Woodland"],"d":["Broken Moose Antler","Gnawing Hoof","Moose Antler","Moose Bull Carcass","Moose Ear"]},{"n":"Sitka Brown Bear","e":0,"lv":[16,19],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Triceps Scratch [Left]","Scar: Triceps Scratch [Right]"]},{"n":"Snowy Owl","e":0,"lv":[1,11],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Large Bird Meat","Owl Skull","Owl Talon","Snowy Owl Feathers","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Spectacled Bear","e":0,"lv":[6,16],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Rainforest"],"d":["Bear Fangs","Bear Paw [Spectacled]","Bear Pelt [Spectacled]","Bear Skull","Scar: Scratched Shoulder [Left]","Scar: Scratched Shoulder [Right]"]},{"n":"Spectacled Caiman","e":0,"lv":[8,17],"st":["Strength","Agility","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Delicate Meat","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]"]},{"n":"Starving Wolf","e":0,"lv":[1,20],"st":["Strength","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest"],"d":["Canine Fang","Wolf Pelt [Brown]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Starving Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest"],"d":["Canine Claw","Wolf Skull","Wolf Tail"]},{"n":"Steller Sea Lion","e":0,"lv":[3,13],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Tundra"],"d":["Rattling Spine","Seal Skull"]},{"n":"Stickeen Brown Bear","e":0,"lv":[9,16],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Coniferous Forest"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Forehead"]},{"n":"Survivalist","e":0,"lv":[10,15],"st":["Agility","Wisdom"],"mo":["Soft skin"],"b":["Riparian Woodland"],"d":["Hiker's Rope","Odd Teeth","Venison Liver","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Swamp Wolf","e":0,"lv":[1,20],"st":["Speed","Wisdom"],"mo":[],"b":["Swamp"],"d":["Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Red]","Wolf Skull","Wolf Tail"]},{"n":"Swamp Wolf Pack","e":0,"lv":[1,20],"st":["Agility","Wisdom"],"mo":["Group"],"b":["Swamp"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Red]","Wolf Skull"]},{"n":"Swift Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Fox Pelt [Swift]","Fox Skull","Fox Tail [Swift]","Scar: Foot"]},{"n":"Tayra","e":0,"lv":[7,16],"st":["Agility","Wisdom","Smarts"],"mo":[],"b":["Rainforest"],"d":["Mustelid Claws","Mustelid Fangs","Tayra Pelt","Tayra Skull","Scar: Bite","Scar: Lip"]},{"n":"Timber Rattlesnake","e":0,"lv":[10,16],"st":["Speed","Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Mountains","Riparian Woodland"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland","Scar: Bite"]},{"n":"Timber Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Timber Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Trapper","e":0,"lv":[10,15],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Swamp"],"d":["Carrot","Chicken Roast","Odd Teeth","Shoe"]},{"n":"Tule Elk","e":0,"lv":[8,15],"st":["Strength","Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Broken Antler","Elk Bull Carcass","Gnawing Hoof"]},{"n":"Turkey Vulture","e":0,"lv":[3,13],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Grasslands","Riparian Woodland","Desert","Swamp","Rainforest"],"d":["Large Bird Meat","Vulture Eggs","Vulture Skull","Vulture Talon","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Walrus","e":0,"lv":[12,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rugged Flipper","Walrus Skull","Walrus Tusk","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Walrus Group","e":0,"lv":[13,19],"st":["Strength","Wisdom"],"mo":["Fearless","Group","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rugged Flipper","Walrus Skull","Walrus Tusk","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Wandering Tala","e":0,"lv":[15,20],"st":["Strength","Wisdom","Smarts"],"mo":["Fearless"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Medicine: Cure-For-All","Medicine: Rich Healing Salve"]},{"n":"Wandering Wolf Pack","e":0,"lv":[4,16],"st":["Speed","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Pelt [Dark]","Wolf Pelt [Light]","Wolf Pelt [Tawny]","Wolf Skull","Wolf Tail"]},{"n":"Water Moccasin","e":0,"lv":[15,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Cottonmouth Skull","Dark Viper Skin","Snake Meat","Venom Gland","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Western Rattlesnake","e":0,"lv":[10,16],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Whitetail Buck","e":0,"lv":[1,10],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Rainforest"],"d":["Broken Antler","Deer Ear","Gnawing Hoof","Whitetail Antlers","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Wild Boar","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Prey","Small prey"],"b":["Deciduous Forest","Riparian Woodland","Swamp"],"d":["Boar Pelt","Boar Skull","Boar Tusks","Gnawing Hoof","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Wolverine","e":0,"lv":[8,17],"st":["Strength","Wisdom","Smarts"],"mo":[],"b":["Coniferous Forest","Taiga","Tundra","Glacier"],"d":["Mustelid Claws","Mustelid Fangs","Wolverine Pelt","Wolverine Skull","Scar: Ripped Mouth"]},{"n":"Wood Bison","e":0,"lv":[10,16],"st":["Strength","Smarts","Wisdom"],"mo":["Large prey","Prey"],"b":["Coniferous Forest","Taiga"],"d":["Bison Carcass","Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Snout"]},{"n":"Wood Bison Herd","e":0,"lv":[12,18],"st":["Strength","Smarts","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Coniferous Forest","Taiga"],"d":["Bison Carcass","Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Snout"]},{"n":"Woodland Caribou","e":0,"lv":[2,12],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Taiga"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Woodland Caribou Herd","e":0,"lv":[4,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Taiga"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Yukon Wolf","e":0,"lv":[1,20],"st":["Wisdom"],"mo":[],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Yukon Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":["Group"],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Tawny]","Wolf Skull","Wolf Tail"]},{"n":"American Crocodile","e":1,"lv":[24,25],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Crocodile Carcass","Crocodile Leg","Crocodile Skin","Crocodile Skull","Crocodile Tail","Scar: Throat"]},{"n":"Nanulak","e":1,"lv":[24,25],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Polar]","Bear Pelt [Polar]","Nanulak Skull","Thick Fur Tuft","Scar: Thigh Swipe [Left]","Scar: Thigh Swipe [Right]"]}],"enemyUnknownBiomes":[],"disp":["Aggressive","Friendly","Romantic","Stoic"],"moves":[{"n":"Bare Teeth","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Bark","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Bristle Fur","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Groom","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Growl","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Huff","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Lick Mouth","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Nuzzle","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Play Bow","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Raise Tail","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Relax Tail","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Sing","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Sniff","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Sniff Glands","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Snarl","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Stare Down","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Touch Nose","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Wag Tail","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Whine","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Zoomies","v":["Very Negative","Very Positive","Positive","Negative"]}],"roles":[{"n":"Hunter: Stalker","uses":["Smarts","Wisdom"],"how":"Proficiency rises by 1 for every hunt in this position and decays by 1 each rollover, so it only climbs on more than one hunt a day."},{"n":"Hunter: Chaser","uses":["Agility","Speed"],"how":"A wolf only gains proficiency for the first position it is assigned, checked stalker, then chaser, then finisher."},{"n":"Hunter: Finisher","uses":["Strength"],"how":"Stats matter more than proficiency or synergy, so levelling changes hunting success faster than anything else."},{"n":"Forager","uses":["Speed"],"how":"Brings back one or two herbs, plus one more at every 25 proficiency up to 75, so five at most. Winter takes one off. Speed divided by ten is minutes off the trip, up to ten."},{"n":"Scout","uses":["the biome's own stat"],"how":"How much of the bar one scout fills comes from the biome's difficulty, the scout's stats in that biome's stat, and their scouting proficiency."}],"fish":[["Alaska Blackfish",0,["Tundra","Glacier"],"",""],["Arctic Cisco",0,["Taiga","Tundra","Glacier"],"",""],["Arctic Lamprey",0,["Tundra","Glacier"],"",""],["Arroyo Chub",0,["Prairie","Desert","Swamp"],"",""],["Brook Stickleback",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Creek Chub",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Fallfish",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Firemouth Cichlid",0,["Swamp","Rainforest"],"",""],["Flame Chub",0,["Mountains","Prairie","Desert"],"",""],["Four-Eyed Fish",0,["Swamp","Rainforest"],"",""],["Green Sunfish",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Least Cisco",0,["Tundra","Glacier"],"",""],["Logperch",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Longear Sunfish",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Mummichog",0,["Taiga","Tundra","Glacier"],"",""],["Northern Hogsucker",0,["Mountains","Prairie","Desert"],"",""],["Northern Redbelly Dace",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Northern Studfish",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Northern Sunfish",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Orangespotted Sunfish",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Red Shiner",0,["Mountains","Prairie","Desert"],"",""],["Redeye Bass",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Redspotted Sunfish",0,["Desert","Swamp","Rainforest"],"wet",""],["Rio Grande Cichlid",0,["Prairie","Desert","Swamp"],"",""],["River Carpsucker",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["River Chub",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["River Goby",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Rusty Crayfish",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Sailfin Molly",0,["Desert","Swamp","Rainforest"],"",""],["Silver Lamprey",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Speckled Dace",0,["Prairie","Desert","Swamp"],"night",""],["Swamp Darter",0,["Desert","Swamp","Rainforest"],"",""],["Tadpole Madtom",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Threadfin Shad",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Three-Spined Stickleback",0,["Taiga","Tundra","Glacier"],"",""],["Wimple Piranha",0,["Swamp","Rainforest"],"",""],["Alewife",1,["Coniferous Forest","Taiga","Tundra"],"",""],["Arctic Grayling",1,["Tundra","Glacier"],"",""],["Arctic Whitefish",1,["Tundra","Glacier"],"twilight",""],["Bluegill",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Brook Trout",1,["Grasslands","Mountains","Coniferous Forest"],"day",""],["Coastal Cutthroat Trout",1,["Taiga","Tundra","Glacier"],"",""],["Common Shiner",1,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Desert Sucker",1,["Prairie","Desert","Swamp"],"",""],["Flathead Mullet",1,["Desert","Swamp","Rainforest"],"day",""],["Flier",1,["Desert","Swamp","Rainforest"],"",""],["Freshwater Drum",1,["Coniferous Forest","Taiga","Tundra"],"day",""],["Golden Redhorse",1,["Mountains","Prairie","Desert"],"",""],["Goldeye",1,["Coniferous Forest","Taiga","Tundra"],"",""],["Jaguar Cichlid",1,["Swamp","Rainforest"],"",""],["Lake Whitefish",1,["Taiga","Tundra","Glacier"],"wet",""],["Mountain Sucker",1,["Grasslands","Mountains","Coniferous Forest"],"",""],["Mud Shad",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Peamouth",1,["Taiga","Tundra","Glacier"],"",""],["Perch",1,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Quillback",1,["Grasslands","Deciduous Forest","Mountains"],"",""],["Redbreast Sunfish",1,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Redear Sunfish",1,["Desert","Swamp","Rainforest"],"",""],["Round Whitefish",1,["Tundra","Glacier"],"",""],["Sacramento Blackfish",1,["Prairie","Desert","Swamp"],"",""],["Sauger",1,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Shad",1,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Shoal Bass",1,["Swamp","Rainforest"],"",""],["Shorthead Redhorse",1,["Mountains","Prairie","Desert"],"",""],["Signal Crayfish",1,["Grasslands","Mountains","Coniferous Forest"],"",""],["Smallmouth Bass",1,["Riparian Woodland","Coniferous Forest","Taiga"],"day",""],["Spotted Gar",1,["Grasslands","Deciduous Forest","Mountains"],"",""],["Spotted Shovelnose Catfish",1,["Swamp","Rainforest"],"night",""],["Warmouth",1,["Mountains","Prairie","Desert"],"day",""],["White Crappie",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"twilight",""],["Yaqui Sucker",1,["Prairie","Desert","Swamp"],"night",""],["Yellow Bass",1,["Deciduous Forest","Riparian Woodland","Prairie"],"day",""],["Bering Cisco",2,["Glacier"],"",""],["Bigmouth Buffalo",2,["Deciduous Forest"],"",""],["Black Buffalo",2,["Coniferous Forest"],"day",""],["Blue Catfish",2,["Deciduous Forest"],"",""],["Blue Sucker",2,["Riparian Woodland"],"",""],["Bonytail Chub",2,["Desert"],"",""],["Bowfin",2,["Tundra"],"night",""],["Brown Bullhead",2,["Taiga"],"night",""],["Bull Trout",2,["Mountains"],"night",""],["Carp",2,["Grasslands"],"night",""],["Chain Pickerel",2,["Grasslands"],"",""],["Chum Salmon",2,["Taiga"],"",""],["Colorado River Cutthroat Trout",2,["Mountains"],"",""],["Flathead Catfish",2,["Riparian Woodland"],"night",""],["Flatwhiskered Catfish",2,["Rainforest"],"",""],["Lake Trout",2,["Glacier"],"day",""],["Largemouth Bass",2,["Swamp"],"twilight",""],["Longnose Sucker",2,["Tundra"],"",""],["Mayan Sea Catfish",2,["Rainforest"],"",""],["Mexican Golden Trout",2,["Rainforest"],"day",""],["Mountain Whitefish",2,["Mountains"],"",""],["Nelma",2,["Tundra"],"",""],["Pink Salmon",2,["Coniferous Forest"],"",""],["Rio Grande Cutthroat Trout",2,["Desert"],"day",""],["Rock Bass",2,["Grasslands"],"",""],["Roundtail Chub",2,["Desert"],"wet",""],["Shortnose Gar",2,["Prairie"],"",""],["Silver Redhorse",2,["Coniferous Forest"],"",""],["Smallmouth Buffalo",2,["Prairie"],"night",""],["Sockeye Salmon",2,["Taiga"],"",""],["Spotted Bass",2,["Swamp"],"",""],["Suwannee Bass",2,["Swamp"],"",""],["Twohorn Sculpin",2,["Glacier"],"wet",""],["Walleye",2,["Deciduous Forest"],"night",""],["White Bass",2,["Riparian Woodland"],"",""],["Yellow Bullhead",2,["Prairie"],"",""],["American Eel",3,["Tundra"],"night",""],["Apache Trout",3,["Coniferous Forest"],"twilight",""],["Arctic Char",3,["Glacier"],"",""],["Athabasca Rainbow Trout",3,["Mountains"],"day",""],["Atlantic Salmon",3,["Glacier"],"day",""],["Big Sandy Crayfish",3,["Riparian Woodland"],"day",""],["Bighead Carp",3,["Deciduous Forest"],"twilight",""],["Black Bullhead",3,["Grasslands"],"night",""],["Black Carp",3,["Coniferous Forest"],"night",""],["Blind Swamp Eel",3,["Swamp"],"night",""],["Broad Whitefish",3,["Glacier"],"twilight",""],["Burbot",3,["Grasslands"],"twilight",""],["Cavefish",3,["Rainforest"],"night",""],["Channel Catfish",3,["Prairie"],"twilight",""],["Florida Gar",3,["Swamp"],"",""],["Gila Trout",3,["Coniferous Forest"],"",""],["Grass Pickerel",3,["Grasslands"],"",""],["Kokanee Salmon",3,["Tundra"],"twilight",""],["Mudpuppy",3,["Mountains"],"night",""],["Muskellunge",3,["Taiga"],"night",""],["Northern Cavefish",3,["Prairie"],"night",""],["Northern Pikeminnow",3,["Prairie"],"",""],["Northern Snakehead",3,["Taiga"],"twilight",""],["Painted Turtle",3,["Deciduous Forest"],"day",""],["Pirapitinga",3,["Swamp"],"wet",""],["Rainbow Darter",3,["Riparian Woodland"],"twilight",""],["Razorback Sucker",3,["Desert"],"",""],["Redfin Pickerel",3,["Riparian Woodland"],"",""],["Redtail Catfish",3,["Rainforest"],"wet",""],["Sacramento Pikeminnow",3,["Desert"],"twilight",""],["Sea-Run Brook Trout",3,["Tundra"],"",""],["Tropical Gar",3,["Rainforest"],"day",""],["Westslope Cutthroat Trout",3,["Taiga"],"",""],["White Bullhead",3,["Deciduous Forest"],"",""],["Yaqui Catfish",3,["Desert"],"night",""],["Yellowstone Cutthroat Trout",3,["Mountains"],"",""],["Alligator Gar",4,["Swamp"],"night","Food"],["Alligator Snapping Turtle",4,["Riparian Woodland"],"day","Amusement"],["Atlantic Sturgeon",4,["Grasslands"],"twilight","Food"],["Axolotl",4,["Desert"],"twilight","Amusement"],["Baby Alligator",4,["Swamp"],"wet","Food"],["Baby Crocodile",4,["Rainforest"],"wet","Food"],["Black Spot Piranha",4,["Rainforest"],"twilight","Food"],["Bog Turtle",4,["Tundra"],"day","Amusement"],["Bull Shark",4,["Riparian Woodland"],"wet","Food"],["Bullfrog",4,["Grasslands"],"wet","Amusement"],["California Newt",4,["Desert"],"wet","Amusement"],["Chinook Salmon",4,["Mountains"],"day","Food"],["Coho Salmon",4,["Tundra"],"wet","Food"],["Colorado Pikeminnow",4,["Desert"],"day","Food"],["Common Snapping Turtle",4,["Deciduous Forest"],"day","Food"],["Grass Carp",4,["Prairie"],"day","Food"],["Green Sturgeon",4,["Coniferous Forest"],"night","Food"],["Greenland Shark",4,["Glacier"],"night","Food"],["Gulf Sturgeon",4,["Swamp"],"twilight","Food"],["Hellbender",4,["Mountains"],"twilight","Food"],["Lake Sturgeon",4,["Grasslands"],"day","Food"],["Longnose Gar",4,["Riparian Woodland"],"night","Food"],["Northern Pike",4,["Taiga"],"day","Food"],["Northern Red-Bellied Cooter",4,["Deciduous Forest"],"twilight","Amusement"],["Paddlefish",4,["Prairie"],"wet","Food"],["Pallid Sturgeon",4,["Prairie"],"twilight","Food"],["Red King Crab",4,["Glacier"],"wet","Food"],["Rough-Skinned Newt",4,["Mountains"],"wet","Amusement"],["Seal Pup",4,["Glacier"],"twilight","Food"],["Shovelnose Sturgeon",4,["Deciduous Forest"],"wet","Food"],["Spotted Turtle",4,["Coniferous Forest"],"twilight","Amusement"],["Tambaqui",4,["Rainforest"],"day","Food"],["Tiger Muskie",4,["Taiga"],"wet","Food"],["Western Pond Turtle",4,["Coniferous Forest"],"wet","Amusement"],["White Sturgeon",4,["Tundra"],"night","Food"],["Wood Turtle",4,["Taiga"],"twilight","Amusement"]],"fishOddConditions":[]};
+  const GUIDES = {"exported":"2026-12-13","wiki":"https://grousehouse.wiki/","biomes":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"starters":["Deciduous Forest","Grasslands","Mountains"],"herbs":{"Aloe":{"m":[["Ringworm Salve",1],["Cure-for-All",1],["Rich Healing Salve",3]],"b":["Desert","Swamp","Rainforest"],"all":0},"Arnica":{"m":[["Mange Salve",1],["Cure-for-All",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Bearberry":{"m":[["Constipation Cure",1],["Tapeworm Remedy",1]],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga","Tundra"],"all":0},"Boneset":{"m":[["Hepatitis Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Prairie","Riparian Woodland","Taiga","Swamp"],"all":0},"Buffaloberry":{"m":[["Constipation Cure",1],["Rich Healing Salve",3]],"b":["Mountains","Coniferous Forest","Prairie","Riparian Woodland","Taiga"],"all":0},"Burning Bush":{"m":[["Constipation Cure",1],["Rich Healing Salve",3]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Prairie","Riparian Woodland"],"all":0},"Carrionflower":{"m":[["Ear Mites Ointment",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Riparian Woodland","Taiga"],"all":0},"Cedar Bark":{"m":[["Tick Remedy",1],["Cure-for-All",1]],"b":["Coniferous Forest","Mountains","Grasslands","Deciduous Forest","Riparian Woodland","Prairie","Desert","Swamp","Rainforest"],"all":0},"Chaparral":{"m":[["Antidote",3],["Rich Healing Salve",3]],"b":["Desert"],"all":0},"Charcoal":{"m":[["Diarrhea Cure",3],["Healing Salves",1],["Rich Healing Salve",3]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Dandelion":{"m":[["Cystitis Cure",1],["Healing Salves",1],["Hepatitis Cure",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1},"Feverfew":{"m":[["Heatstroke Remedy",1],["Infection Balm",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Rainforest"],"all":0},"Garlic":{"m":[["Tapeworm Remedy",1],["Tick Remedy",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Swamp"],"all":0},"Ginger":{"m":[["Heatstroke Remedy",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Taiga"],"all":0},"Goldenseal":{"m":[["Cough Cure",1],["Distemper Cure",1]],"b":["Deciduous Forest","Grasslands","Coniferous Forest","Riparian Woodland"],"all":0},"Guaiacum":{"m":[["Distemper Cure",1],["Influenza Cure",2]],"b":["Swamp","Rainforest"],"all":0},"Kava":{"m":[["Cough Cure",1],["Cystitis Cure",1]],"b":["Rainforest"],"all":0},"Mullein":{"m":[["Distemper Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Desert"],"all":0},"Oregano":{"m":[["Infection Balm",1],["Pox Balm",1],["Ringworm Salve",1]],"b":["Mountains","Prairie","Desert","Swamp","Rainforest"],"all":0},"Pineapple Leaf":{"m":[["Cough Cure",1],["Influenza Cure",2]],"b":["Rainforest"],"all":0},"Redwood Sorrel":{"m":[["Cystitis Cure",1],["Pox Balm",1]],"b":["Mountains","Coniferous Forest","Swamp"],"all":0},"Spoonwood":{"m":[["Hepatitis Cure",1],["Cure-for-All",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Riparian Woodland","Swamp"],"all":0},"St. John's Wort":{"m":[["Infection Balm",1],["Open Wound Salve",1]],"b":["Deciduous Forest","Grasslands","Mountains","Coniferous Forest","Prairie","Riparian Woodland","Swamp"],"all":0},"Tansy":{"m":[["Tapeworm Remedy",1],["Cure-for-All",1]],"b":["Grasslands","Deciduous Forest","Mountains","Prairie","Riparian Woodland","Coniferous Forest","Desert"],"all":0},"Tobacco":{"m":[["Ear Mites Ointment",1],["Fleas Remedy",3],["Mange Salve",1],["Tick Remedy",1]],"b":["Mountains","Prairie","Desert"],"all":0},"Turmeric":{"m":[["Ringworm Salve",1],["Cure-for-All",1]],"b":["Swamp","Rainforest"],"all":0},"Winterfat":{"m":[["Ear Mites Ointment",1],["Heatstroke Remedy",1],["Open Wound Salve",1]],"b":["Mountains","Prairie","Desert"],"all":0},"Yarrow":{"m":[["Mange Salve",1],["Open Wound Salve",1],["Pox Balm",1]],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"all":1}},"meds":{"Antidote":{"u":"Cures Poison","r":[["Chaparral",3]]},"Constipation Cure":{"u":"Cures Constipation","r":[["Bearberry",1],["Buffaloberry",1],["Burning Bush",1]]},"Cough Cure":{"u":"Cures Cough","r":[["Goldenseal",1],["Kava",1],["Pineapple Leaf",1]]},"Cure-for-All":{"u":"Cures any illness and gives illness immunity for three rollovers.","r":[["Aloe",1],["Arnica",1],["Boneset",1],["Carrionflower",1],["Cedar Bark",1],["Ginger",1],["Mullein",1],["Spoonwood",1],["Tansy",1],["Turmeric",1]]},"Cystitis Cure":{"u":"Cures Cystitis","r":[["Dandelion",1],["Kava",1],["Redwood Sorrel",1]]},"Diarrhea Cure":{"u":"Cures Diarrhea","r":[["Charcoal",3]]},"Distemper Cure":{"u":"Cures Distemper","r":[["Goldenseal",1],["Guaiacum",1],["Mullein",1]]},"Ear Mites Ointment":{"u":"Cures Ear Mites","r":[["Carrionflower",1],["Tobacco",1],["Winterfat",1]]},"Fleas Remedy":{"u":"Cures Fleas","r":[["Tobacco",3]]},"Healing Salves":{"u":"Restores 20 HP","r":[["Charcoal",1],["Dandelion",1]]},"Heatstroke Remedy":{"u":"Cures Heatstroke","r":[["Feverfew",1],["Ginger",1],["Winterfat",1]]},"Hepatitis Cure":{"u":"Cures Hepatitis","r":[["Boneset",1],["Dandelion",1],["Spoonwood",1]]},"Infection Balm":{"u":"Cures Infection","r":[["Feverfew",1],["Oregano",1],["St. John's Wort",1]]},"Influenza Cure":{"u":"Cures Influenza","r":[["Guaiacum",2],["Pineapple Leaf",2]]},"Mange Salve":{"u":"Cures Mange","r":[["Arnica",1],["Tobacco",1],["Yarrow",1]]},"Open Wound Salve":{"u":"Cures Open Wound","r":[["St. John's Wort",1],["Winterfat",1],["Yarrow",1]]},"Pox Balm":{"u":"Cures Pox","r":[["Oregano",1],["Redwood Sorrel",1],["Yarrow",1]]},"Rich Healing Salve":{"u":"Restores 50 HP and gives illness immunity for three rollovers.","r":[["Aloe",1],["Buffaloberry",1],["Burning Bush",1],["Chaparral",1],["Charcoal",1]]},"Ringworm Salve":{"u":"Cures Ringworm","r":[["Aloe",1],["Oregano",1],["Turmeric",1]]},"Tapeworm Remedy":{"u":"Cures Tapeworm","r":[["Bearberry",1],["Garlic",1],["Tansy",1]]},"Tick Remedy":{"u":"Cures Ticks","r":[["Cedar Bark",1],["Garlic",1],["Tobacco",1]]}},"renamed":13,"scout":{"Grasslands":"Speed","Deciduous Forest":"Speed","Mountains":"Speed","Riparian Woodland":"Wisdom","Prairie":"Speed","Coniferous Forest":"Smarts","Desert":"Strength","Taiga":"Agility","Swamp":"Agility","Tundra":"Smarts","Rainforest":"Strength","Glacier":"Wisdom"},"scoutMin":{"Glacier":[101,"Wisdom"],"Rainforest":[101,"Strength"]},"difficulty":{"Grasslands":"Easy","Deciduous Forest":"Easy","Mountains":"Easy","Riparian Woodland":"Medium","Prairie":"Medium","Coniferous Forest":"Medium","Desert":"Difficult","Taiga":"Difficult","Swamp":"Challenging","Tundra":"Challenging","Rainforest":"Challenging","Glacier":"Challenging"},"diffOrder":["Easy","Medium","Difficult","Challenging"],"rates":[{"p":["Non-carrier","Non-carrier"],"o":[["Non-carrier",100]]},{"p":["Carrier","Non-carrier"],"o":[["Non-carrier",90],["Carrier",10]]},{"p":["Mutation","Non-carrier"],"o":[["Non-carrier",85],["Carrier",15],["Mutation",0]]},{"p":["Carrier","Carrier"],"o":[["Non-carrier",80],["Carrier",10],["Mutation",10]]},{"p":["Mutation","Carrier"],"o":[["Non-carrier",70],["Carrier",15],["Mutation",15]]},{"p":["Mutation","Mutation"],"o":[["Non-carrier",70],["Mutation",20],["Carrier",10]]}],"genetic":{"Albinism":"Secondary Mutation","Brachycephaly":"Mutation","Hereditary Cataracts":"Secondary Mutation","Melanism":"Secondary Mutation"},"ills":[{"n":"Constipation","hp":"None","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Won't eat, Low chance to cure on rollover","cure":"Constipation Cure"},{"n":"Cough","hp":"−2 HP","en":"None","br":"Contagious","sp":"21%","o":"Low chance to cure on rollover","cure":"Cough Cure"},{"n":"Cystitis","hp":"−2 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Low chance to cure on rollover","cure":"Cystitis Cure"},{"n":"Diarrhea","hp":"−4 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Low chance to cure on rollover","cure":"Diarrhea Cure"},{"n":"Distemper","hp":"−6 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"18%","o":"Lethal","cure":"Distemper Cure"},{"n":"Ear Mites","hp":"None","en":"None","br":"Contagious","sp":"60%","o":"Can't hunt or scout","cure":"Ear Mites Ointment"},{"n":"Fleas","hp":"None","en":"None","br":"Contagious","sp":"36%","o":"−3 HP on contraction unless from breeding","cure":"Fleas Remedy"},{"n":"Heatstroke","hp":"−4 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Heatstroke Remedy"},{"n":"Hepatitis","hp":"−6 HP","en":"None","br":"Contagious","sp":"18%","o":"None","cure":"Hepatitis Cure"},{"n":"Infection","hp":"−4 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Infection Balm"},{"n":"Influenza","hp":"−6 HP","en":"Slows Regeneration","br":"Can't Breed","sp":"90%","o":"Energy set to zero on contraction","cure":"Influenza Cure"},{"n":"Mange","hp":"−6 HP","en":"None","br":"Can't Breed","sp":"18%","o":"None","cure":"Mange Salve"},{"n":"Open Wound","hp":"−6 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"HP set to zero on contraction","cure":"Open Wound Salve"},{"n":"Poison","hp":"−10 HP","en":"None","br":"Can't Breed","sp":"Not Contagious","o":"Lethal","cure":"Antidote"},{"n":"Pox","hp":"−6 HP","en":"None","br":"Contagious","sp":"18%","o":"Lethal to pups after one rollover","cure":"Pox Balm"},{"n":"Ringworm","hp":"−2 HP","en":"None","br":"Contagious","sp":"18%","o":"None","cure":"Ringworm Salve"},{"n":"Tapeworms","hp":"None","en":"None","br":"None","sp":"Not Contagious","o":"Additional -10% hunger at rollover","cure":"Tapeworm Remedy"},{"n":"Ticks","hp":"Keeps HP max at −3 from full","en":"None","br":"None","sp":"Not Contagious","o":"None","cure":"Tick Remedy"}],"pairs":[[10,2,true],[10,3,false],[20,4,false],[30,5,false],[40,6,false],[50,7,false],[60,8,false],[70,9,false],[80,10,false],[90,11,false],[100,12,false],[110,13,false],[120,14,false],[130,15,false],[140,16,false],[150,17,false],[160,18,false],[170,19,false],[180,20,false],[190,21,false],[200,22,false]],"prey":[{"n":"Bat Carcass","c":"Critter Prey","u":1,"w":[["Grasslands","All trails"]]},{"n":"Ground Squirrel Carcass","c":"Critter Prey","u":1,"w":[["Tundra","All trails"]]},{"n":"Lemming Carcass","c":"Critter Prey","u":1,"w":[["Glacier","All trails"]]},{"n":"Woodpecker Carcass","c":"Critter Prey","u":1,"w":[["Mountains","All trails"]]},{"n":"Jacana Carcass","c":"Critter Prey","u":2,"w":[["Swamp","All trails"]]},{"n":"Merlin Carcass","c":"Critter Prey","u":2,"w":[["Coniferous Forest","All trails"]]},{"n":"Milk Snake Carcass","c":"Critter Prey","u":2,"w":[["Prairie","All trails"]]},{"n":"Mink Carcass","c":"Critter Prey","u":2,"w":[["Taiga","All trails"]]},{"n":"Woodcock Carcass","c":"Critter Prey","u":2,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Deciduous Forest","Overgrown Valley"]]},{"n":"Jackrabbit Carcass","c":"Critter Prey","u":3,"w":[["Desert","All trails"]]},{"n":"Raccoon Carcass","c":"Critter Prey","u":3,"w":[["Riparian Woodland","All trails"]]},{"n":"Stoat Carcass","c":"Critter Prey","u":3,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"],["Taiga","All trails"],["Tundra","Timberline"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"],["Glacier","Coast"]]},{"n":"Agouti Carcass","c":"Critter Prey","u":4,"w":[["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Highlands"]]},{"n":"Grouse Carcass","c":"Critter Prey","u":4,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Deciduous Forest","Overgrown Valley"],["Mountains","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"]]},{"n":"Gull Carcass","c":"Critter Prey","u":4,"w":[["Tundra","Highlands"],["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","All trails"]]},{"n":"Hare Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Rocky Waterfall"],["Mountains","All trails"],["Prairie","All trails"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Coniferous Forest","Redwood Forest"],["Desert","All trails"],["Tundra","Timberline"],["Tundra","Heathlands"]]},{"n":"Muskrat Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Deciduous Forest","All trails"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Opossum Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Giant River"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Pheasant Hen Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","All trails"],["Coniferous Forest","All trails"]]},{"n":"Pheasant Rooster Carcass","c":"Critter Prey","u":4,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","All trails"],["Coniferous Forest","All trails"]]},{"n":"Quail Carcass","c":"Critter Prey","u":4,"w":[["Mountains","All trails"],["Desert","All trails"]]},{"n":"Rabbit Carcass","c":"Critter Prey","u":4,"w":[["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Silky Anteater Carcass","c":"Critter Prey","u":4,"w":[["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Porcupine Carcass","c":"Small Prey","u":8,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Overgrown Valley"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Coniferous Forest","All trails"],["Desert","All trails"],["Taiga","All trails"],["Tundra","Timberline"],["Tundra","Highlands"],["Tundra","Heathlands"],["Rainforest","Tropical Coast"],["Rainforest","Highlands"]]},{"n":"Beaver Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Deciduous Forest","Overgrown Valley"],["Mountains","Lakes"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Coniferous Forest","All trails"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Boar Carcass","c":"Small Prey","u":8,"w":[["Deciduous Forest","Ancient Woodland"],["Deciduous Forest","Rocky Waterfall"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Muskox Calf Carcass","c":"Small Prey","u":8,"w":[["Tundra","All trails"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Peccary Carcass","c":"Small Prey","u":8,"w":[["Desert","All trails"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Turkey Hen Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Swamp","Temperate Swamp"]]},{"n":"Turkey Tom Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Deciduous Forest","Meadows"],["Deciduous Forest","Overgrown Valley"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Swamp","Temperate Swamp"]]},{"n":"Small Doe Carcass","c":"Small Prey","u":8,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Hills"],["Deciduous Forest","Ancient Woodland"],["Mountains","Forest"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Prairie","Great Plains Prairie (Pothole Wetlands"],["Prairie","Shrub Steppe"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Canyons"],["Desert","Desert"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Temperate Swamp"],["Rainforest","Tropical Coast"]]},{"n":"Swine Carcass","c":"Small Prey","u":9,"w":[["Grasslands","Oak Savanna"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Flood-Meadow"],["Riparian Woodland","Bosque"],["Desert","Mesa"],["Desert","Canyons"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Seal Pup Carcass","c":"Small Prey","u":9,"w":[["Tundra","Highlands"],["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Pronghorn Buck Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Desert","Shrubland"],["Desert","Mesa"]]},{"n":"Pronghorn Doe Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Desert","Shrubland"],["Desert","Mesa"]]},{"n":"Whitetail Carcass","c":"Medium Prey","u":10,"w":[["Grasslands","Fields"],["Grasslands","Oak Savanna"],["Deciduous Forest","All trails"],["Mountains","Mountains"],["Mountains","Forest"],["Mountains","Lakes"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Pothole Wetlands"],["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Desert","Shrubland"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Creek"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"],["Rainforest","Highlands"]]},{"n":"Bighorn Sheep Ewe Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Desert","Mesa"],["Desert","Canyons"],["Desert","Desert"],["Taiga","Mossy Cliffs"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Bighorn Sheep Ram Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Mountains"],["Mountains","Lakes"],["Mountains","High Plains"],["Desert","Mesa"],["Desert","Canyons"],["Desert","Desert"],["Taiga","Mossy Cliffs"],["Taiga","Creek"],["Taiga","Larch Forest"]]},{"n":"Blacktail Carcass","c":"Medium Prey","u":12,"w":[["Grasslands","Fields"],["Grasslands","Oak Savanna"],["Deciduous Forest","All trails"],["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Coniferous Forest","All trails"]]},{"n":"Doe Carcass","c":"Medium Prey","u":12,"w":[["Grasslands","Fields"],["Grasslands","Hills"],["Deciduous Forest","All trails"],["Mountains","Lakes"],["Riparian Woodland","All trails"],["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"],["Coniferous Forest","All trails"],["Desert","Canyons"],["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"]]},{"n":"Mule Deer Carcass","c":"Medium Prey","u":12,"w":[["Mountains","Forest"],["Mountains","High Plains"],["Desert","Shrubland"],["Desert","Canyons"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"]]},{"n":"Caribou Calf Carcass","c":"Medium Prey","u":12,"w":[["Tundra","Timberline"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Seal Carcass","c":"Medium Prey","u":15,"w":[["Tundra","Coast"],["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Donkey Carcass","c":"Medium Prey","u":16,"w":[["Desert","Shrubland"],["Desert","Canyons"],["Desert","Desert"]]},{"n":"Mountain Goat Carcass","c":"Medium Prey","u":16,"w":[["Mountains","Mountains"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"]]},{"n":"Tapir Carcass","c":"Medium Prey","u":16,"w":[["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"],["Rainforest","Highlands"]]},{"n":"Walrus Pup Carcass","c":"Medium Prey","u":16,"w":[["Glacier","Coast"],["Glacier","Sea Ice"]]},{"n":"Dall Sheep Carcass","c":"Large Prey","u":17,"w":[["Tundra","Highlands"]]},{"n":"Elk Cow Carcass","c":"Large Prey","u":17,"w":[["Deciduous Forest","All trails"],["Mountains","All trails"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Mesa"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Horse Carcass","c":"Large Prey","u":18,"w":[["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Grasslands","Hills"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Prairie","Shrub Steppe"]]},{"n":"Alligator Carcass","c":"Large Prey","u":20,"w":[["Riparian Woodland","Great Lakes"],["Riparian Woodland","Bosque"],["Riparian Woodland","Giant River"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"]]},{"n":"Caribou Bull Carcass","c":"Large Prey","u":20,"w":[["Taiga","Lichen Woodland"],["Taiga","Large Forest"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Caribou Cow Carcass","c":"Large Prey","u":20,"w":[["Taiga","Lichen Woodland"],["Taiga","Large Forest"],["Tundra","Highlands"],["Tundra","Heathlands"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Bovine Carcass","c":"Large Prey","u":20,"w":[["Grasslands","Fields"],["Grasslands","Rangelands"],["Grasslands","Oak Savanna"],["Riparian Woodland","All trails"],["Desert","All trails"],["Rainforest","Broadleaf Forest"],["Rainforest","Highlands"]]},{"n":"Elk Bull Carcass","c":"Large Prey","u":20,"w":[["Deciduous Forest","All trails"],["Mountains","All trails"],["Riparian Woodland","All trails"],["Prairie","Pine Barrens"],["Prairie","Great Plains"],["Prairie","Pothole Wetlands"],["Coniferous Forest","All trails"],["Desert","Shrubland"],["Desert","Mesa"],["Taiga","Creek"],["Taiga","Larch Forest"],["Swamp","Cypress Basin"],["Swamp","Temperate Swamp"]]},{"n":"Crocodile Carcass","c":"Large Prey","u":20,"w":[["Swamp","Mangrove Forest"],["Swamp","Salt Marsh"],["Swamp","Cypress Basin"],["Rainforest","Tropical Coast"],["Rainforest","Broadleaf Forest"],["Rainforest","Jungle River"]]},{"n":"Moose Bull Carcass","c":"Large Prey","u":24,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"],["Tundra","All trails"]]},{"n":"Moose Cow Carcass","c":"Large Prey","u":24,"w":[["Coniferous Forest","Northwoods"],["Coniferous Forest","Aspen Parkland"],["Coniferous Forest","Rapids"],["Taiga","Mossy Cliffs"],["Taiga","Lichen Woodland"],["Taiga","Larch Forest"],["Tundra","All trails"]]},{"n":"Muskox Carcass","c":"Large Prey","u":24,"w":[["Tundra","Heathlands"],["Tundra","Coast"],["Glacier","Moraine"],["Glacier","Fjord"]]},{"n":"Bison Carcass","c":"Large Prey","u":28,"w":[["Prairie","Pine Barrens, Great Plains"],["Coniferous Forest","Aspen Parkland"]]},{"n":"Walrus Carcass","c":"Large Prey","u":30,"w":[["Glacier","Coast"],["Glacier","Sea Ice"]]}],"preyUnknownBiomes":[],"enemies":[{"n":"African Rock Python","e":0,"lv":[14,19],"st":["Strength","Wisdom","Smarts"],"mo":["Fearless","Slow","Thick skin"],"b":["Swamp"],"d":["Python Eggs","Python Skin","Python Skull","Snake Meat","Scar: Throat"]},{"n":"Agitated Bull","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":["Fearless","Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Bovine Carcass","Large Hoof","Odd Teeth","Scar: Abdomen"]},{"n":"Alaskan Brown Bear","e":0,"lv":[12,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Face"]},{"n":"Alaskan Malamute","e":0,"lv":[7,16],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Ear Notch [Left]","Scar: Ear Notch [Right]"]},{"n":"Alaskan Tundra Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Alaskan Tundra Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom","Smarts"],"mo":["Group"],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Alligator","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Riparian Woodland","Swamp","Rainforest"],"d":["Alligator Carcass","Alligator Leg","Alligator Skin","Alligator Skull","Alligator Tail","Scar: Wrist [Left]","Scar: Wrist [Right]"]},{"n":"American Badger","e":0,"lv":[5,15],"st":["Strength","Agility","Wisdom"],"mo":["Fearless"],"b":["Grasslands","Deciduous Forest","Mountains","Prairie","Coniferous Forest","Desert","Taiga"],"d":["Badger Pelt","Badger Skull","Mustelid Claws","Mustelid Fangs","Scar: Bite"]},{"n":"Anaconda","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Anaconda Eggs","Anaconda Skin","Anaconda Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Angry Farmer","e":0,"lv":[10,15],"st":["Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands"],"d":["Chicken Roast","Odd Teeth","Old Horseshoe","Shoe"]},{"n":"Arctic Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Fox Pelt [Arctic]","Fox Skull","Fox Tail [Arctic]","Scar: Foot"]},{"n":"Arctic Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Arctic Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom","Smarts"],"mo":["Group"],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Bald Eagle","e":0,"lv":[5,14],"st":["Wisdom","Smarts"],"mo":["Fearless","Soft skin"],"b":["Mountains","Riparian Woodland","Coniferous Forest","Taiga","Swamp","Tundra"],"d":["Eagle Beak","Eagle Skull","Eagle Talon","Large Bird Meat","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Barren Ground Caribou","e":0,"lv":[3,15],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Barren Ground Caribou Herd","e":0,"lv":[6,15],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Bighorn Sheep Ram","e":0,"lv":[3,12],"st":["Agility","Wisdom"],"mo":["Large prey","Prey","Thick skin"],"b":["Mountains","Taiga"],"d":["Bighorn Horns","Bighorn Skull","Cracked Bighorn Horn","Gnawing Hoof","Scar: Cheek"]},{"n":"Black Bear","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Deciduous Forest","Mountains","Riparian Woodland","Coniferous Forest","Taiga","Tundra"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Scratched Face"]},{"n":"Black Vulture Group","e":0,"lv":[5,15],"st":["Agility","Wisdom","Smarts"],"mo":["Group","Soft skin"],"b":["Desert","Swamp","Rainforest"],"d":["Large Bird Meat","Vulture Eggs","Vulture Skull","Vulture Talon","Scar: Dorsal Scratch"]},{"n":"Blacktail Buck","e":0,"lv":[1,11],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Coniferous Forest"],"d":["Blacktail Antlers","Broken Antler","Deer Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Bobcat","e":0,"lv":[2,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Swamp"],"d":["Big Cat Claw","Bobcat Pelt","Bobcat Skull","Bobcat Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"British Columbia Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"British Columbia Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Agility","Wisdom","Smarts"],"mo":["Group"],"b":["Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Burro","e":0,"lv":[1,15],"st":["Strength","Wisdom","Smarts"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Donkey Carcass","Donkey Skull","Large Hoof","Odd Teeth"]},{"n":"Bush Dog","e":0,"lv":[1,12],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Bush Dog Pelt","Bush Dog Skull","Canine Claw","Canine Fang","Scar: Foot"]},{"n":"California Condor","e":0,"lv":[14,19],"st":["Strength","Speed","Wisdom"],"mo":["Soft skin"],"b":["Desert","Rainforest"],"d":["Condor Egg","Condor Feather","Condor Skull","Large Bird Meat","Scar: Ear Notch [Left]","Scar: Ear Notch [Right]"]},{"n":"Canadian Lynx","e":0,"lv":[1,12],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Mountains","Taiga","Tundra"],"d":["Big Cat Claw","Lynx Pelt","Lynx Skull","Lynx Tail","Scar: Nose Bridge","Scar: Nose Bridge [Low]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Cinnamon Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Deciduous Forest","Coniferous Forest","Taiga"],"d":["Bear Fangs","Bear Paw [Cinnamon]","Bear Pelt [Cinnamon]","Bear Skull","Scar: Scratched Back"]},{"n":"Coastal Jaguar","e":0,"lv":[16,20],"st":["Agility","Wisdom"],"mo":[],"b":["Desert"],"d":["Big Cat Claw","Jaguar Pelt","Jaguar Skull","Jaguar Tail","Scar: Dorsal Scratch","Scar: Scratched Back"]},{"n":"Cougar","e":0,"lv":[9,17],"st":["Speed","Agility","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Rainforest"],"d":["Big Cat Claw","Cougar Pelt","Cougar Skull","Cougar Tail","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]","Scar: Scratched Front Leg [Left]","Scar: Scratched Front Leg [Right]","Scar: Scratched Side","Scar: Scratched Upper Leg [Left]","Scar: Scratched Upper Leg [Right]"]},{"n":"Cowboy","e":0,"lv":[10,15],"st":["Strength","Speed","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Odd Teeth","Old Horseshoe","Sausage","Shoe","Scar: Triceps Scratch [Left]","Scar: Triceps Scratch [Right]"]},{"n":"Coyote","e":0,"lv":[1,11],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail","Scar: Foot"]},{"n":"Coyote Pack","e":0,"lv":[1,13],"st":["Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail"]},{"n":"Death Rattler","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Desert Bighorn Ram","e":0,"lv":[4,12],"st":["Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Bighorn Horns","Bighorn Skull","Cracked Bighorn Horns","Gnawing Hoof"]},{"n":"Desert Mule Deer Buck","e":0,"lv":[2,13],"st":["Wisdom"],"mo":["Large prey","Prey"],"b":["Desert"],"d":["Deer Ear","Gnawing Hoof","Mule Deer Carcass","Venison Liver","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]"]},{"n":"Eastern Copperhead","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Grasslands"],"d":["Light Viper Skin","Snake Meat","Venom Gland","Viper Skull","Scar: Foot"]},{"n":"Eastern Diamondback","e":0,"lv":[8,16],"st":["Speed","Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland"]},{"n":"Eastern Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Eastern Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Elephant Seal","e":0,"lv":[7,16],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Tundra"],"d":["Blubber","Rugged Flipper","Seal Skull","Seal Teeth","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Elk Bull","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Deciduous Forest","Mountains","Riparian Woodland","Coniferous Forest","Taiga","Swamp"],"d":["Broken Antler","Elk Antlers","Elk Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Enraged Canada Goose","e":0,"lv":[10,16],"st":["Smarts","Wisdom"],"mo":["Fearless","Soft skin"],"b":["Grasslands"],"d":["Goose Beak","Goose Leg","Goose Skull","Large Bird Meat","Scar: Front Paw [Left]","Scar: Front Paw [Right]"]},{"n":"Feral Dog Pack","e":0,"lv":[7,18],"st":["Speed","Agility","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Prairie","Riparian Woodland","Swamp"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Lip","Scar: Nose"]},{"n":"Florida Black Bear","e":0,"lv":[11,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Swamp"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Scratched Face"]},{"n":"Frenzied Razorback","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Prey","Small prey"],"b":["Grasslands","Riparian Woodland","Desert","Swamp","Rainforest"],"d":["Boar Pelt","Boar Skull","Boar Tusks","Gnawing Hoof","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Ghillie Hunter","e":0,"lv":[10,15],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Deciduous Forest","Coniferous Forest","Taiga"],"d":["Nesting Material","Odd Teeth","Sausage","Shoe","Scar: Hock [Left]","Scar: Hock [Right]"]},{"n":"Glacier Bear","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Face"]},{"n":"Golden Eagle","e":0,"lv":[4,14],"st":["Smarts","Wisdom"],"mo":["Fearless","Soft skin"],"b":["Coniferous Forest","Desert","Taiga"],"d":["Eagle Beak","Eagle Skull","Eagle Talon","Large Bird Meat","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Gray Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Riparian Woodland","Prairie","Desert","Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Fox Pelt [Gray]","Fox Skull","Fox Tail [Gray]","Scar: Foot"]},{"n":"Greater Grison","e":0,"lv":[5,14],"st":["Strength","Agility","Wisdom"],"mo":[],"b":["Rainforest"],"d":["Grison Pelt","Grison Skull","Mustelid Claws","Mustelid Fangs","Scar: Scratched Hind Leg [Left]","Scar: Scratched Hind Leg [Right]"]},{"n":"Greenland Wolf","e":0,"lv":[1,20],"st":["Agility","Wisdom"],"mo":[],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Greenland Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Grizzly Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Mountains","Riparian Woodland","Coniferous Forest","Taiga","Tundra"],"d":["Bear Fangs","Bear Paw [Grizzly]","Bear Pelt [Grizzly]","Bear Skull","Scar: Face"]},{"n":"Guarding Sled Dogs","e":0,"lv":[1,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group"],"b":["Tundra","Glacier"],"d":["Canine Claw","Canine Fang","Dog Pelt","Dog Skull","Scar: Lip"]},{"n":"Hooded Seal","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Crab Leg","Rattling Spine","Rugged Flipper","Seal Carcass","Seal Skull","Seal Teeth","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Horned Rattlesnake","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Hunter","e":0,"lv":[10,15],"st":["Strength","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Mountains","Desert","Tundra","Glacier"],"d":["Carrot","Chicken Roast","Odd Teeth","Shoe","Scar: Cheekbone [Left]","Scar: Cheekbone [Right]","Scar: Scratched Hind Leg [Left]","Scar: Scratched Hind Leg [Right]"]},{"n":"Jaguar","e":0,"lv":[12,19],"st":["Agility","Wisdom"],"mo":[],"b":["Desert","Rainforest"],"d":["Big Cat Claw","Jaguar Pelt","Jaguar Skull","Jaguar Tail","Scar: Eye - Large [Left]","Scar: Eye - Large [Right]","Scar: Scratched Front Leg [Left]","Scar: Scratched Front Leg [Right]","Scar: Scratched Side","Scar: Scratched Upper Leg [Left]","Scar: Scratched Upper Leg [Right]"]},{"n":"Jaguarundi","e":0,"lv":[10,18],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Big Cat Claw","Jaguarundi Pelt","Jaguarundi Skull","Jaguarundi Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Kermode Bear","e":0,"lv":[11,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Coniferous Forest","Taiga"],"d":["Bear Fangs","Bear Paw [Kermode]","Bear Pelt [Kermode]","Bear Skull","Scar: Face"]},{"n":"Killer Whale","e":0,"lv":[15,20],"st":["Strength","Smarts","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rattling Spine","Whale Meat","Whale Rib Bone","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Kodiak Brown Bear","e":0,"lv":[14,20],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Scratched Shoulder [Left]","Scar: Scratched Shoulder [Right]"]},{"n":"Leucistic Wolf","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":[],"b":["Desert","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Leucistic Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Desert","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [White]","Wolf Skull","Wolf Tail"]},{"n":"Lone Vicious Black Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Black]","Wolf Skull","Wolf Tail"]},{"n":"Lone Vicious Gray Wolf","e":0,"lv":[1,20],"st":["Strength","Speed","Agility","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Light]","Wolf Skull","Wolf Tail"]},{"n":"Louisiana Black Bear","e":0,"lv":[9,17],"st":["Strength","Wisdom"],"mo":["Slow","Thick skin"],"b":["Swamp"],"d":["Bear Fangs","Bear Paw [Black]","Bear Pelt [Black]","Bear Skull","Scar: Stop"]},{"n":"Manitoban Elk Bull","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Broken Antler","Elk Antlers","Elk Ear","Gnawing Hoof","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Mearns Coyote","e":0,"lv":[1,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Desert"],"d":["Canine Fang"]},{"n":"Mearns Coyote Pack","e":0,"lv":[3,13],"st":["Agility","Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Desert"],"d":["Canine Claw","Canine Fang"]},{"n":"Melanistic Jaguar","e":0,"lv":[7,19],"st":["Agility","Wisdom"],"mo":[],"b":["Rainforest"],"d":["Big Cat Claw","Jaguar Pelt [Melanistic]","Jaguar Skull","Jaguar Tail [Melanistic]","Scar: Thigh Swipe [Left]","Scar: Thigh Swipe [Right]"]},{"n":"Mexican Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Desert"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Mexican Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Desert"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Mojave Rattlesnake","e":0,"lv":[15,20],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Moose Bull","e":0,"lv":[7,17],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains","Coniferous Forest","Taiga","Tundra"],"d":["Broken Moose Antler","Gnawing Hoof","Moose Antler","Moose Ear","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Moose Cow","e":0,"lv":[5,13],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Deciduous Forest"],"d":["Gnawing Hoof","Moose Cow Carcass","Thick Fur Tuft","Scar: Cheek"]},{"n":"Morelets Crocodile","e":0,"lv":[13,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Crocodile Leg","Crocodile Skin","Crocodile Skull","Crocodile Tail","Scar: Shoulder [Left]","Scar: Shoulder [Right]"]},{"n":"Mountain Goat","e":0,"lv":[8,16],"st":["Agility","Smarts","Wisdom"],"mo":["Small prey","Prey"],"b":["Mountains"],"d":["Mountain Goat Carcass","Odd Teeth","Thick Fur Tuft","Scar: Cheekbone [Left]","Scar: Cheekbone [Right]"]},{"n":"Muskox","e":0,"lv":[6,16],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Gnawing Hoof","Muskox Horns","Muskox Skull","Thick Fur Tuft","Scar: Cheek","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Muskox Herd","e":0,"lv":[9,18],"st":["Strength","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Tundra","Glacier"],"d":["Gnawing Hoof","Muskox Horns","Muskox Skull","Thick Fur Tuft","Scar: Forehead"]},{"n":"Mustang Herd","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Grasslands","Prairie"],"d":["Horse Carcass","Horse Skull","Large Hoof","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Mustang Stallion","e":0,"lv":[6,14],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Prairie"],"d":["Horse Skull","Horse Tail","Large Hoof","Odd Teeth","Scar: Nose"]},{"n":"Narwhal","e":0,"lv":[15,20],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Narwhal Tooth","Rattling Spine","Whale Meat","Whale Rib Bone","Scar: Abdomen"]},{"n":"Northeastern Coyote","e":0,"lv":[2,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Taiga"],"d":["Canine Claw","Canine Fang","Coyote Pelt"]},{"n":"Northeastern Coyote Pack","e":0,"lv":[1,13],"st":["Speed","Agility","Wisdom"],"mo":["Group","Soft skin"],"b":["Taiga"],"d":["Canine Fang","Coyote Pelt"]},{"n":"Ocelot","e":0,"lv":[7,16],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Desert","Rainforest"],"d":["Big Cat Claw","Ocelot Pelt","Ocelot Skull","Ocelot Tail","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]","Scar: Scratched Thigh [Left]","Scar: Scratched Thigh [Right]"]},{"n":"Peary Caribou","e":0,"lv":[3,10],"st":["Agility","Smarts","Wisdom"],"mo":["Large prey","Prey"],"b":["Glacier"],"d":["Caribou Antlers","Caribou Bull Carcass","Caribou Cow Carcass","Gnawing Hoof","Thick Fur Tuft","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Peary Caribou Herd","e":0,"lv":[4,12],"st":["Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Glacier"],"d":["Caribou Antlers","Caribou Bull Carcass","Caribou Cow Carcass","Gnawing Hoof","Thick Fur Tuft"]},{"n":"Piebald Wolf","e":0,"lv":[1,20],"st":["Strength","Wisdom"],"mo":[],"b":["Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Piebald]","Wolf Skull","Wolf Tail"]},{"n":"Piebald Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Smarts","Agility","Wisdom"],"mo":["Group"],"b":["Riparian Woodland","Prairie"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Piebald]","Wolf Skull","Wolf Tail"]},{"n":"Plains Bison","e":0,"lv":[10,18],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Plains Bison Herd","e":0,"lv":[15,20],"st":["Strength","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Prairie"],"d":["Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Plains Coyote","e":0,"lv":[1,10],"st":["Agility","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail","Scar: Ripped Mouth"]},{"n":"Plains Coyote Pack","e":0,"lv":[1,13],"st":["Smarts","Wisdom"],"mo":["Group","Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Coyote Pelt","Coyote Skull","Coyote Tail"]},{"n":"Poacher","e":0,"lv":[10,15],"st":["Speed","Smarts","Wisdom"],"mo":["Soft skin"],"b":["Rainforest"],"d":["Chicken Roast","Hiker's Rope","Shoe","Scar: Eye - Long: Left","Scar: Eye - Long: Right"]},{"n":"Polar Bear","e":0,"lv":[15,20],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Polar]","Bear Pelt [Polar]","Polar Bear Skull","Scar: Face"]},{"n":"Porcupine Caribou","e":0,"lv":[2,12],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Tundra"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Porcupine Caribou Herd","e":0,"lv":[4,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Tundra"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Prairie Rattlesnake","e":0,"lv":[16,20],"st":["Speed","Agility","Wisdom"],"mo":["Soft skin"],"b":["Prairie"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland","Scar: Wrist [Left]","Scar: Wrist [Right]"]},{"n":"Pronghorn Herd","e":0,"lv":[3,12],"st":["Speed","Wisdom"],"mo":["Group","Prey","Small prey"],"b":["Grasslands","Mountains","Prairie"],"d":["Gnawing Hoof","Pronghorn Horns","Pronghorn Pelt","Pronghorn Skull","Scar: Forehead"]},{"n":"Red Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Taiga","Swamp","Tundra","Rainforest"],"d":["Canine Claw","Canine Fang","Fox Pelt [Red]","Fox Skull","Fox Tail [Red]","Scar: Foot"]},{"n":"Red Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Red Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Swamp","Rainforest"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Rock Rattlesnake","e":0,"lv":[8,16],"st":["Speed","Smarts","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Hock [Left]","Scar: Hock [Right]"]},{"n":"Rocky Mountain Elk Bull","e":0,"lv":[4,13],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains"],"d":["Elk Antlers","Elk Bull Carcass","Elk Ear","Gnawing Hoof"]},{"n":"Rocky Mountain Mule Deer Buck","e":0,"lv":[2,12],"st":["Speed","Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Mountains"],"d":["Mule Deer Carcass","Venison Liver"]},{"n":"Rocky Mountains Wolf","e":0,"lv":[1,20],"st":["Wisdom"],"mo":[],"b":["Mountains"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Tawny]","Wolf Tail"]},{"n":"Rocky Mountains Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Mountains"],"d":["Canine Fang","Wolf Pelt [Light]","Wolf Pelt [Tawny]","Wolf Skull"]},{"n":"Shiras Moose Bull","e":0,"lv":[6,17],"st":["Strength","Wisdom"],"mo":["Large prey","Prey"],"b":["Riparian Woodland"],"d":["Broken Moose Antler","Gnawing Hoof","Moose Antler","Moose Bull Carcass","Moose Ear"]},{"n":"Sitka Brown Bear","e":0,"lv":[16,19],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Tundra"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Triceps Scratch [Left]","Scar: Triceps Scratch [Right]"]},{"n":"Snowy Owl","e":0,"lv":[1,11],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Tundra","Glacier"],"d":["Large Bird Meat","Owl Skull","Owl Talon","Snowy Owl Feathers","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Spectacled Bear","e":0,"lv":[6,16],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Rainforest"],"d":["Bear Fangs","Bear Paw [Spectacled]","Bear Pelt [Spectacled]","Bear Skull","Scar: Scratched Shoulder [Left]","Scar: Scratched Shoulder [Right]"]},{"n":"Spectacled Caiman","e":0,"lv":[8,17],"st":["Strength","Agility","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Delicate Meat","Scar: Eye - Small [Left]","Scar: Eye - Small [Right]"]},{"n":"Starving Wolf","e":0,"lv":[1,20],"st":["Strength","Wisdom"],"mo":[],"b":["Grasslands","Deciduous Forest"],"d":["Canine Fang","Wolf Pelt [Brown]","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Starving Wolf Pack","e":0,"lv":[1,20],"st":["Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest"],"d":["Canine Claw","Wolf Skull","Wolf Tail"]},{"n":"Steller Sea Lion","e":0,"lv":[3,13],"st":["Strength","Smarts","Wisdom"],"mo":["Slow","Thick skin"],"b":["Tundra"],"d":["Rattling Spine","Seal Skull"]},{"n":"Stickeen Brown Bear","e":0,"lv":[9,16],"st":["Strength","Wisdom"],"mo":["Slow"],"b":["Coniferous Forest"],"d":["Bear Fangs","Bear Paw [Brown]","Bear Pelt [Brown]","Bear Skull","Scar: Forehead"]},{"n":"Survivalist","e":0,"lv":[10,15],"st":["Agility","Wisdom"],"mo":["Soft skin"],"b":["Riparian Woodland"],"d":["Hiker's Rope","Odd Teeth","Venison Liver","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Swamp Wolf","e":0,"lv":[1,20],"st":["Speed","Wisdom"],"mo":[],"b":["Swamp"],"d":["Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Red]","Wolf Skull","Wolf Tail"]},{"n":"Swamp Wolf Pack","e":0,"lv":[1,20],"st":["Agility","Wisdom"],"mo":["Group"],"b":["Swamp"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Red]","Wolf Skull"]},{"n":"Swift Fox","e":0,"lv":[1,20],"st":["Agility","Wisdom","Smarts"],"mo":["Soft skin"],"b":["Prairie"],"d":["Canine Claw","Canine Fang","Fox Pelt [Swift]","Fox Skull","Fox Tail [Swift]","Scar: Foot"]},{"n":"Tayra","e":0,"lv":[7,16],"st":["Agility","Wisdom","Smarts"],"mo":[],"b":["Rainforest"],"d":["Mustelid Claws","Mustelid Fangs","Tayra Pelt","Tayra Skull","Scar: Bite","Scar: Lip"]},{"n":"Timber Rattlesnake","e":0,"lv":[10,16],"st":["Speed","Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Mountains","Riparian Woodland"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Venom Gland","Scar: Bite"]},{"n":"Timber Wolf","e":0,"lv":[1,25],"st":["Strength","Speed","Agility","Wisdom","Smarts"],"mo":[],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Ear [Left]","Scar: Ear [Right]"]},{"n":"Timber Wolf Pack","e":0,"lv":[1,20],"st":["Smarts","Wisdom"],"mo":["Group"],"b":["Deciduous Forest","Mountains","Coniferous Forest","Taiga"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Red]","Wolf Skull","Wolf Tail","Scar: Hind Leg [Left]","Scar: Hind Leg [Right]"]},{"n":"Trapper","e":0,"lv":[10,15],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Swamp"],"d":["Carrot","Chicken Roast","Odd Teeth","Shoe"]},{"n":"Tule Elk","e":0,"lv":[8,15],"st":["Strength","Agility","Wisdom"],"mo":["Large prey","Prey"],"b":["Prairie"],"d":["Broken Antler","Elk Bull Carcass","Gnawing Hoof"]},{"n":"Turkey Vulture","e":0,"lv":[3,13],"st":["Smarts","Wisdom"],"mo":["Soft skin"],"b":["Grasslands","Riparian Woodland","Desert","Swamp","Rainforest"],"d":["Large Bird Meat","Vulture Eggs","Vulture Skull","Vulture Talon","Scar: Eye - Medium [Left]","Scar: Eye - Medium [Right]"]},{"n":"Walrus","e":0,"lv":[12,19],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rugged Flipper","Walrus Skull","Walrus Tusk","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Walrus Group","e":0,"lv":[13,19],"st":["Strength","Wisdom"],"mo":["Fearless","Group","Slow","Thick skin"],"b":["Glacier"],"d":["Blubber","Rugged Flipper","Walrus Skull","Walrus Tusk","Scar: Muzzle","Scar: Ripped Leg [Left]","Scar: Ripped Leg [Right]"]},{"n":"Wandering Tala","e":0,"lv":[15,20],"st":["Strength","Wisdom","Smarts"],"mo":["Fearless"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Medicine: Cure-For-All","Medicine: Rich Healing Salve"]},{"n":"Wandering Wolf Pack","e":0,"lv":[4,16],"st":["Speed","Wisdom"],"mo":["Group"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Tundra","Rainforest","Glacier"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Brown]","Wolf Pelt [Dark]","Wolf Pelt [Light]","Wolf Pelt [Tawny]","Wolf Skull","Wolf Tail"]},{"n":"Water Moccasin","e":0,"lv":[15,19],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Swamp"],"d":["Cottonmouth Skull","Dark Viper Skin","Snake Meat","Venom Gland","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Western Rattlesnake","e":0,"lv":[10,16],"st":["Agility","Wisdom"],"mo":["Slow","Venom","Thick skin"],"b":["Desert"],"d":["Rattle","Rattlesnake Skin","Rattlesnake Skull","Snake Meat","Scar: Front Leg [Left]","Scar: Front Leg [Right]"]},{"n":"Whitetail Buck","e":0,"lv":[1,10],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Grasslands","Deciduous Forest","Mountains","Riparian Woodland","Prairie","Coniferous Forest","Desert","Taiga","Swamp","Rainforest"],"d":["Broken Antler","Deer Ear","Gnawing Hoof","Whitetail Antlers","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Wild Boar","e":0,"lv":[4,15],"st":["Strength","Wisdom"],"mo":["Fearless","Prey","Small prey"],"b":["Deciduous Forest","Riparian Woodland","Swamp"],"d":["Boar Pelt","Boar Skull","Boar Tusks","Gnawing Hoof","Scar: Nose Bridge","Scar: Nose Bridge [High]","Scar: Nose Bridge [Low]"]},{"n":"Wolverine","e":0,"lv":[8,17],"st":["Strength","Wisdom","Smarts"],"mo":[],"b":["Coniferous Forest","Taiga","Tundra","Glacier"],"d":["Mustelid Claws","Mustelid Fangs","Wolverine Pelt","Wolverine Skull","Scar: Ripped Mouth"]},{"n":"Wood Bison","e":0,"lv":[10,16],"st":["Strength","Smarts","Wisdom"],"mo":["Large prey","Prey"],"b":["Coniferous Forest","Taiga"],"d":["Bison Carcass","Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Snout"]},{"n":"Wood Bison Herd","e":0,"lv":[12,18],"st":["Strength","Smarts","Wisdom"],"mo":["Group","Large prey","Prey"],"b":["Coniferous Forest","Taiga"],"d":["Bison Carcass","Bison Horns","Bison Skull","Gnawing Hoof","Thick Fur Tuft","Scar: Snout"]},{"n":"Woodland Caribou","e":0,"lv":[2,12],"st":["Speed","Wisdom"],"mo":["Large prey","Prey"],"b":["Taiga"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Eyeless [Left]","Scar: Eyeless [Right]"]},{"n":"Woodland Caribou Herd","e":0,"lv":[4,14],"st":["Speed","Wisdom","Smarts"],"mo":["Group","Large prey","Prey"],"b":["Taiga"],"d":["Broken Antler","Caribou Antlers","Gnawing Hoof","Thick Fur Tuft","Scar: Forehead"]},{"n":"Yukon Wolf","e":0,"lv":[1,20],"st":["Wisdom"],"mo":[],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Skull","Wolf Tail"]},{"n":"Yukon Wolf Pack","e":0,"lv":[1,20],"st":["Strength","Speed","Wisdom"],"mo":["Group"],"b":["Tundra"],"d":["Canine Claw","Canine Fang","Wolf Pelt [Dark]","Wolf Pelt [Tawny]","Wolf Skull","Wolf Tail"]},{"n":"American Crocodile","e":1,"lv":[24,25],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Rainforest"],"d":["Crocodile Carcass","Crocodile Leg","Crocodile Skin","Crocodile Skull","Crocodile Tail","Scar: Throat"]},{"n":"Nanulak","e":1,"lv":[24,25],"st":["Strength","Wisdom"],"mo":["Fearless","Slow","Thick skin"],"b":["Glacier"],"d":["Bear Fangs","Bear Paw [Polar]","Bear Pelt [Polar]","Nanulak Skull","Thick Fur Tuft","Scar: Thigh Swipe [Left]","Scar: Thigh Swipe [Right]"]}],"enemyUnknownBiomes":[],"disp":["Aggressive","Friendly","Romantic","Stoic"],"moves":[{"n":"Bare Teeth","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Bark","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Bristle Fur","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Groom","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Growl","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Huff","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Lick Mouth","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Nuzzle","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Play Bow","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Raise Tail","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Relax Tail","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Sing","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Sniff","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Sniff Glands","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Snarl","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Stare Down","v":["Very Positive","Very Negative","Negative","Positive"]},{"n":"Touch Nose","v":["Negative","Positive","Very Positive","Very Negative"]},{"n":"Wag Tail","v":["Positive","Negative","Very Negative","Very Positive"]},{"n":"Whine","v":["Very Negative","Very Positive","Positive","Negative"]},{"n":"Zoomies","v":["Very Negative","Very Positive","Positive","Negative"]}],"roles":[{"n":"Hunter: Stalker","uses":["Smarts","Wisdom"],"how":"Proficiency rises by 1 for every hunt in this position and decays by 1 each rollover, so it only climbs on more than one hunt a day."},{"n":"Hunter: Chaser","uses":["Agility","Speed"],"how":"A wolf only gains proficiency for the first position it is assigned, checked stalker, then chaser, then finisher."},{"n":"Hunter: Finisher","uses":["Strength"],"how":"Stats matter more than proficiency or synergy, so levelling changes hunting success faster than anything else."},{"n":"Forager","uses":["Speed"],"how":"Brings back one or two herbs, plus one more at every 25 proficiency up to 75, so five at most. Winter takes one off. Speed divided by ten is minutes off the trip, up to ten."},{"n":"Scout","uses":["the biome's own stat"],"how":"How much of the bar one scout fills comes from the biome's difficulty, the scout's stats in that biome's stat, and their scouting proficiency."}],"fish":[["Alaska Blackfish",0,["Tundra","Glacier"],"",""],["Arctic Cisco",0,["Taiga","Tundra","Glacier"],"",""],["Arctic Lamprey",0,["Tundra","Glacier"],"",""],["Arroyo Chub",0,["Prairie","Desert","Swamp"],"",""],["Brook Stickleback",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Creek Chub",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Fallfish",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Firemouth Cichlid",0,["Swamp","Rainforest"],"",""],["Flame Chub",0,["Mountains","Prairie","Desert"],"",""],["Four-Eyed Fish",0,["Swamp","Rainforest"],"",""],["Green Sunfish",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Least Cisco",0,["Tundra","Glacier"],"",""],["Logperch",0,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Longear Sunfish",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Mummichog",0,["Taiga","Tundra","Glacier"],"",""],["Northern Hogsucker",0,["Mountains","Prairie","Desert"],"",""],["Northern Redbelly Dace",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Northern Studfish",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Northern Sunfish",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Orangespotted Sunfish",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Red Shiner",0,["Mountains","Prairie","Desert"],"",""],["Redeye Bass",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Redspotted Sunfish",0,["Desert","Swamp","Rainforest"],"",""],["Rio Grande Cichlid",0,["Prairie","Desert","Swamp"],"",""],["River Carpsucker",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["River Chub",0,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["River Goby",0,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Rusty Crayfish",0,["Grasslands","Mountains","Coniferous Forest"],"",""],["Sailfin Molly",0,["Desert","Swamp","Rainforest"],"",""],["Silver Lamprey",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Speckled Dace",0,["Prairie","Desert","Swamp"],"",""],["Swamp Darter",0,["Desert","Swamp","Rainforest"],"",""],["Tadpole Madtom",0,["Coniferous Forest","Taiga","Tundra"],"",""],["Threadfin Shad",0,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Three-Spined Stickleback",0,["Taiga","Tundra","Glacier"],"",""],["Wimple Piranha",0,["Swamp","Rainforest"],"",""],["Alewife",1,["Coniferous Forest","Taiga","Tundra"],"",""],["Arctic Grayling",1,["Tundra","Glacier"],"",""],["Arctic Whitefish",1,["Tundra","Glacier"],"twilight",""],["Bluegill",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Brook Trout",1,["Grasslands","Mountains","Coniferous Forest"],"day",""],["Coastal Cutthroat Trout",1,["Taiga","Tundra","Glacier"],"",""],["Common Shiner",1,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Desert Sucker",1,["Prairie","Desert","Swamp"],"",""],["Flathead Mullet",1,["Desert","Swamp","Rainforest"],"day",""],["Flier",1,["Desert","Swamp","Rainforest"],"",""],["Freshwater Drum",1,["Coniferous Forest","Taiga","Tundra"],"day",""],["Golden Redhorse",1,["Mountains","Prairie","Desert"],"",""],["Goldeye",1,["Coniferous Forest","Taiga","Tundra"],"",""],["Jaguar Cichlid",1,["Swamp","Rainforest"],"",""],["Lake Whitefish",1,["Taiga","Tundra","Glacier"],"wet",""],["Mountain Sucker",1,["Grasslands","Mountains","Coniferous Forest"],"",""],["Mud Shad",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"",""],["Peamouth",1,["Taiga","Tundra","Glacier"],"",""],["Perch",1,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Quillback",1,["Grasslands","Deciduous Forest","Mountains"],"",""],["Redbreast Sunfish",1,["Deciduous Forest","Riparian Woodland","Prairie"],"",""],["Redear Sunfish",1,["Desert","Swamp","Rainforest"],"",""],["Round Whitefish",1,["Tundra","Glacier"],"",""],["Sacramento Blackfish",1,["Prairie","Desert","Swamp"],"",""],["Sauger",1,["Riparian Woodland","Coniferous Forest","Taiga"],"",""],["Shad",1,["Grasslands","Deciduous Forest","Mountains"],"wet",""],["Shoal Bass",1,["Swamp","Rainforest"],"",""],["Shorthead Redhorse",1,["Mountains","Prairie","Desert"],"",""],["Signal Crayfish",1,["Grasslands","Mountains","Coniferous Forest"],"",""],["Smallmouth Bass",1,["Riparian Woodland","Coniferous Forest","Taiga"],"day",""],["Spotted Gar",1,["Grasslands","Deciduous Forest","Mountains"],"",""],["Spotted Shovelnose Catfish",1,["Swamp","Rainforest"],"night",""],["Warmouth",1,["Mountains","Prairie","Desert"],"day",""],["White Crappie",1,["Grasslands","Deciduous Forest","Riparian Woodland"],"twilight",""],["Yaqui Sucker",1,["Prairie","Desert","Swamp"],"night",""],["Yellow Bass",1,["Deciduous Forest","Riparian Woodland","Prairie"],"day",""],["Bering Cisco",2,["Glacier"],"",""],["Bigmouth Buffalo",2,["Deciduous Forest"],"",""],["Black Buffalo",2,["Coniferous Forest"],"day",""],["Blue Catfish",2,["Deciduous Forest"],"",""],["Blue Sucker",2,["Riparian Woodland"],"",""],["Bonytail Chub",2,["Desert"],"",""],["Bowfin",2,["Tundra"],"night",""],["Brown Bullhead",2,["Taiga"],"night",""],["Bull Trout",2,["Mountains"],"night",""],["Carp",2,["Grasslands"],"night",""],["Chain Pickerel",2,["Grasslands"],"",""],["Chum Salmon",2,["Taiga"],"",""],["Colorado River Cutthroat Trout",2,["Mountains"],"",""],["Flathead Catfish",2,["Riparian Woodland"],"night",""],["Flatwhiskered Catfish",2,["Rainforest"],"",""],["Lake Trout",2,["Glacier"],"day",""],["Largemouth Bass",2,["Swamp"],"twilight",""],["Longnose Sucker",2,["Tundra"],"",""],["Mayan Sea Catfish",2,["Rainforest"],"",""],["Mexican Golden Trout",2,["Rainforest"],"day",""],["Mountain Whitefish",2,["Mountains"],"",""],["Nelma",2,["Tundra"],"",""],["Pink Salmon",2,["Coniferous Forest"],"",""],["Rio Grande Cutthroat Trout",2,["Desert"],"day",""],["Rock Bass",2,["Grasslands"],"",""],["Roundtail Chub",2,["Desert"],"",""],["Shortnose Gar",2,["Prairie"],"",""],["Silver Redhorse",2,["Coniferous Forest"],"",""],["Smallmouth Buffalo",2,["Prairie"],"night",""],["Sockeye Salmon",2,["Taiga"],"",""],["Spotted Bass",2,["Swamp"],"",""],["Suwannee Bass",2,["Swamp"],"",""],["Twohorn Sculpin",2,["Glacier"],"wet",""],["Walleye",2,["Deciduous Forest"],"night",""],["White Bass",2,["Riparian Woodland"],"",""],["Yellow Bullhead",2,["Prairie"],"",""],["American Eel",3,["Tundra"],"night",""],["Apache Trout",3,["Coniferous Forest"],"twilight",""],["Arctic Char",3,["Glacier"],"",""],["Athabasca Rainbow Trout",3,["Mountains"],"day",""],["Atlantic Salmon",3,["Glacier"],"day",""],["Big Sandy Crayfish",3,["Riparian Woodland"],"day",""],["Bighead Carp",3,["Deciduous Forest"],"twilight",""],["Black Bullhead",3,["Grasslands"],"night",""],["Black Carp",3,["Coniferous Forest"],"night",""],["Blind Swamp Eel",3,["Swamp"],"night",""],["Broad Whitefish",3,["Glacier"],"twilight",""],["Burbot",3,["Grasslands"],"twilight",""],["Cavefish",3,["Rainforest"],"night",""],["Channel Catfish",3,["Prairie"],"twilight",""],["Florida Gar",3,["Swamp"],"",""],["Gila Trout",3,["Coniferous Forest"],"",""],["Grass Pickerel",3,["Grasslands"],"",""],["Kokanee Salmon",3,["Tundra"],"twilight",""],["Mudpuppy",3,["Mountains"],"night",""],["Muskellunge",3,["Taiga"],"night",""],["Northern Cavefish",3,["Prairie"],"night",""],["Northern Pikeminnow",3,["Prairie"],"",""],["Northern Snakehead",3,["Taiga"],"twilight",""],["Painted Turtle",3,["Deciduous Forest"],"day",""],["Pirapitinga",3,["Swamp"],"wet",""],["Rainbow Darter",3,["Riparian Woodland"],"twilight",""],["Razorback Sucker",3,["Desert"],"",""],["Redfin Pickerel",3,["Riparian Woodland"],"",""],["Redtail Catfish",3,["Rainforest"],"wet",""],["Sacramento Pikeminnow",3,["Desert"],"twilight",""],["Sea-Run Brook Trout",3,["Tundra"],"",""],["Tropical Gar",3,["Rainforest"],"day",""],["Westslope Cutthroat Trout",3,["Taiga"],"",""],["White Bullhead",3,["Deciduous Forest"],"",""],["Yaqui Catfish",3,["Desert"],"night",""],["Yellowstone Cutthroat Trout",3,["Mountains"],"",""],["Alligator Gar",4,["Swamp"],"night","Food"],["Alligator Snapping Turtle",4,["Riparian Woodland"],"day","Amusement"],["Atlantic Sturgeon",4,["Grasslands"],"twilight","Food"],["Axolotl",4,["Desert"],"twilight","Amusement"],["Baby Alligator",4,["Swamp"],"wet","Food"],["Baby Crocodile",4,["Rainforest"],"wet","Food"],["Black Spot Piranha",4,["Rainforest"],"twilight","Food"],["Bog Turtle",4,["Tundra"],"day","Amusement"],["Bull Shark",4,["Riparian Woodland"],"wet","Food"],["Bullfrog",4,["Grasslands"],"wet","Amusement"],["California Newt",4,["Desert"],"wet","Amusement"],["Chinook Salmon",4,["Mountains"],"day","Food"],["Coho Salmon",4,["Tundra"],"wet","Food"],["Colorado Pikeminnow",4,["Desert"],"day","Food"],["Common Snapping Turtle",4,["Deciduous Forest"],"day","Food"],["Grass Carp",4,["Prairie"],"day","Food"],["Green Sturgeon",4,["Coniferous Forest"],"night","Food"],["Greenland Shark",4,["Glacier"],"night","Food"],["Gulf Sturgeon",4,["Swamp"],"twilight","Food"],["Hellbender",4,["Mountains"],"twilight","Food"],["Lake Sturgeon",4,["Grasslands"],"day","Food"],["Longnose Gar",4,["Riparian Woodland"],"night","Food"],["Northern Pike",4,["Taiga"],"day","Food"],["Northern Red-Bellied Cooter",4,["Deciduous Forest"],"twilight","Amusement"],["Paddlefish",4,["Prairie"],"wet","Food"],["Pallid Sturgeon",4,["Prairie"],"twilight","Food"],["Red King Crab",4,["Glacier"],"wet","Food"],["Rough-Skinned Newt",4,["Mountains"],"wet","Amusement"],["Seal Pup",4,["Glacier"],"twilight","Food"],["Shovelnose Sturgeon",4,["Deciduous Forest"],"wet","Food"],["Spotted Turtle",4,["Coniferous Forest"],"twilight","Amusement"],["Tambaqui",4,["Rainforest"],"day","Food"],["Tiger Muskie",4,["Taiga"],"wet","Food"],["Western Pond Turtle",4,["Coniferous Forest"],"wet","Amusement"],["White Sturgeon",4,["Tundra"],"night","Food"],["Wood Turtle",4,["Taiga"],"twilight","Amusement"]],"fishOddConditions":[]};
   /* @guides-end */
 
   // Genetics facts from the Grouse House Wiki. Regenerate with: python tools/export_genetics.py
   /* @genetics-begin: generated by tools/export_genetics.py, do not edit by hand */
-  const GENETICS = {"exported":"2026-11-20","wiki":"https://grousehouse.wiki/","bases":{"abomination":{"n":"Abomination","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"abyssal":{"n":"Abyssal","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"acanthite":{"n":"Acanthite","g":"Monochrome Medium II","b":1},"achilles":{"n":"Achilles","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"acid":{"n":"Acid","g":"Special Light","b":1,"c":["Arkose","Rain"]},"agave":{"n":"Agave","g":"Cool Dark I"},"airglow":{"n":"Airglow","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"akhlut":{"n":"Akhlut","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"almond":{"n":"Almond","g":"Muted Light II"},"amaroq":{"n":"Amaroq","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"amber":{"n":"Amber","g":"Muted Dark I"},"amor":{"n":"Amor","g":"Special Medium","a":1,"s":"February [The Matchmaker]"},"anamchara":{"n":"Anamchara","g":"Special Light","a":1,"s":"November [Coigreach]"},"annwn":{"n":"Annwn","g":"Special Dark","a":1,"s":"November [Coigreach]"},"antler":{"n":"Antler","g":"Muted Medium II","b":1},"antumbra":{"n":"Antumbra","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"aotrom":{"n":"Aotrom","g":"Special Light","a":1,"s":"November [Coigreach]"},"apex":{"n":"Apex","g":"Cool Dark III","b":1},"apparition":{"n":"Apparition","g":"Special Light","a":1,"s":"October [Halloween Spectacle]"},"apricot":{"n":"Apricot","g":"Muted Light I"},"aquamarine":{"n":"Aquamarine","g":"Cool Light I","b":1},"argent":{"n":"Argent","g":"Monochrome Light III","b":1},"arkose":{"n":"Arkose","g":"Warm Light II","b":1},"artemis":{"n":"Artemis","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"arthia":{"n":"Arthia","g":"Special Dark","b":1,"c":["Artemis","Cynthia"],"cn":1},"ashen":{"n":"Ashen","g":"Monochrome Medium I"},"aspen":{"n":"Aspen","g":"Muted Light I","b":1},"auburn":{"n":"Auburn","g":"Warm Dark II","b":1},"badger":{"n":"Badger","g":"Muted Medium III","a":1,"s":"Crafted Applicators"},"beast":{"n":"Beast","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"bedrock":{"n":"Bedrock","g":"Monochrome Dark II","b":1},"beige":{"n":"Beige","g":"Muted Light I"},"beryl":{"n":"Beryl","g":"Cool Medium I","b":1},"biform":{"n":"Biform","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"biochar":{"n":"Biochar","g":"Special Dark","b":1,"c":["Nightshade","Sphalerite"]},"biotite":{"n":"Biotite","g":"Monochrome Dark II"},"birch":{"n":"Birch","g":"Monochrome Medium I"},"black":{"n":"Black","g":"Monochrome Dark I"},"blonde":{"n":"Blonde","g":"Muted Medium II","b":1},"blue":{"n":"Blue","g":"Cool Medium I"},"blueschist":{"n":"Blueschist","g":"Cool Dark III","b":1},"brass":{"n":"Brass","g":"Warm Medium I","b":1},"bronze":{"n":"Bronze","g":"Muted Dark III","b":1},"brown":{"n":"Brown","g":"Warm Dark I"},"buff":{"n":"Buff","g":"Muted Light II"},"caelum":{"n":"Caelum","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"calcite":{"n":"Calcite","g":"Warm Light II"},"caramel":{"n":"Caramel","g":"Muted Dark I"},"caribou":{"n":"Caribou","g":"Monochrome Medium III","a":1,"s":"Crafted Applicators"},"cedar":{"n":"Cedar","g":"Warm Medium I","b":1},"cerulean":{"n":"Cerulean","g":"Cool Medium I","b":1},"chert":{"n":"Chert","g":"Monochrome Medium II"},"chestnut":{"n":"Chestnut","g":"Muted Dark I","b":1},"chocolate":{"n":"Chocolate","g":"Muted Dark I"},"chromium":{"n":"Chromium","g":"Monochrome Light III","b":1},"chrysoberyl":{"n":"Chrysoberyl","g":"Cool Light II"},"clover":{"n":"Clover","g":"Special Medium","a":1,"s":"November [Coigreach]"},"cocoa":{"n":"Cocoa","g":"Muted Dark II","b":1},"collagen":{"n":"Collagen","g":"Special Medium","b":1,"c":["Antler","Tide"]},"coot":{"n":"Coot","g":"Cool Dark II","b":1},"coquina":{"n":"Coquina","g":"Warm Light I","b":1},"corrosion":{"n":"Corrosion","g":"Muted Medium II","b":1},"corrupt":{"n":"Corrupt","g":"Special Dark","a":1,"s":"October [Halloween Spectacle]"},"corundum":{"n":"Corundum","g":"Warm Dark III","b":1},"crayfish":{"n":"Crayfish","g":"Special Dark","b":1,"c":["Auburn","Denim"]},"cream":{"n":"Cream","g":"Muted Medium I"},"cream darker":{"n":"Cream Darker","g":"Muted Medium I"},"cream lighter":{"n":"Cream Lighter","g":"Muted Light I"},"crocus":{"n":"Crocus","g":"Special Medium","b":1,"c":["Malachite","Saffron"]},"cryptid":{"n":"Cryptid","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"crystal":{"n":"Crystal","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"cupcake":{"n":"Cupcake","g":"Special Light","b":1,"c":["Lavender","Rime"]},"cynthia":{"n":"Cynthia","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"dark brown":{"n":"Dark Brown","g":"Muted Dark I"},"dark crystal":{"n":"Dark Crystal","g":"Special Medium","b":1,"c":["Crystal","Umbra"],"cn":1},"dark fawn":{"n":"Dark Fawn","g":"Muted Dark I","b":1},"denim":{"n":"Denim","g":"Cool Dark II","b":1},"diaelum":{"n":"Diaelum","g":"Special Light","b":1,"c":["Caelum","Diana"],"cn":1},"diana":{"n":"Diana","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"dinar":{"n":"Dinar","g":"Warm Dark II"},"diopside":{"n":"Diopside","g":"Cool Dark I","b":1},"diorite":{"n":"Diorite","g":"Cool Medium II"},"doubloon":{"n":"Doubloon","g":"Warm Medium II","b":1},"dravite":{"n":"Dravite","g":"Warm Dark II"},"ducat":{"n":"Ducat","g":"Warm Light II"},"dust":{"n":"Dust","g":"Monochrome Light I"},"ebony":{"n":"Ebony","g":"Muted Dark II"},"faelcu":{"n":"Faelcu","g":"Special Dark","a":1,"s":"November [Coigreach]"},"fawn":{"n":"Fawn","g":"Muted Medium I","b":1},"febris":{"n":"Febris","g":"Special Light","b":1,"c":["Isabel","Vapor"]},"feldspar":{"n":"Feldspar","g":"Muted Light II"},"fenestra":{"n":"Fenestra","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"flint":{"n":"Flint","g":"Monochrome Medium III","b":1},"fossil":{"n":"Fossil","g":"Special Light","a":1,"s":"Crafted Applicators"},"fox":{"n":"Fox","g":"Warm Medium III","a":1,"s":"Crafted Applicators"},"fuath":{"n":"Fuath","g":"Special Medium","a":1,"s":"November [Coigreach]"},"fulica":{"n":"Fulica","g":"Special Dark","b":1,"c":["Coot","Lupin"]},"gaelach":{"n":"Gaelach","g":"Special Medium","a":1,"s":"November [Coigreach]"},"galena":{"n":"Galena","g":"Cool Medium II"},"ghost":{"n":"Ghost","g":"Special Light","a":1,"s":"October [Halloween Spectacle]"},"giallo antico":{"n":"Giallo Antico","g":"Special Medium","b":1,"c":["Marble","Xanthic"]},"glaucous":{"n":"Glaucous","g":"Cool Light I"},"glownoise":{"n":"Glownoise","g":"Special Medium","b":1,"c":["Airglow","Turquoise"],"cn":1},"gold":{"n":"Gold","g":"Warm Medium I"},"gold darker":{"n":"Gold Darker","g":"Warm Medium I"},"gold lighter":{"n":"Gold Lighter","g":"Warm Light I"},"goldenrod":{"n":"Goldenrod","g":"Warm Light I"},"gravel":{"n":"Gravel","g":"Monochrome Medium I","b":1},"gray":{"n":"Gray","g":"Monochrome Dark I"},"gray darker":{"n":"Gray Darker","g":"Monochrome Dark I","b":1},"gray lighter":{"n":"Gray Lighter","g":"Monochrome Medium I","b":1},"greisen":{"n":"Greisen","g":"Muted Light II","b":1},"grossular":{"n":"Grossular","g":"Warm Light II","b":1},"grulla":{"n":"Grulla","g":"Cool Medium III","b":1},"guilder":{"n":"Guilder","g":"Special Medium","b":1,"c":["Blonde","Doubloon"]},"gwyrdd":{"n":"Gwyrdd","g":"Special Light","a":1,"s":"November [Coigreach]"},"hadal":{"n":"Hadal","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"hecate":{"n":"Hecate","g":"Special Dark","a":1,"s":"October [Halloween Spectacle]"},"henna":{"n":"Henna","g":"Warm Dark I","b":1},"hestia":{"n":"Hestia","g":"Special Medium","a":1,"s":"February [The Matchmaker]"},"honey":{"n":"Honey","g":"Muted Medium I"},"honeydew":{"n":"Honeydew","g":"Cool Light I"},"hornfels":{"n":"Hornfels","g":"Muted Dark III","b":1},"howlite":{"n":"Howlite","g":"Monochrome Medium I"},"hurricane":{"n":"Hurricane","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"hydrangea":{"n":"Hydrangea","g":"Special Dark","a":1,"s":"February [The Matchmaker]"},"iridium":{"n":"Iridium","g":"Monochrome Dark III","b":1},"iron":{"n":"Iron","g":"Monochrome Dark III","b":1},"isabel":{"n":"Isabel","g":"Muted Light II","b":1},"jacinthe":{"n":"Jacinthe","g":"Warm Light II","b":1},"jet":{"n":"Jet","g":"Monochrome Dark I"},"khaki":{"n":"Khaki","g":"Cool Medium I"},"kin":{"n":"Kin","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"koma":{"n":"Koma","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"larimar":{"n":"Larimar","g":"Cool Light III","b":1},"lavender":{"n":"Lavender","g":"Cool Light II","b":1},"leucippus":{"n":"Leucippus","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"lilac":{"n":"Lilac","g":"Cool Dark II"},"lily":{"n":"Lily","g":"Muted Medium III","b":1},"liver":{"n":"Liver","g":"Warm Dark I"},"losna":{"n":"Losna","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"luna":{"n":"Luna","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"lupin":{"n":"Lupin","g":"Muted Dark II","b":1},"lynx":{"n":"Lynx","g":"Monochrome Light III","a":1,"s":"Crafted Applicators"},"magnolia":{"n":"Magnolia","g":"Warm Light I"},"malachite":{"n":"Malachite","g":"Cool Medium II","b":1},"maltese":{"n":"Maltese","g":"Cool Medium II","b":1},"marble":{"n":"Marble","g":"Monochrome Medium II","b":1},"marengo":{"n":"Marengo","g":"Cool Dark I"},"marsh":{"n":"Marsh","g":"Cool Dark II"},"megalodon":{"n":"Megalodon","g":"Cool Medium III","b":1},"melchior":{"n":"Melchior","g":"Monochrome Light II","b":1},"meniscus":{"n":"Meniscus","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"merged":{"n":"Merged","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"mineral":{"n":"Mineral","g":"Monochrome Light I","b":1},"mirage":{"n":"Mirage","g":"Cool Light I"},"mist":{"n":"Mist","g":"Cool Light I","b":1},"mojave":{"n":"Mojave","g":"Warm Medium III","b":1},"monster":{"n":"Monster","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"moondust":{"n":"Moondust","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"moonlight":{"n":"Moonlight","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"moonloss":{"n":"Moonloss","g":"Special Dark","b":1,"c":["Losna","Moonlight"],"cn":1},"moss":{"n":"Moss","g":"Special Dark","a":1,"s":"November [Coigreach]"},"narwhal":{"n":"Narwhal","g":"Cool Medium III","a":1,"s":"Crafted Applicators"},"nepheline":{"n":"Nepheline","g":"Monochrome Light II"},"nightchill":{"n":"Nightchill","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"nightform":{"n":"Nightform","g":"Special Medium","b":1,"c":["Biform","Nightchill"],"cn":1},"nightshade":{"n":"Nightshade","g":"Cool Dark II","b":1},"nocturne":{"n":"Nocturne","g":"Cool Dark II"},"obsidian":{"n":"Obsidian","g":"Monochrome Dark II","b":1},"odium":{"n":"Odium","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"onyx":{"n":"Onyx","g":"Monochrome Dark II"},"opal":{"n":"Opal","g":"Cool Light III","b":1},"oroide":{"n":"Oroide","g":"Muted Dark II"},"pale":{"n":"Pale","g":"Cool Light II"},"peach":{"n":"Peach","g":"Muted Light II","b":1},"pearl":{"n":"Pearl","g":"Muted Medium III","b":1},"pecan":{"n":"Pecan","g":"Muted Dark II"},"penumbra":{"n":"Penumbra","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"pewter":{"n":"Pewter","g":"Monochrome Dark II"},"piasa":{"n":"Piasa","g":"Warm Light III","b":1},"pumice":{"n":"Pumice","g":"Monochrome Dark I","b":1},"pyrope":{"n":"Pyrope","g":"Warm Dark III","b":1},"quartz":{"n":"Quartz","g":"Monochrome Light I","b":1},"rain":{"n":"Rain","g":"Cool Light II","b":1},"realgar":{"n":"Realgar","g":"Warm Dark III","b":1},"red":{"n":"Red","g":"Warm Medium I"},"reef":{"n":"Reef","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"rime":{"n":"Rime","g":"Monochrome Light II","b":1},"ruby cocoa":{"n":"Ruby Cocoa","g":"Special Dark","b":1,"c":["Cocoa","Sarder"]},"rufous":{"n":"Rufous","g":"Warm Dark II","b":1},"russet":{"n":"Russet","g":"Warm Dark II"},"rust":{"n":"Rust","g":"Warm Medium II"},"rusticle":{"n":"Rusticle","g":"Special Medium","b":1,"c":["Acanthite","Corrosion"]},"saffron":{"n":"Saffron","g":"Warm Medium II","b":1},"salt":{"n":"Salt","g":"Monochrome Light II","b":1},"sandy":{"n":"Sandy","g":"Muted Medium II"},"sap":{"n":"Sap","g":"Special Dark","b":1,"c":["Obsidian","Rufous"]},"sappho":{"n":"Sappho","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"saprolite":{"n":"Saprolite","g":"Special Dark","b":1,"c":["Bedrock","Sepia"]},"sarder":{"n":"Sarder","g":"Warm Dark II","b":1},"seal":{"n":"Seal","g":"Muted Dark III","b":1},"seed":{"n":"Seed","g":"Special Light","b":1,"c":["Melchior","Peach"]},"selene":{"n":"Selene","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"selunia":{"n":"Selunia","g":"Special Light","b":1,"c":["Luna","Selene"],"cn":1},"sepia":{"n":"Sepia","g":"Muted Dark II","b":1},"serpentine":{"n":"Serpentine","g":"Cool Dark III","b":1},"shell":{"n":"Shell","g":"Muted Light I","b":1},"sidhe":{"n":"Sidhe","g":"Special Dark","a":1,"s":"November [Coigreach]"},"silica":{"n":"Silica","g":"Special Light","b":1,"c":["Greisen","Grossular"]},"silver":{"n":"Silver","g":"Monochrome Medium II"},"sionnach":{"n":"Sionnach","g":"Special Dark","a":1,"s":"November [Coigreach]"},"siqoq":{"n":"Siqoq","g":"Monochrome Light II"},"skarn":{"n":"Skarn","g":"Cool Dark I"},"skull":{"n":"Skull","g":"Warm Light III","a":1,"s":"Crafted Applicators"},"sky":{"n":"Sky","g":"Cool Light II"},"slate":{"n":"Slate","g":"Monochrome Dark III","b":1},"smoked salt":{"n":"Smoked Salt","g":"Special Light","b":1,"c":["Jacinthe","Salt"]},"snakeroot":{"n":"Snakeroot","g":"Cool Medium I"},"snow":{"n":"Snow","g":"Monochrome Light I"},"sphalerite":{"n":"Sphalerite","g":"Monochrome Dark II","b":1},"spore":{"n":"Spore","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"squid":{"n":"Squid","g":"Cool Light III","b":1},"steel blue":{"n":"Steel Blue","g":"Special Medium","b":1,"c":["Maltese","Steele"]},"steele":{"n":"Steele","g":"Monochrome Medium II","b":1},"sterling":{"n":"Sterling","g":"Monochrome Medium II"},"storm":{"n":"Storm","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"striped flint":{"n":"Striped Flint","g":"Monochrome Medium III","b":1},"sulphur":{"n":"Sulphur","g":"Warm Medium II"},"tawny":{"n":"Tawny","g":"Warm Medium II"},"teardrop":{"n":"Teardrop","g":"Muted Light III","b":1},"tempest":{"n":"Tempest","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"tide":{"n":"Tide","g":"Cool Medium II","b":1},"titanium":{"n":"Titanium","g":"Monochrome Light II"},"tobacco":{"n":"Tobacco","g":"Cool Dark I","b":1},"tombac":{"n":"Tombac","g":"Warm Light III","b":1},"topaz":{"n":"Topaz","g":"Cool Medium III","b":1},"tuff":{"n":"Tuff","g":"Muted Medium II"},"tumbleweed":{"n":"Tumbleweed","g":"Warm Light I","b":1},"tungsten":{"n":"Tungsten","g":"Cool Medium II"},"turquoise":{"n":"Turquoise","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"typhoon":{"n":"Typhoon","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"umbra":{"n":"Umbra","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"uumavoq":{"n":"Uumavoq","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"vanilla":{"n":"Vanilla","g":"Muted Medium II"},"vapor":{"n":"Vapor","g":"Cool Light II","b":1},"walnut":{"n":"Walnut","g":"Warm Dark I","b":1},"white":{"n":"White","g":"Monochrome Light I"},"willow":{"n":"Willow","g":"Muted Medium I","b":1},"windstorm":{"n":"Windstorm","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"wisp":{"n":"Wisp","g":"Special Light","a":1,"s":"November [Coigreach]"},"wulfenite":{"n":"Wulfenite","g":"Warm Medium III","b":1},"xanthic":{"n":"Xanthic","g":"Warm Medium II","b":1},"yellow":{"n":"Yellow","g":"Warm Light II"},"zircon":{"n":"Zircon","g":"Muted Light III","b":1},"pennant":{"n":"Pennant","g":"Special Light","b":1,"c":["Penumbra","Antumbra"],"cn":1,"an":"Lunar Dreams #70, 20 November 2026"}},"eyes":{"albedo":{"n":"Albedo","f":["Amber","Blue","Orange","Selenelion"],"s":"Lunar Dreams applicator","a":1},"amber":{"n":"Amber","f":["Brown","Gold","Hazel","Orange","Yellow"],"s":"Customization"},"anam":{"n":"Anam","f":["Biophoton","Fae","Mint","Red","Yellow"],"s":"Coigreach applicator","a":1},"astrum":{"n":"Astrum","f":["Black","Blue","Ice","Red"],"s":"Lunar Dreams applicator","a":1},"azure":{"n":"Azure","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"beaver moon":{"n":"Beaver Moon","f":["Amber","Orange","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"bioluminescent blue":{"n":"Bioluminescent Blue","f":["Black","Blue"],"s":"Lunar Dreams applicator","a":1},"bioluminescent indigo":{"n":"Bioluminescent Indigo","f":["Black","Blue","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"bioluminescent teal":{"n":"Bioluminescent Teal","f":["Blue","Green","Ice"],"s":"Lunar Dreams applicator","a":1},"biophoton":{"n":"Biophoton","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"bismuth":{"n":"Bismuth","f":["Blue","Green","Indigo","Lavender","Purple","Red","Sapphire","Violet"],"s":"Raffle Studs","b":1},"black":{"n":"Black","f":["Gray","Red","White"],"s":"Customization"},"blend":{"n":"Blend","f":["Green","Hazel","Olive"],"s":"Cataclysms applicator","a":1},"blood eclipse":{"n":"Blood Eclipse","f":["Black","Copper","Red"],"s":"Lunar Dreams applicator","a":1},"blood moon":{"n":"Blood Moon","f":["Black","Bloodhound","Red"],"s":"Lunar Dreams applicator","a":1},"bloodhound":{"n":"Bloodhound","f":["Red","White"],"s":"Raffle Studs","b":1},"blue":{"n":"Blue","f":["Gray","Gray Blue","Olive"],"s":"NBW"},"blue moon":{"n":"Blue Moon","f":["Black","Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"bone":{"n":"Bone","f":["Amber","Brown","White","Yellow"],"s":"Crafted applicator","a":1},"brown":{"n":"Brown","f":["Orange","Yellow"],"s":"NBW"},"calamity":{"n":"Calamity","f":["Blue","Gray","Olive"],"s":"Cataclysms applicator","a":1},"carapace":{"n":"Carapace","f":["Amber","Brown","Orange"],"s":"Crafted applicator","a":1},"cetacean":{"n":"Cetacean","f":["Black","Red"],"s":"Crafted applicator","a":1},"changeling":{"n":"Changeling","f":["Black","Gray","Red"],"s":"Coigreach applicator","a":1},"charged blue moon":{"n":"Charged Blue Moon","f":["Blue Moon","Green","Ice","Electric Green"],"s":"Lunar Dreams applicator","a":1},"chestnut brown":{"n":"Chestnut Brown","f":["Amber","Black","Brown"],"s":"Special NBWs"},"circadian":{"n":"Circadian","f":["Black","Brown","Enzyme","Green","Mint","Red"],"s":"Lunar Dreams applicator","a":1},"clay":{"n":"Clay","f":["Amber","Brown","Orange","White"],"s":"Customization"},"cold":{"n":"Cold","f":["Azure","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"cold moon":{"n":"Cold Moon","f":["Azure","Blue","Cold","Frost","Ice","White"],"s":"Lunar Dreams applicator","a":1},"copper":{"n":"Copper","f":["Amber","Brown","Orange"],"s":"Special NBWs"},"crescent":{"n":"Crescent","f":["Azure","Blue","Insomnium","Lumino","Lux","Sickle Moon"],"s":"Lunar Dreams applicator","a":1},"crotalus":{"n":"Crotalus","f":["Brown","Clay","Gray","White"],"s":"Crafted applicator","a":1},"cryptid":{"n":"Cryptid","f":["Black","Red"],"s":"Cataclysms applicator","a":1},"dark eclipse":{"n":"Dark Eclipse","f":["Black","Smoke","White"],"s":"Lunar Dreams applicator","a":1},"dark glass":{"n":"Dark Glass","f":["Black","Gray","Red"],"s":"Special NBWs"},"dark hazel":{"n":"Dark Hazel","f":["Black","Brown","Hazel","Olive"],"s":"Raffle Studs","b":1},"dorchas":{"n":"Dorchas","f":["Bioluminescent Teal","Black","Green","Mint"],"s":"Coigreach applicator","a":1},"dust":{"n":"Dust","f":["Black","Brown","Gray","Orange"],"s":"Raffle Studs","b":1},"electric blue":{"n":"Electric Blue","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"electric green":{"n":"Electric Green","f":["Green","Olive"],"s":"Lunar Dreams applicator","a":1},"electric pink":{"n":"Electric Pink","f":["Blue","Purple","Red"],"s":"Lunar Dreams applicator","a":1},"electric white":{"n":"Electric White","f":["White","Gray"],"s":"Lunar Dreams applicator","a":1},"enzyme":{"n":"Enzyme","f":["Blue","Brown","Ice","Orange"],"s":"Lunar Dreams applicator","a":1},"essence - dream":{"n":"Essence - Dream","f":["Blue","Green","Ice","Purple","Red"],"s":"Lunar Dreams applicator","a":1},"fae":{"n":"Fae","f":["Green","Hazel","Red"],"s":"Coigreach applicator","a":1},"fearsome":{"n":"Fearsome","f":["Black","Red"],"s":"Cataclysms applicator","a":1},"fox":{"n":"Fox","f":["Amber","Brown","Hazel","Orange"],"s":"Crafted applicator","a":1},"frenzy":{"n":"Frenzy","f":["Blue","Red","Yellow"],"s":"Cataclysms applicator","a":1},"frost":{"n":"Frost","f":["Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"fungi":{"n":"Fungi","f":["Purple","Violet","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"glass":{"n":"Glass","f":["Blue","Brown","Green"],"s":"Special NBWs"},"goat sucker":{"n":"Goat Sucker","f":["Orange","Red","White"],"s":"Cataclysms applicator","a":1},"gold":{"n":"Gold","f":["Amber","Pale Gold","Yellow"],"s":"Customization"},"gray":{"n":"Gray","f":["Blue","Gray Blue","Gray Green","Olive"],"s":"NBW"},"gray blue":{"n":"Gray Blue","f":["Blue","Gray"],"s":"NBW"},"gray green":{"n":"Gray Green","f":["Gray","Olive"],"s":"NBW"},"green":{"n":"Green","f":["Blue","Hazel","Gray","Ice Green","Olive"],"s":"Customization"},"halo":{"n":"Halo","f":["Black","White"],"s":"Lunar Dreams applicator","a":1},"hazel":{"n":"Hazel","f":["Amber","Brown","Green","Orange"],"s":"Customization"},"hetero amber & gray":{"n":"Hetero Amber & Gray","f":["Amber","Gray"],"s":"Breed-Only","b":1},"hetero azure & indigo":{"n":"Hetero Azure & Indigo","f":["Azure","Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent blue & bioluminescent indigo":{"n":"Hetero Bioluminescent Blue & Bioluminescent Indigo","f":["Bioluminescent Blue","Bioluminescent Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent blue & bioluminescent teal":{"n":"Hetero Bioluminescent Blue & Bioluminescent Teal","f":["Bioluminescent Blue","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent indigo & bioluminescent blue":{"n":"Hetero Bioluminescent Indigo & Bioluminescent Blue","f":["Bioluminescent Blue","Bioluminescent Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent indigo & bioluminescent teal":{"n":"Hetero Bioluminescent Indigo & Bioluminescent Teal","f":["Bioluminescent Indigo","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent teal & bioluminescent blue":{"n":"Hetero Bioluminescent Teal & Bioluminescent Blue","f":["Bioluminescent Blue","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent teal & bioluminescent indigo":{"n":"Hetero Bioluminescent Teal & Bioluminescent Indigo","f":["Bioluminescent Indigo","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero black & white":{"n":"Hetero Black & White","f":["Black","White"],"s":"Breed-Only","b":1},"hetero blue & brown":{"n":"Hetero Blue & Brown","f":["Blue","Brown"],"s":"Breed-Only","b":1},"hetero blue moon & violet":{"n":"Hetero Blue Moon & Violet","f":["Blue Moon","Violet"],"s":"Breed-Only","b":1},"hetero bone & smoke":{"n":"Hetero Bone & Smoke","f":["Bone","Smoke"],"s":"Breed-Only","b":1},"hetero brown & blue":{"n":"Hetero Brown & Blue","f":["Blue","Brown"],"s":"Breed-Only","b":1},"hetero cold & insomnium":{"n":"Hetero Cold & Insomnium","f":["Cold","Insomnium"],"s":"Breed-Only","b":1},"hetero electric blue & electric green":{"n":"Hetero Electric Blue & Electric Green","f":["Electric Blue","Electric Green"],"s":"Breed-Only","b":1},"hetero electric blue & electric pink":{"n":"Hetero Electric Blue & Electric Pink","f":["Electric Blue","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric blue & electric white":{"n":"Hetero Electric Blue & Electric White","f":["Electric Blue","Electric White"],"s":"Breed-Only","b":1},"hetero electric green & electric blue":{"n":"Hetero Electric Green & Electric Blue","f":["Electric Blue","Electric Green"],"s":"Breed-Only","b":1},"hetero electric green & electric pink":{"n":"Hetero Electric Green & Electric Pink","f":["Electric Green","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric green & electric white":{"n":"Hetero Electric Green & Electric White","f":["Electric Green","Electric White"],"s":"Breed-Only","b":1},"hetero electric pink & electric blue":{"n":"Hetero Electric Pink & Electric Blue","f":["Electric Blue","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric pink & electric green":{"n":"Hetero Electric Pink & Electric Green","f":["Electric Green","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric pink & electric white":{"n":"Hetero Electric Pink & Electric White","f":["Electric Pink","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric blue":{"n":"Hetero Electric White & Electric Blue","f":["Electric Blue","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric green":{"n":"Hetero Electric White & Electric Green","f":["Electric Green","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric pink":{"n":"Hetero Electric White & Electric Pink","f":["Electric Pink","Electric White"],"s":"Breed-Only","b":1},"hetero frost & somnium":{"n":"Hetero Frost & Somnium","f":["Frost","Somnium"],"s":"Breed-Only","b":1},"hetero gray & amber":{"n":"Hetero Gray & Amber","f":["Amber","Gray"],"s":"Breed-Only","b":1},"hetero green & yellow":{"n":"Hetero Green & Yellow","f":["Green","Yellow"],"s":"Breed-Only","b":1},"hetero hazel & husky":{"n":"Hetero Hazel & Husky","f":["Hazel","Husky"],"s":"Breed-Only","b":1},"hetero holly & novus":{"n":"Hetero Holly & Novus","f":["Holly","Novus"],"s":"Breed-Only","b":1},"hetero husky & hazel":{"n":"Hetero Husky & Hazel","f":["Hazel","Husky"],"s":"Breed-Only","b":1},"hetero indigo & azure":{"n":"Hetero Indigo & Azure","f":["Azure","Indigo"],"s":"Breed-Only","b":1},"hetero insomnium & cold":{"n":"Hetero Insomnium & Cold","f":["Cold","Insomnium"],"s":"Breed-Only","b":1},"hetero insomnium & saros":{"n":"Hetero Insomnium & Saros","f":["Insomnium","Saros"],"s":"Breed-Only","b":1},"hetero lumino & moonlight":{"n":"Hetero Lumino & Moonlight","f":["Lumino","Moonlight"],"s":"Breed-Only","b":1},"hetero lux & sapphire":{"n":"Hetero Lux & Sapphire","f":["Lux","Sapphire"],"s":"Breed-Only","b":1},"hetero moonglow & nightglow":{"n":"Hetero Moonglow & Nightglow","f":["Moonglow","Nightglow"],"s":"Breed-Only","b":1},"hetero moonlight & lumino":{"n":"Hetero Moonlight & Lumino","f":["Lumino","Moonlight"],"s":"Breed-Only","b":1},"hetero nightglow & moonglow":{"n":"Hetero Nightglow & Moonglow","f":["Moonglow","Nightglow"],"s":"Breed-Only","b":1},"hetero novus & holly":{"n":"Hetero Novus & Holly","f":["Holly","Novus"],"s":"Breed-Only","b":1},"hetero purple & saeculorum":{"n":"Hetero Purple & Saeculorum","f":["Purple","Saeculorum"],"s":"Breed-Only","b":1},"hetero red & storm":{"n":"Hetero Red & Storm","f":["Red","Storm"],"s":"Breed-Only","b":1},"hetero saeculorum & purple":{"n":"Hetero Saeculorum & Purple","f":["Purple","Saeculorum"],"s":"Breed-Only","b":1},"hetero sapphire & lux":{"n":"Hetero Sapphire & Lux","f":["Lux","Sapphire"],"s":"Breed-Only","b":1},"hetero saros & insomnium":{"n":"Hetero Saros & Insomnium","f":["Insomnium","Saros"],"s":"Breed-Only","b":1},"hetero selenelion & somnium":{"n":"Hetero Selenelion & Somnium","f":["Selenelion","Somnium"],"s":"Breed-Only","b":1},"hetero smoke & bone":{"n":"Hetero Smoke & Bone","f":["Bone","Smoke"],"s":"Breed-Only","b":1},"hetero somnium & frost":{"n":"Hetero Somnium & Frost","f":["Frost","Somnium"],"s":"Breed-Only","b":1},"hetero somnium & selenelion":{"n":"Hetero Somnium & Selenelion","f":["Selenelion","Somnium"],"s":"Breed-Only","b":1},"hetero storm & red":{"n":"Hetero Storm & Red","f":["Red","Storm"],"s":"Breed-Only","b":1},"hetero violet & blue moon":{"n":"Hetero Violet & Blue Moon","f":["Blue Moon","Violet"],"s":"Breed-Only","b":1},"hetero white & black":{"n":"Hetero White & Black","f":["Black","White"],"s":"Breed-Only","b":1},"hetero yellow & green":{"n":"Hetero Yellow & Green","f":["Green","Yellow"],"s":"Breed-Only","b":1},"hevl":{"n":"Hevl","f":["Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"holly":{"n":"Holly","f":["Green","Red","Olive"],"s":"Raffle Studs","b":1},"honey":{"n":"Honey","f":["Amber","Brown","Orange"],"s":"Special NBWs"},"horizon":{"n":"Horizon","f":["Black","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"hurricane":{"n":"Hurricane","f":["Blue","Gray","Red"],"s":"Cataclysms applicator","a":1},"husky":{"n":"Husky","f":["Blue","Ice","White"],"s":"Raffle Studs","b":1},"ice":{"n":"Ice","f":["Blue","Gray","Ice Blue","White"],"s":"Customization"},"ice blue":{"n":"Ice Blue","f":["Blue","Ice"],"s":"NBW"},"ice green":{"n":"Ice Green","f":["Green","Ice"],"s":"Customization"},"indigo":{"n":"Indigo","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"insomnium":{"n":"Insomnium","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"isuma":{"n":"Isuma","f":["Black","Gray","White"],"s":"Cataclysms applicator","a":1},"lavender":{"n":"Lavender","f":["Blue","Sapphire","Red","Violet"],"s":"Raffle Studs","b":1},"light glass":{"n":"Light Glass","f":["Clay","Ice","Yellow"],"s":"Special NBWs"},"luciferin":{"n":"Luciferin","f":["Black","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"lumino":{"n":"Lumino","f":["Blue","Green","Ice","Olive"],"s":"Lunar Dreams applicator","a":1},"luminosa":{"n":"Luminosa","f":["Black","Blue","Ice","White","Red"],"s":"Lunar Dreams applicator","a":1},"lunisolar":{"n":"Lunisolar","f":["Blue","Gray","Red","Violet"],"s":"Lunar Dreams applicator","a":1},"lux":{"n":"Lux","f":["Black","Blue"],"s":"Lunar Dreams applicator","a":1},"mascon":{"n":"Mascon","f":["Blue","Green","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"mercury":{"n":"Mercury","f":["Clay","Gray","Orange"],"s":"Special NBWs"},"metachrosis":{"n":"Metachrosis","f":["Azure","Blue","Red","Sapphire","Violet","Yellow"],"s":"Lunar Dreams applicator","a":1},"mint":{"n":"Mint","f":["Blue","Green","Ice","Yellow"],"s":"Raffle Studs","b":1},"missouri monster":{"n":"Missouri Monster","f":["Amber","Orange","Yellow"],"s":"Cataclysms applicator","a":1},"moonbeam":{"n":"Moonbeam","f":["Blue","Red","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"moonglow":{"n":"Moonglow","f":["Clay","Gray","Orange"],"s":"Lunar Dreams applicator","a":1},"moonlight":{"n":"Moonlight","f":["Blue","Black","Ice","White"],"s":"Lunar Dreams applicator","a":1},"moonshine":{"n":"Moonshine","f":["Amber","Blue","Black","Yellow"],"s":"Lunar Dreams applicator","a":1},"neomenia":{"n":"Neomenia","f":["Black","Lunisolar","Violet"],"s":"Lunar Dreams applicator","a":1},"neutrum":{"n":"Neutrum","f":["Black","Purple","White","Yellow"],"s":"The Matchmaker applicator","a":1},"nightglow":{"n":"Nightglow","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"novus":{"n":"Novus","f":["Blue","Dust","Storm"],"s":"Raffle Studs","b":1},"nox":{"n":"Nox","f":["Black","Blue","Red"],"s":"Lunar Dreams applicator","a":1},"olive":{"n":"Olive","f":["Blue","Gray","Gray Green"],"s":"NBW"},"orange":{"n":"Orange","f":["Brown","Yellow"],"s":"NBW"},"orchid":{"n":"Orchid","f":["Amber","Orange","Red"],"s":"The Matchmaker applicator","a":1},"pale gold":{"n":"Pale Gold","f":["Gold","Yellow"],"s":"NBW"},"pale red":{"n":"Pale Red","f":["Orange","Red"],"s":"Customization"},"passion":{"n":"Passion","f":["Blue","Green","Ice","Red"],"s":"The Matchmaker applicator","a":1},"photophore":{"n":"Photophore","f":["Black","Blue","Green","Moonshine","Orange","Yellow"],"s":"Lunar Dreams applicator","a":1},"puma":{"n":"Puma","f":["Green","Hazel","Olive"],"s":"Crafted applicator","a":1},"purple":{"n":"Purple","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"quake":{"n":"Quake","f":["Brown","Gold","Yellow"],"s":"Cataclysms applicator","a":1},"radiant":{"n":"Radiant","f":["Blue","Green","Ice"],"s":"Lunar Dreams applicator","a":1},"rangifer":{"n":"Rangifer","f":["Black","Brown","Hazel"],"s":"Crafted applicator","a":1},"red":{"n":"Red","f":["Amber","Black","Brown","Pale Red"],"s":"Customization"},"rhudd":{"n":"Rhudd","f":["Hazel","Red","White"],"s":"Coigreach applicator","a":1},"rose":{"n":"Rose","f":["Clay","Red","White"],"s":"The Matchmaker applicator","a":1},"rougarou":{"n":"Rougarou","f":["Pale Red","Red","White"],"s":"Cataclysms applicator","a":1},"saeculorum":{"n":"Saeculorum","f":["Black","Blue","Red"],"s":"Lunar Dreams applicator","a":1},"sapphire":{"n":"Sapphire","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"saprophyte":{"n":"Saprophyte","f":["Black","Orange","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"saros":{"n":"Saros","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"scallop":{"n":"Scallop","f":["Amber","Brown","Orange","White"],"s":"Crafted applicator","a":1},"selenelion":{"n":"Selenelion","f":["Blue","Gray","Red"],"s":"Lunar Dreams applicator","a":1},"serene":{"n":"Serene","f":["Gray","Green"],"s":"Cataclysms applicator","a":1},"shagamaw":{"n":"Shagamaw","f":["Amber","Gold","Yellow"],"s":"Cataclysms applicator","a":1},"sickle moon":{"n":"Sickle Moon","f":["Black","Brown","Pale Gold","Yellow"],"s":"Lunar Dreams applicator","a":1},"smoke":{"n":"Smoke","f":["Black","Gray","Hetero Black & White","Hetero White & Black","White"],"s":"Raffle Studs","b":1},"snallygaster":{"n":"Snallygaster","f":["Green","Hazel","Olive"],"s":"Cataclysms applicator","a":1},"solar eclipse":{"n":"Solar Eclipse","f":["Black","Brown","Yellow"],"s":"Lunar Dreams applicator","a":1},"solstice":{"n":"Solstice","f":["Amber","Gray","Orange","Red","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"somnium":{"n":"Somnium","f":["Blue","Ice","Red"],"s":"Lunar Dreams applicator","a":1},"soteira":{"n":"Soteira","f":["Green","Red","Yellow"],"s":"Halloween Spectacle applicator","a":1},"spectral":{"n":"Spectral","f":["Brown","Red","White"],"s":"Halloween Spectacle applicator","a":1},"spectrum":{"n":"Spectrum","f":["Blue","Green","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"sprite":{"n":"Sprite","f":["Electric White","Spectral","White","Yellow"],"s":"Halloween Spectacle applicator","a":1},"steel blue":{"n":"Steel Blue","f":["Black","Blue","Gray"],"s":"Raffle Studs","b":1},"stellaris":{"n":"Stellaris","f":["Black","Blue","Green","Yellow"],"s":"Lunar Dreams applicator","a":1},"storm":{"n":"Storm","f":["Black","Blue","Gray"],"s":"Raffle Studs","b":1},"total eclipse":{"n":"Total Eclipse","f":["Blue","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"total solar eclipse":{"n":"Total Solar Eclipse","f":["Black","Brown","Solar Eclipse","Yellow"],"s":"Lunar Dreams applicator","a":1},"totality":{"n":"Totality","f":["Black","Brown","Gray","Red"],"s":"Lunar Dreams applicator","a":1},"tranquil":{"n":"Tranquil","f":["Brown","Gray","Hazel","White"],"s":"Cataclysms applicator","a":1},"vile":{"n":"Vile","f":["Black","Red"],"s":"Halloween Spectacle applicator","a":1},"violet":{"n":"Violet","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"virgo":{"n":"Virgo","f":["Black","Gray","Purple","White"],"s":"The Matchmaker applicator","a":1},"vision":{"n":"Vision","f":["Gray","Red"],"s":"Lunar Dreams applicator","a":1},"warm gray":{"n":"Warm Gray","f":["Black","Clay","Gray","White"],"s":"Special NBWs"},"white":{"n":"White","f":["Black","Gray","Ice"],"s":"Customization"},"wisp":{"n":"Wisp","f":["Green","Hazel","Olive","Yellow"],"s":"Coigreach applicator","a":1},"wolf moon":{"n":"Wolf Moon","f":["Green","Ice","Purple","Red","Somnium"],"s":"Lunar Dreams applicator","a":1},"yagou":{"n":"Yagou","f":["Amber","Green","Olive","Yellow"],"s":"Crafted applicator","a":1},"yellow":{"n":"Yellow","f":["Brown","Orange","Pale Gold"],"s":"NBW"},"rem":{"n":"REM","f":["Blue","Ice","Indigo","Lavender","Violet"],"s":"Lunar Dreams applicator","a":1,"an":"Lunar Dreams #70, 20 November 2026"}},"devs":{"agouti highlights":"agouti","back half patch":"back patch","back heavy patch":"back patch","back edge patch":"back patch","blanket ticking":"blanket","thorn":"blaze","low bottoms":"bottoms","cape ticking":"cape","half cape":"cape","half cape ticking":"cape","catshark light":"catshark heavy","half cover":"cover","half dorsal":"dorsal","full dorsal":"dorsal","elbow patch":"elbows","split grizzle":"grizzle","irish trim":"irish","half mask":"mask","full mask":"mask","heavy mask":"mask","light husky":"medium husky","heavy husky":"medium husky","merle heavy":"merle","merle scarce":"merle","merle heavy patches":"merle patches","merle scarce patches":"merle patches","mustachio":"muzzle","nose line":"nose bridge","light points":"points","rump stripe":"rump","rump patch":"rump","rump edge":"rump","full rump":"rump","saddle ticking":"saddle","half saddle":"saddle","shepherd heavy":"shepherd","shoulder patch":"shoulders","soft shoulders":"shoulders","half socks":"socks","half tail":"tail tip","throat patch":"throat","gentle belly":"underbelly","gentle sides":"undersides","heavy urajiro":"urajiro","wings heavy":"wings","wings scarce":"wings"},"markSources":["Halloween Spectacle applicator","Marking Set Applicator [Crawl]","Cataclysms applicator","Markings Applicator [Abomination]","Marking Set Applicator [Notches]","Lunar Dreams applicator","Markings Applicator [Abyssal]","The Matchmaker applicator","Markings Applicator [Achilles]","Markings Applicator [Airglow]","Unfolded Markings Applicator [Airglow]","Markings Applicator [Akhlut]","Markings Applicator [Amaroq]","Springtide Howl Fayre applicator","Markings Set Applicator [Argus]","Markings Applicator [Amor]","Markings Set Applicator [Freckles]","Markings Set Applicator [Gallus]","Markings Set Applicator [Mosaic]","Markings Set Applicator [Peacock]","Markings Set Applicator [Splotches]","Markings Set Applicator [Streaks]","Coigreach applicator","Markings Applicator [Anamchara]","Markings Applicator [Annwn]","Markings Applicator [Antumbra]","Markings Applicator [Aotrom]","Markings Applicator [Apparition]","Marking Applicator [Apparition]","Combo","Special Breeding Combo","Unfolded Markings Applicator [Artemis]","Markings Applicator [Artemis]","Marking Set Applicator [Argus]","NBWs and Customization","Special Breeding","Customization","Special NBWs","Echoes of the Ancient applicator","Marking Set Applicator [Epoch]","Marking Set Applicator [Freckles]","Marking Set Applicator [Gallus]","Marking Shape Deviation","RMA-Exclusive","Raffle Studs","Marking Set Applicator [Mosaic]","Marking Set Applicator [Peacock]","Marking Set Applicator [Raptor]","Marking Set Applicator [Shimmer]","Marking Set Applicator [Splotches]","Marking Set Applicator [Streaks]","Markings Applicator [Beast]","Markings Applicator [Biform]","Unfolded Markings Applicator [Biform]","Marking Set Applicator [Ghast]","Marking Set Applicator [Shadow]","Marking Set Applicator [Wraith]","Markings Applicator [Caelum]","Unfolded Markings Applicator [Caelum]","Markings Applicator [Clover]","Markings Applicator [Corrupt]","Markings Applicator [Cryptid]","Unfolded Markings Applicator [Crystal]","Markings Applicator [Crystal]","Unfolded Markings Applicator [Cynthia]","Markings Applicator [Cynthia]","Unfolded Markings Applicator [Diana]","Markings Applicator [Diana]","Markings Applicator [Faelcu]","Markings Applicator [Fenestra]","Markings Applicator [Fuath]","Markings Applicator [Gaelach]","Markings Applicator [Ghost]","Markings Applicator [Gwyrdd]","Markings Applicator [Hadal]","Markings Applicator [Hecate]","Markings Applicator [Hestia]","Markings Applicator [Hurricane]","Markings Applicator [Hydrangea]","Markings Applicator [Kin]","Markings Applicator [Koma]","Markings Applicator [Leucippus]","Unfolded Markings Applicator [Losna]","Markings Applicator [Losna]","Unfolded Markings Applicator [Luna]","Markings Applicator [Luna]","Markings Applicator [Meniscus]","Markings Applicator [Merged]","Markings Applicator [Monster]","Markings Applicator [Moondust]","Markings Applicator [Moonlight]","Unfolded Markings Applicator [Moonlight]","Markings Applicator [Moss]","Unfolded Markings Applicator [Nightchill]","Markings Applicator [Nightchill]","Markings Applicator [Odium]","Markings Applicator [Penumbra]","Markings Applicator [Reef]","Markings Applicator [Sappho]","Unfolded Markings Applicator [Selene]","Markings Applicator [Selene]","Markings Applicator [Sidhe]","Markings Applicator [Sionnach]","Markings Applicator [Spore]","Markings Applicator [Storm]","Markings Applicator [Tempest]","Unfolded Markings Applicator [Turquoise]","Markings Applicator [Turquoise]","Markings Applicator [Typhoon]","Markings Applicator [Umbra]","Unfolded Markings Applicator [Umbra]","Markings Applicator [Uumavoq]","Markings Applicator [Windstorm]","Markings Applicator [Wisp]","Unfolded Markings Applicator [Antumbra]","Unfolded Markings Applicator [Penumbra]"],"marks":{"abomination crawl":[3,0,1],"abomination manicou":[3,2,3],"abomination notches":[3,0,4],"abomination opossum":[3,2,3],"abomination pulse":[3,2,3],"abomination wild stripes":[3,2,3],"abyssal inverted cross":[3,5,6],"abyssal lykoi":[3,5,6],"abyssal manicou":[3,5,6],"abyssal opossum":[3,5,6],"achilles aurora":[3,7,8],"achilles cross":[3,7,8],"achilles ornate waves":[3,7,8],"achilles undercoat":[3,7,8],"airglow agouti":[3,5,9],"airglow arapawa coat":[3,5,10],"airglow cracks":[3,5,10],"airglow fringe":[3,5,10],"airglow light husky":[3,5,10],"airglow lykoi":[3,5,10],"airglow ornate blotches":[3,5,9],"airglow ornate spots":[3,5,10],"airglow ornate waves":[3,5,9],"airglow shaded":[3,5,9],"airglow smoke":[3,5,10],"airglow urajiro":[3,5,10],"akhlut inverted cross":[3,2,11],"akhlut lupos":[3,2,11],"akhlut pulse":[3,2,11],"akhlut sallander":[3,2,11],"amaroq arapawa coat":[3,2,12],"amaroq inverted cross":[3,2,12],"amaroq orca":[3,2,12],"amaroq wild stripes":[3,2,12],"amor argus":[3,13,14],"amor cracks":[3,7,15],"amor freckles":[3,13,16],"amor gallus":[3,13,17],"amor inverted cross":[3,7,15],"amor mosaic":[3,13,18],"amor peacock":[3,13,19],"amor splotches":[3,13,20],"amor streaks":[3,13,21],"amor tamaskan unders":[3,7,15],"amor undersides":[3,7,15],"anamchara inverted agouti":[3,22,23],"anamchara lupos":[3,22,23],"anamchara shimmer":[3,22,23],"anamchara wraith":[3,22,23],"annwn manicou":[3,22,24],"annwn ornate stripes":[3,22,24],"annwn ornate waves":[3,22,24],"annwn veneer":[3,22,24],"antumbra orca":[3,5,25],"antumbra ornate waves":[3,5,25],"antumbra shimmer":[3,5,25],"antumbra unders":[3,5,25],"aotrom cross":[3,22,26],"aotrom inuit unders":[3,22,26],"aotrom sallander":[3,22,26],"aotrom wild stripes":[3,22,26],"apparition crawl":[3,0,1],"apparition ghast":[3,0,27],"apparition inverted agouti":[3,0,28],"apparition notches":[3,0,4],"apparition predator":[3,0,28],"apparition wraith":[3,0,28],"argent arapawa coat":[6,29],"argent back heavy patch":[6,29],"argent back patch":[6,29],"argent blaze":[6,29],"argent bottoms":[6,29],"argent brindle":[10,30],"argent cape":[6,29],"argent cape ticking":[6,29],"argent carnage":[6,29],"argent cheek fluff":[6,29],"argent chest":[6,29],"argent chipmunk back stripes":[6,29],"argent chipmunk head stripes":[6,29],"argent ear tips":[6,29],"argent elbows":[6,29],"argent epoch":[6,29],"argent eyebrows":[6,29],"argent gentle belly":[6,29],"argent gentle sides":[6,29],"argent gentle unders":[6,29],"argent grizzle":[6,29],"argent half cape":[6,29],"argent half cape ticking":[6,29],"argent half mask":[6,29],"argent half socks":[6,29],"argent heavy husky":[6,29],"argent heavy mask":[6,29],"argent heavy urajiro":[6,29],"argent highlights":[6,29],"argent inner ear":[6,29],"argent inuit unders":[6,29],"argent inverted agouti":[6,29],"argent inverted panda":[6,29],"argent irish":[6,29],"argent irish trim":[6,29],"argent light husky":[6,29],"argent low bottoms":[6,29],"argent mask":[6,29],"argent medium husky":[6,29],"argent merle":[6,29],"argent merle heavy":[6,29],"argent merle scarce":[6,29],"argent mustachio":[6,29],"argent muzzle":[6,29],"argent muzzle patch":[6,29],"argent neck":[6,29],"argent neck band":[6,29],"argent nose bridge":[6,29],"argent nose line":[6,29],"argent orca":[6,29],"argent patchy unders":[6,29],"argent predator":[6,29],"argent raptor":[6,29],"argent soay unders":[6,29],"argent socks":[6,29],"argent split grizzle":[6,29],"argent tamaskan unders":[6,29],"argent thorn":[6,29],"argent throat":[6,29],"argent throat patch":[6,29],"argent toes":[6,29],"argent trim":[6,29],"argent tuxedo":[6,29],"argent underbelly":[6,29],"argent undercoat":[6,29],"argent underfur":[6,29],"argent unders":[6,29],"argent undersides":[6,29],"argent urajiro":[6,29],"argent whitetail spots":[6,29],"argent wolverine":[6,29],"artemis argus":[3,5,31],"artemis aurora":[3,5,31],"artemis crawl":[3,5,31],"artemis cross":[3,5,31],"artemis fringe":[3,5,31],"artemis inverted smudge":[3,5,32],"artemis notches":[3,5,31],"artemis ornate stripes":[3,5,32],"artemis ornate waves":[3,5,32],"artemis pulse":[3,5,31],"artemis sallander":[3,5,32],"artemis wraith":[3,5,31],"arthia argus":[6,29],"arthia aurora":[6,29],"arthia crawl":[6,29],"arthia cross":[6,29],"arthia fringe":[6,29],"arthia inverted smudge":[6,29],"arthia notches":[6,29],"arthia ornate stripes":[6,29],"arthia ornate waves":[6,29],"arthia pulse":[6,29],"arthia sallander":[6,29],"arthia wraith":[6,29],"aspen argus":[3,13,33],"aspen back":[0,34],"aspen back half patch":[0,34],"aspen back heavy patch":[0,34],"aspen back patch":[0,34],"aspen blaze":[0,34],"aspen bottoms":[0,34],"aspen brindle":[4,35],"aspen cape":[0,34],"aspen cape ticking":[0,34],"aspen carnage":[1,36],"aspen cheek fluff":[1,36],"aspen chipmunk back stripes":[8,37],"aspen chipmunk head stripes":[8,37],"aspen dilution":[0,34],"aspen ear tips":[1,36],"aspen elbow patch":[0,34],"aspen elbows":[0,34],"aspen epoch":[3,38,39],"aspen eyebrows":[1,36],"aspen freckles":[3,13,40],"aspen gallus":[3,13,41],"aspen gentle belly":[0,42],"aspen gentle sides":[0,42],"aspen gentle unders":[1,36],"aspen grizzle":[0,34],"aspen half cape":[0,34],"aspen half cape ticking":[0,34],"aspen half socks":[1,36],"aspen heavy husky":[1,36],"aspen heavy urajiro":[1,42],"aspen highlights":[1,36],"aspen inner ear":[1,36],"aspen inuit unders":[7,43],"aspen inverted agouti":[0,34],"aspen inverted cross":[1,36],"aspen inverted manicou":[8,37],"aspen inverted opossum":[8,37],"aspen inverted panda":[2,44],"aspen irish":[0,34],"aspen irish trim":[0,42],"aspen light husky":[1,36],"aspen light points":[8,42],"aspen limbs":[1,36],"aspen low bottoms":[0,34],"aspen lupos":[2,44],"aspen marbled unders":[1,36],"aspen medium husky":[1,36],"aspen mosaic":[3,13,45],"aspen mustachio":[1,42],"aspen muzzle":[1,36],"aspen muzzle patch":[1,36],"aspen neck":[0,34],"aspen neck band":[0,34],"aspen orca":[2,44],"aspen patchy unders":[1,36],"aspen paws":[1,36],"aspen peacock":[3,13,46],"aspen points":[8,37],"aspen predator":[1,36],"aspen raptor":[3,38,47],"aspen sallander":[8,37],"aspen shimmer":[3,0,48],"aspen shoulder patch":[0,34],"aspen soay unders":[8,37],"aspen socks":[1,36],"aspen spectacles":[1,36],"aspen split grizzle":[0,42],"aspen splotches":[3,13,49],"aspen streaks":[3,13,50],"aspen tamaskan unders":[7,43],"aspen thorn":[0,42],"aspen throat":[0,34],"aspen throat patch":[0,34],"aspen toes":[1,36],"aspen trim":[1,36],"aspen tuxedo":[1,36],"aspen underbelly":[0,34],"aspen undercoat":[1,36],"aspen underfur":[0,34],"aspen unders":[0,34],"aspen undersides":[0,34],"aspen urajiro":[1,36],"aspen whitetail spots":[8,37],"aspen wolverine":[8,37],"auburn agouti":[6,29],"auburn agouti highlights":[6,29],"auburn arapawa coat":[6,29],"auburn back":[6,29],"auburn back edge patch":[6,29],"auburn butcher":[6,29],"auburn carnage":[6,29],"auburn catshark heavy":[6,29],"auburn catshark light":[6,29],"auburn cougar":[6,29],"auburn cover":[6,29],"auburn crawl":[6,29],"auburn dilution":[6,29],"auburn dorsal":[6,29],"auburn elbow patch":[6,29],"auburn forehead":[6,29],"auburn full dorsal":[6,29],"auburn ghast":[6,29],"auburn half dorsal":[6,29],"auburn half mask":[6,29],"auburn heavy mask":[6,29],"auburn inverted cross":[6,29],"auburn leopard shark":[6,29],"auburn light points":[6,29],"auburn lupos":[6,29],"auburn mantle":[6,29],"auburn mask":[6,29],"auburn notches":[6,29],"auburn panda":[6,29],"auburn patchy unders":[6,29],"auburn points":[6,29],"auburn predator":[6,29],"auburn sakiz mask":[6,29],"auburn sallander":[6,29],"auburn shaded":[6,29],"auburn shadow":[6,29],"auburn smoke":[6,29],"auburn smudge":[6,29],"auburn smudge heavy":[6,29],"auburn spectacles":[6,29],"auburn undercoat":[6,29],"auburn unders":[6,29],"auburn vixen points":[6,29],"auburn wings":[6,29],"auburn wings heavy":[6,29],"auburn wings scarce":[6,29],"auburn wraith":[6,29],"beast crawl":[3,0,1],"beast cross":[3,2,51],"beast notches":[3,0,4],"beast sallander":[3,2,51],"beast undercoat":[3,2,51],"beast wild stripes":[3,2,51],"beige back half patch":[0,34],"beige back heavy patch":[0,34],"beige back patch":[0,34],"beige blaze":[0,34],"beige bottoms":[0,34],"beige brindle":[4,35],"beige butcher":[1,36],"beige cape":[0,34],"beige cape ticking":[0,34],"beige carnage":[1,36],"beige cheek fluff":[1,36],"beige chipmunk back stripes":[8,37],"beige chipmunk head stripes":[8,37],"beige dilution":[0,34],"beige ear tips":[1,36],"beige elbow patch":[0,34],"beige elbows":[0,34],"beige epoch":[3,38,39],"beige eyebrows":[1,36],"beige gentle belly":[0,42],"beige gentle sides":[0,42],"beige gentle unders":[1,36],"beige grizzle":[0,34],"beige half cape":[0,34],"beige half cape ticking":[0,34],"beige half socks":[1,36],"beige heavy husky":[1,36],"beige heavy urajiro":[1,42],"beige inner ear":[1,36],"beige inuit unders":[7,43],"beige inverted agouti":[0,34],"beige inverted manicou":[8,37],"beige inverted opossum":[8,37],"beige inverted panda":[2,44],"beige irish":[0,34],"beige irish trim":[0,42],"beige light husky":[1,36],"beige limbs":[1,36],"beige low bottoms":[0,34],"beige marbled unders":[1,36],"beige medium husky":[1,36],"beige mustachio":[1,42],"beige muzzle patch":[1,36],"beige neck":[0,34],"beige neck band":[0,34],"beige orca":[2,44],"beige patchy unders":[1,36],"beige paws":[1,36],"beige predator":[1,36],"beige raptor":[3,38,47],"beige sallander":[8,37],"beige shimmer":[3,0,48],"beige soay unders":[8,37],"beige socks":[1,36],"beige spectacles":[1,36],"beige split grizzle":[0,42],"beige tamaskan unders":[7,43],"beige thorn":[0,42],"beige throat":[0,34],"beige throat patch":[0,34],"beige toes":[1,36],"beige trim":[1,36],"beige tuxedo":[1,36],"beige underbelly":[0,34],"beige undercoat":[1,36],"beige underfur":[0,34],"beige unders":[0,34],"beige undersides":[0,34],"beige urajiro":[1,36],"beige whitetail spots":[8,37],"beige wolverine":[8,37],"biform argus":[3,13,33],"biform aurora":[3,5,52],"biform cracks":[3,5,53],"biform freckles":[3,13,40],"biform fringe":[3,5,53],"biform gallus":[3,13,41],"biform inverted smudge":[3,5,53],"biform lykoi":[3,5,53],"biform mosaic":[3,13,45],"biform nautilus":[3,5,53],"biform patchy unders":[3,5,52],"biform peacock":[3,13,46],"biform shaded":[3,5,52],"biform shadow":[3,5,53],"biform splotches":[3,13,49],"biform streaks":[3,13,50],"biform undercoat":[3,5,53],"biform wild stripes":[3,5,52],"biform wraith":[3,5,53],"black agouti":[0,34],"black agouti highlights":[0,42],"black arapawa coat":[8,37],"black argus":[3,13,33],"black back":[0,34],"black back edge patch":[0,34],"black back half patch":[0,34],"black back heavy patch":[0,34],"black back patch":[0,34],"black back stripe":[1,36],"black belly stripe":[1,36],"black blanket":[0,34],"black blanket ticking":[0,34],"black butcher":[1,36],"black cape":[0,34],"black cape ticking":[0,34],"black carnage":[1,36],"black catshark heavy":[2,44],"black catshark light":[2,44],"black cheek fluff":[1,36],"black chest":[0,34],"black chest stripe":[1,36],"black cougar":[2,44],"black cover":[1,36],"black crawl":[3,0,1],"black cross":[1,36],"black dilution":[0,34],"black dorsal":[0,34],"black elbow patch":[0,34],"black eyebrows":[1,36],"black forehead":[1,36],"black freckles":[3,13,40],"black full dorsal":[0,42],"black full mask":[0,34],"black full rump":[1,36],"black gallus":[3,13,41],"black ghast":[3,0,54],"black half cape":[0,34],"black half cape ticking":[0,34],"black half cover":[1,36],"black half dorsal":[0,34],"black half mask":[0,34],"black half saddle":[0,34],"black half stripe":[1,36],"black half tail":[0,42],"black head stripe":[1,36],"black heavy mask":[0,42],"black inuit unders":[7,43],"black inverted brindle":[4,35],"black inverted cross":[1,36],"black leopard shark":[2,44],"black light points":[8,42],"black limbs":[1,36],"black lupos":[2,44],"black manicou":[8,37],"black mantle":[0,34],"black mask":[0,34],"black merle heavy patches":[2,44],"black merle patches":[2,44],"black merle scarce patches":[2,44],"black mosaic":[3,13,45],"black mustachio":[1,42],"black muzzle patch":[1,36],"black neck":[0,34],"black neck band":[0,34],"black neck stripe":[1,36],"black nose bridge":[0,34],"black notches":[3,0,4],"black opossum":[8,37],"black panda":[2,44],"black patchy unders":[1,36],"black peacock":[3,13,46],"black points":[8,37],"black predator":[1,36],"black rump":[1,36],"black rump edge":[1,36],"black rump patch":[1,36],"black rump stripe":[1,36],"black saddle":[0,34],"black saddle ticking":[0,34],"black sakiz mask":[8,37],"black sallander":[8,37],"black shaded":[8,37],"black shadow":[3,0,55],"black shepherd":[0,34],"black shepherd heavy":[0,42],"black shoulder patch":[0,34],"black shoulders":[0,34],"black smoke":[8,37],"black smudge":[1,36],"black smudge heavy":[1,36],"black snout":[1,36],"black soft shoulders":[0,42],"black spectacles":[1,36],"black splotches":[3,13,49],"black stained limbs":[1,36],"black streaks":[3,13,50],"black tail tip":[0,34],"black throat":[0,34],"black throat patch":[0,34],"black trim":[1,36],"black undercoat":[1,36],"black unders":[0,34],"black vixen points":[8,37],"black wings":[2,44],"black wings heavy":[2,44],"black wings scarce":[2,44],"black wraith":[3,0,56],"brown agouti":[0,34],"brown agouti highlights":[0,42],"brown arapawa coat":[8,37],"brown argus":[3,13,33],"brown back":[0,34],"brown back edge patch":[0,34],"brown back half patch":[0,34],"brown back heavy patch":[0,34],"brown back patch":[0,34],"brown back stripe":[1,36],"brown belly stripe":[1,36],"brown blanket":[0,34],"brown blanket ticking":[0,34],"brown butcher":[1,36],"brown cape":[0,34],"brown cape ticking":[0,34],"brown carnage":[1,36],"brown catshark heavy":[2,44],"brown catshark light":[2,44],"brown cheek fluff":[1,36],"brown chest":[0,34],"brown chest stripe":[1,36],"brown cougar":[2,44],"brown cover":[1,36],"brown crawl":[3,0,1],"brown cross":[1,36],"brown dilution":[0,34],"brown dorsal":[0,34],"brown eyebrows":[1,36],"brown forehead":[1,36],"brown freckles":[3,13,40],"brown full dorsal":[0,42],"brown full mask":[0,34],"brown full rump":[1,36],"brown gallus":[3,13,41],"brown ghast":[3,0,54],"brown half cape":[0,34],"brown half cape ticking":[0,34],"brown half cover":[1,36],"brown half dorsal":[0,34],"brown half mask":[0,34],"brown half saddle":[0,34],"brown half stripe":[1,36],"brown half tail":[0,42],"brown head stripe":[1,36],"brown heavy mask":[0,42],"brown inuit unders":[7,43],"brown inverted brindle":[4,35],"brown inverted cross":[1,36],"brown leopard shark":[2,44],"brown light points":[8,42],"brown limbs":[1,36],"brown lupos":[2,44],"brown manicou":[8,37],"brown mantle":[0,34],"brown mask":[0,34],"brown merle heavy patches":[2,44],"brown merle patches":[2,44],"brown merle scarce patches":[2,44],"brown mosaic":[3,13,45],"brown neck":[0,34],"brown neck band":[0,34],"brown neck stripe":[1,36],"brown notches":[3,0,4],"brown opossum":[8,37],"brown panda":[2,44],"brown peacock":[3,13,46],"brown points":[8,37],"brown rump":[1,36],"brown rump edge":[1,36],"brown rump patch":[1,36],"brown rump stripe":[1,36],"brown saddle":[0,34],"brown saddle ticking":[0,34],"brown sakiz mask":[8,37],"brown shaded":[8,37],"brown shadow":[3,0,55],"brown shepherd":[0,34],"brown shepherd heavy":[0,42],"brown shoulder patch":[0,34],"brown shoulders":[0,34],"brown smoke":[8,37],"brown smudge":[1,36],"brown smudge heavy":[1,36],"brown snout":[1,36],"brown soft shoulders":[0,42],"brown splotches":[3,13,49],"brown stained limbs":[1,36],"brown streaks":[3,13,50],"brown tail tip":[0,34],"brown undercoat":[1,36],"brown unders":[0,34],"brown vixen points":[8,37],"brown wings":[2,44],"brown wings heavy":[2,44],"brown wings scarce":[2,44],"brown wraith":[3,0,56],"caelum aurora":[3,5,57],"caelum carnage":[3,5,58],"caelum fringe":[3,5,58],"caelum inverted cross":[3,5,57],"caelum nautilus":[3,5,58],"caelum ornate stripes":[3,5,58],"caelum ornate waves":[3,5,58],"caelum predator":[3,5,58],"caelum sallander":[3,5,58],"caelum smudge heavy":[3,5,57],"caelum sprite":[3,5,58],"caelum veneer":[3,5,57],"cedar agouti":[0,34],"cedar agouti highlights":[0,42],"cedar argus":[3,13,33],"cedar back":[0,34],"cedar back half patch":[0,34],"cedar back heavy patch":[0,34],"cedar back patch":[0,34],"cedar blaze":[0,34],"cedar bottoms":[0,34],"cedar brindle":[4,35],"cedar cape":[0,34],"cedar cape ticking":[0,34],"cedar carnage":[1,36],"cedar cheek fluff":[1,36],"cedar chest":[0,34],"cedar chipmunk back stripes":[8,37],"cedar chipmunk head stripes":[8,37],"cedar cover":[1,36],"cedar dilution":[0,34],"cedar dorsal":[0,34],"cedar ear tips":[1,36],"cedar elbow patch":[0,34],"cedar elbows":[0,34],"cedar epoch":[3,38,39],"cedar eyebrows":[1,36],"cedar freckles":[3,13,40],"cedar full dorsal":[0,42],"cedar gallus":[3,13,41],"cedar gentle belly":[0,42],"cedar gentle sides":[0,42],"cedar gentle unders":[1,36],"cedar grizzle":[0,34],"cedar half cape":[0,34],"cedar half cape ticking":[0,34],"cedar half socks":[1,36],"cedar half tail":[0,42],"cedar heavy husky":[1,36],"cedar heavy urajiro":[1,42],"cedar highlights":[1,36],"cedar inner ear":[1,36],"cedar inuit unders":[7,43],"cedar inverted agouti":[0,34],"cedar inverted cross":[1,36],"cedar irish":[0,34],"cedar irish trim":[0,42],"cedar light husky":[1,36],"cedar light points":[8,42],"cedar limbs":[1,36],"cedar low bottoms":[0,34],"cedar lupos":[2,44],"cedar mantle":[0,34],"cedar marbled unders":[1,36],"cedar medium husky":[1,36],"cedar mosaic":[3,13,45],"cedar mustachio":[1,42],"cedar muzzle patch":[1,36],"cedar neck":[0,34],"cedar neck band":[0,34],"cedar nose line":[0,34],"cedar orca":[2,44],"cedar patchy unders":[1,36],"cedar paws":[1,36],"cedar peacock":[3,13,46],"cedar points":[8,37],"cedar predator":[1,36],"cedar raptor":[3,38,47],"cedar sallander":[8,37],"cedar shoulder patch":[0,34],"cedar snout":[1,36],"cedar soay unders":[8,37],"cedar socks":[1,36],"cedar spectacles":[1,36],"cedar split grizzle":[0,42],"cedar splotches":[3,13,49],"cedar streaks":[3,13,50],"cedar tail tip":[0,34],"cedar tamaskan unders":[7,43],"cedar thorn":[0,42],"cedar throat":[0,34],"cedar throat patch":[0,34],"cedar toes":[1,36],"cedar trim":[1,36],"cedar tuxedo":[1,36],"cedar underbelly":[0,34],"cedar undercoat":[1,36],"cedar underfur":[0,34],"cedar unders":[0,34],"cedar undersides":[0,34],"cedar urajiro":[1,36],"cedar whitetail spots":[8,37],"cedar wolverine":[8,37],"clover lupos":[3,22,59],"clover ornate spots":[3,22,59],"clover ornate stripes":[3,22,59],"clover undersides":[3,22,59],"cocoa arapawa coat":[6,29],"cocoa back":[6,29],"cocoa back half patch":[6,29],"cocoa back heavy patch":[6,29],"cocoa back patch":[6,29],"cocoa butcher":[6,29],"cocoa cape":[6,29],"cocoa cape ticking":[6,29],"cocoa carnage":[6,29],"cocoa cheek fluff":[6,29],"cocoa dilution":[6,29],"cocoa elbow patch":[6,29],"cocoa eyebrows":[6,29],"cocoa half cape":[6,29],"cocoa half cape ticking":[6,29],"cocoa inuit unders":[6,29],"cocoa inverted cross":[6,29],"cocoa light points":[6,29],"cocoa limbs":[6,29],"cocoa lupos":[6,29],"cocoa mustachio":[6,29],"cocoa muzzle patch":[6,29],"cocoa neck":[6,29],"cocoa neck band":[6,29],"cocoa patchy unders":[6,29],"cocoa points":[6,29],"cocoa predator":[6,29],"cocoa sallander":[6,29],"cocoa shoulder patch":[6,29],"cocoa spectacles":[6,29],"cocoa throat":[6,29],"cocoa throat patch":[6,29],"cocoa trim":[6,29],"cocoa undercoat":[6,29],"cocoa unders":[6,29],"corrupt crawl":[3,0,1],"corrupt ghast":[3,0,60],"corrupt gleam":[3,0,60],"corrupt notches":[3,0,1],"corrupt pulse":[3,0,60],"corrupt wraith":[3,0,60],"cream arapawa coat":[8,37],"cream back":[0,34],"cream back half patch":[0,34],"cream back heavy patch":[0,34],"cream back patch":[0,34],"cream blaze":[0,34],"cream bottoms":[0,34],"cream brindle":[4,35],"cream butcher":[1,36],"cream cape":[0,34],"cream cape ticking":[0,34],"cream carnage":[1,36],"cream cheek fluff":[1,36],"cream chipmunk back stripes":[8,37],"cream chipmunk head stripes":[8,37],"cream dilution":[0,34],"cream ear tips":[1,36],"cream elbow patch":[0,34],"cream elbows":[0,34],"cream epoch":[3,38,39],"cream eyebrows":[1,36],"cream gentle belly":[0,42],"cream gentle sides":[0,42],"cream gentle unders":[1,36],"cream grizzle":[0,34],"cream half cape":[0,34],"cream half cape ticking":[0,34],"cream half socks":[1,36],"cream heavy husky":[1,36],"cream heavy urajiro":[1,42],"cream highlights":[1,36],"cream inner ear":[1,36],"cream inuit unders":[7,43],"cream inverted agouti":[0,34],"cream inverted cross":[1,36],"cream inverted manicou":[8,37],"cream inverted opossum":[8,37],"cream inverted panda":[2,44],"cream irish":[0,34],"cream irish trim":[0,42],"cream light husky":[1,36],"cream light points":[8,42],"cream limbs":[1,36],"cream low bottoms":[0,34],"cream lupos":[2,44],"cream marbled unders":[1,36],"cream medium husky":[1,36],"cream merle":[2,44],"cream merle heavy":[2,44],"cream merle scarce":[2,44],"cream mustachio":[1,42],"cream muzzle patch":[1,36],"cream neck":[0,34],"cream neck band":[0,34],"cream orca":[2,44],"cream patchy unders":[1,36],"cream paws":[1,36],"cream points":[8,37],"cream predator":[1,36],"cream raptor":[3,38,47],"cream sallander":[8,37],"cream shimmer":[3,0,48],"cream shoulder patch":[0,34],"cream soay unders":[8,37],"cream socks":[1,36],"cream spectacles":[1,36],"cream split grizzle":[0,42],"cream tamaskan unders":[7,43],"cream thorn":[0,42],"cream throat":[0,34],"cream throat patch":[0,34],"cream toes":[1,36],"cream trim":[1,36],"cream tuxedo":[1,36],"cream underbelly":[0,34],"cream undercoat":[1,36],"cream underfur":[0,34],"cream unders":[0,34],"cream undersides":[0,34],"cream urajiro":[1,36],"cream whitetail spots":[8,37],"cream wolverine":[8,37],"cryptid arapawa coat":[3,2,61],"cryptid crawl":[3,2,61],"cryptid crestline":[3,2,61],"cryptid pulse":[3,2,61],"crystal blight":[3,5,62],"crystal cracks":[3,5,62],"crystal crescent":[3,5,62],"crystal crestline":[3,5,62],"crystal lykoi":[3,5,62],"crystal orca":[3,5,63],"crystal ornate blotches":[3,5,62],"crystal ornate spots":[3,5,63],"crystal pulse":[3,5,62],"crystal shadow":[3,5,63],"crystal sprite":[3,5,62],"crystal wild stripes":[3,5,63],"cynthia argus":[3,5,64],"cynthia aurora":[3,5,65],"cynthia crawl":[3,5,64],"cynthia cross":[3,5,65],"cynthia fringe":[3,5,64],"cynthia inverted smudge":[3,5,64],"cynthia notches":[3,5,64],"cynthia ornate stripes":[3,5,64],"cynthia ornate waves":[3,5,64],"cynthia pulse":[3,5,65],"cynthia sallander":[3,5,64],"cynthia wraith":[3,5,65],"dark brown agouti":[0,34],"dark brown agouti highlights":[0,42],"dark brown arapawa coat":[8,37],"dark brown argus":[3,13,33],"dark brown back":[0,34],"dark brown back edge patch":[0,34],"dark brown back half patch":[0,34],"dark brown back heavy patch":[0,34],"dark brown back patch":[0,34],"dark brown back stripe":[1,36],"dark brown belly stripe":[1,36],"dark brown blanket":[0,34],"dark brown blanket ticking":[0,34],"dark brown butcher":[1,36],"dark brown cape":[0,34],"dark brown cape ticking":[0,34],"dark brown catshark heavy":[2,44],"dark brown catshark light":[2,44],"dark brown chest":[0,34],"dark brown chest stripe":[1,36],"dark brown cover":[1,36],"dark brown crawl":[3,0,1],"dark brown cross":[1,36],"dark brown dorsal":[0,34],"dark brown forehead":[1,36],"dark brown freckles":[3,13,40],"dark brown full dorsal":[0,42],"dark brown full rump":[1,36],"dark brown gallus":[3,13,41],"dark brown ghast":[3,0,54],"dark brown half cape":[0,34],"dark brown half cape ticking":[0,34],"dark brown half cover":[1,36],"dark brown half dorsal":[0,34],"dark brown half mask":[0,34],"dark brown half saddle":[0,34],"dark brown half stripe":[1,36],"dark brown half tail":[0,42],"dark brown head stripe":[1,36],"dark brown heavy mask":[0,42],"dark brown inverted brindle":[4,35],"dark brown inverted cross":[1,36],"dark brown leopard shark":[2,44],"dark brown light points":[8,42],"dark brown limbs":[1,36],"dark brown lupos":[2,44],"dark brown manicou":[8,37],"dark brown mantle":[0,34],"dark brown mask":[0,34],"dark brown merle heavy patches":[2,44],"dark brown merle patches":[2,44],"dark brown merle scarce patches":[2,44],"dark brown mosaic":[3,13,45],"dark brown neck":[0,34],"dark brown neck band":[0,34],"dark brown neck stripe":[1,36],"dark brown notches":[3,0,4],"dark brown opossum":[8,37],"dark brown panda":[2,44],"dark brown peacock":[3,13,46],"dark brown points":[8,37],"dark brown rump":[1,36],"dark brown rump edge":[1,36],"dark brown rump patch":[1,36],"dark brown rump stripe":[1,36],"dark brown saddle":[0,34],"dark brown saddle ticking":[0,34],"dark brown sakiz mask":[8,37],"dark brown sallander":[8,37],"dark brown shadow":[3,0,55],"dark brown shepherd":[0,34],"dark brown shepherd heavy":[0,42],"dark brown shoulder patch":[0,34],"dark brown shoulders":[0,34],"dark brown smoke":[8,37],"dark brown smudge":[1,36],"dark brown smudge heavy":[1,36],"dark brown snout":[1,36],"dark brown soft shoulders":[0,42],"dark brown splotches":[3,13,49],"dark brown stained limbs":[1,36],"dark brown streaks":[3,13,50],"dark brown tail tip":[0,34],"dark brown undercoat":[1,36],"dark brown unders":[0,34],"dark brown vixen points":[8,37],"dark brown wings":[2,44],"dark brown wings heavy":[2,44],"dark brown wings scarce":[2,44],"dark brown wraith":[3,0,56],"dark crystal blight":[6,29],"dark crystal cracks":[6,29],"dark crystal crescent":[6,29],"dark crystal crestline":[6,29],"dark crystal lykoi":[6,29],"dark crystal orca":[6,29],"dark crystal ornate blotches":[6,29],"dark crystal ornate spots":[6,29],"dark crystal pulse":[6,29],"dark crystal shadow":[6,29],"dark crystal sprite":[6,29],"dark crystal wild stripes":[6,29],"deira back half patch":[6,29],"deira back heavy patch":[6,29],"deira back patch":[6,29],"deira bottoms":[6,29],"deira brindle":[10,30],"deira butcher":[6,29],"deira cape":[6,29],"deira carnage":[6,29],"deira chipmunk back stripes":[6,29],"deira chipmunk head stripes":[6,29],"deira dilution":[6,29],"deira ear tips":[6,29],"deira epoch":[6,29],"deira eyebrows":[6,29],"deira gentle belly":[6,29],"deira gentle sides":[6,29],"deira gentle unders":[6,29],"deira grizzle":[6,29],"deira half socks":[6,29],"deira heavy husky":[6,29],"deira heavy urajiro":[6,29],"deira inuit unders":[6,29],"deira inverted agouti":[6,29],"deira inverted manicou":[6,29],"deira inverted opossum":[6,29],"deira inverted panda":[6,29],"deira light husky":[6,29],"deira limbs":[6,29],"deira low bottoms":[6,29],"deira medium husky":[6,29],"deira neck band":[6,29],"deira orca":[6,29],"deira patchy unders":[6,29],"deira paws":[6,29],"deira predator":[6,29],"deira raptor":[6,29],"deira shimmer":[6,29],"deira soay unders":[6,29],"deira socks":[6,29],"deira spectacles":[6,29],"deira split grizzle":[6,29],"deira tamaskan unders":[6,29],"deira throat patch":[6,29],"deira trim":[6,29],"deira tuxedo":[6,29],"deira underbelly":[6,29],"deira undercoat":[6,29],"deira underfur":[6,29],"deira unders":[6,29],"deira undersides":[6,29],"deira urajiro":[6,29],"deira wolverine":[6,29],"diaelum aurora":[6,29],"diaelum carnage":[6,29],"diaelum fringe":[6,29],"diaelum inverted cross":[6,29],"diaelum nautilus":[6,29],"diaelum ornate stripes":[6,29],"diaelum ornate waves":[6,29],"diaelum predator":[6,29],"diaelum sallander":[6,29],"diaelum smudge heavy":[6,29],"diaelum sprite":[6,29],"diaelum veneer":[6,29],"diana aurora":[3,5,66],"diana carnage":[3,5,67],"diana fringe":[3,5,66],"diana inverted cross":[3,5,66],"diana nautilus":[3,5,66],"diana ornate stripes":[3,5,66],"diana ornate waves":[3,5,66],"diana predator":[3,5,67],"diana sallander":[3,5,67],"diana smudge heavy":[3,5,66],"diana sprite":[3,5,67],"diana veneer":[3,5,66],"dinar agouti":[6,29],"dinar agouti highlights":[6,29],"dinar arapawa coat":[6,29],"dinar back":[6,29],"dinar back edge patch":[6,29],"dinar back half patch":[6,29],"dinar back heavy patch":[6,29],"dinar back patch":[6,29],"dinar butcher":[6,29],"dinar cape":[6,29],"dinar carnage":[6,29],"dinar catshark heavy":[6,29],"dinar catshark light":[6,29],"dinar cougar":[6,29],"dinar cross":[6,29],"dinar dilution":[6,29],"dinar dorsal":[6,29],"dinar eyebrows":[6,29],"dinar forehead":[6,29],"dinar full dorsal":[6,29],"dinar half cape":[6,29],"dinar half dorsal":[6,29],"dinar heavy mask":[6,29],"dinar inuit unders":[6,29],"dinar inverted brindle":[10,30],"dinar inverted cross":[6,29],"dinar leopard shark":[6,29],"dinar light points":[6,29],"dinar limbs":[6,29],"dinar mantle":[6,29],"dinar mask":[6,29],"dinar neck band":[6,29],"dinar points":[6,29],"dinar sakiz mask":[6,29],"dinar shaded":[6,29],"dinar shadow":[6,29],"dinar shoulders":[6,29],"dinar soft shoulders":[6,29],"dinar undercoat":[6,29],"dinar unders":[6,29],"dinar vixen points":[6,29],"dinar wings":[6,29],"dinar wings heavy":[6,29],"dinar wings scarce":[6,29],"doubloon arapawa coat":[6,29],"doubloon back":[6,29],"doubloon back half patch":[6,29],"doubloon back heavy patch":[6,29],"doubloon back patch":[6,29],"doubloon bottoms":[6,29],"doubloon brindle":[10,30],"doubloon cape":[6,29],"doubloon chipmunk back stripes":[6,29],"doubloon chipmunk head stripes":[6,29],"doubloon dilution":[6,29],"doubloon dorsal":[6,29],"doubloon ear tips":[6,29],"doubloon epoch":[6,29],"doubloon full dorsal":[6,29],"doubloon gentle belly":[6,29],"doubloon gentle sides":[6,29],"doubloon gentle unders":[6,29],"doubloon grizzle":[6,29],"doubloon half cape":[6,29],"doubloon half dorsal":[6,29],"doubloon half socks":[6,29],"doubloon heavy husky":[6,29],"doubloon heavy urajiro":[6,29],"doubloon highlights":[6,29],"doubloon inuit unders":[6,29],"doubloon inverted cross":[6,29],"doubloon inverted panda":[6,29],"doubloon light husky":[6,29],"doubloon low bottoms":[6,29],"doubloon medium husky":[6,29],"doubloon merle":[6,29],"doubloon merle heavy":[6,29],"doubloon merle scarce":[6,29],"doubloon neck band":[6,29],"doubloon orca":[6,29],"doubloon patchy unders":[6,29],"doubloon raptor":[6,29],"doubloon shaded":[6,29],"doubloon shimmer":[6,29],"doubloon soay unders":[6,29],"doubloon socks":[6,29],"doubloon split grizzle":[6,29],"doubloon tamaskan unders":[6,29],"doubloon trim":[6,29],"doubloon tuxedo":[6,29],"doubloon underbelly":[6,29],"doubloon undercoat":[6,29],"doubloon underfur":[6,29],"doubloon unders":[6,29],"doubloon undersides":[6,29],"doubloon urajiro":[6,29],"doubloon wolverine":[6,29],"ducat arapawa coat":[6,29],"ducat back half patch":[6,29],"ducat back heavy patch":[6,29],"ducat back patch":[6,29],"ducat bottoms":[6,29],"ducat brindle":[10,30],"ducat cape":[6,29],"ducat chipmunk back stripes":[6,29],"ducat chipmunk head stripes":[6,29],"ducat dilution":[6,29],"ducat ear tips":[6,29],"ducat gentle belly":[6,29],"ducat gentle sides":[6,29],"ducat gentle unders":[6,29],"ducat grizzle":[6,29],"ducat half cape":[6,29],"ducat half socks":[6,29],"ducat heavy husky":[6,29],"ducat heavy urajiro":[6,29],"ducat highlights":[6,29],"ducat inuit unders":[6,29],"ducat inverted panda":[6,29],"ducat light husky":[6,29],"ducat low bottoms":[6,29],"ducat lupos":[6,29],"ducat marbled unders":[6,29],"ducat medium husky":[6,29],"ducat merle":[6,29],"ducat merle heavy":[6,29],"ducat merle scarce":[6,29],"ducat neck band":[6,29],"ducat orca":[6,29],"ducat patchy unders":[6,29],"ducat sallander":[6,29],"ducat shaded":[6,29],"ducat shimmer":[6,29],"ducat soay unders":[6,29],"ducat socks":[6,29],"ducat split grizzle":[6,29],"ducat tamaskan unders":[6,29],"ducat trim":[6,29],"ducat tuxedo":[6,29],"ducat underbelly":[6,29],"ducat undercoat":[6,29],"ducat underfur":[6,29],"ducat unders":[6,29],"ducat undersides":[6,29],"ducat urajiro":[6,29],"ducat whitetail spots":[6,29],"ducat wolverine":[6,29],"dust shimmer":[3,0,48],"ebony agouti":[8,37],"ebony agouti highlights":[8,42],"ebony cape":[8,37],"ebony cape ticking":[8,37],"ebony catshark heavy":[2,44],"ebony catshark light":[2,44],"ebony cougar":[2,44],"ebony cross":[8,37],"ebony dorsal":[8,37],"ebony full dorsal":[8,42],"ebony half dorsal":[8,37],"ebony inverted brindle":[4,35],"ebony leopard shark":[2,44],"ebony lupos":[2,44],"ebony manicou":[8,37],"ebony mantle":[8,37],"ebony merle heavy patches":[2,44],"ebony merle patches":[2,44],"ebony merle scarce patches":[2,44],"ebony light points":[8,42],"ebony opossum":[8,37],"ebony panda":[2,44],"ebony points":[8,37],"ebony sakiz mask":[8,37],"ebony shaded":[8,37],"ebony smoke":[8,37],"ebony vixen points":[8,37],"ebony wings":[2,44],"ebony wings heavy":[2,44],"ebony wings scarce":[2,44],"faelcu cougar":[3,22,68],"faelcu ghast":[3,22,68],"faelcu reverse blight":[3,22,68],"faelcu wild stripes":[3,22,68],"fenestra catshark light":[3,5,69],"fenestra lykoi":[3,5,69],"fenestra ornate blotches":[3,5,69],"fenestra sprite":[3,5,69],"fossil epoch":[3,38,39],"fossil raptor":[3,38,47],"fuath gleam":[3,22,70],"fuath pulse":[3,22,70],"fuath veneer":[3,22,70],"fuath wild stripes":[3,22,70],"gaelach fringe":[3,22,71],"gaelach inverted cross":[3,22,71],"gaelach irish":[3,22,71],"gaelach soay unders":[3,22,71],"ghost carnage":[3,0,72],"ghost crawl":[3,0,1],"ghost medium husky":[3,0,72],"ghost notches":[3,0,4],"ghost sprite":[3,0,72],"ghost wraith":[3,0,72],"glownoise agouti":[6,29],"glownoise arapawa coat":[6,29],"glownoise cracks":[6,29],"glownoise fringe":[6,29],"glownoise light husky":[6,29],"glownoise lykoi":[6,29],"glownoise ornate blotches":[6,29],"glownoise ornate spots":[6,29],"glownoise ornate waves":[6,29],"glownoise shaded":[6,29],"glownoise smoke":[6,29],"glownoise urajiro":[6,29],"gold agouti":[0,34],"gold agouti highlights":[0,42],"gold arapawa coat":[8,37],"gold bottoms":[0,34],"gold brindle":[4,35],"gold butcher":[1,36],"gold carnage":[1,36],"gold chest":[0,34],"gold chipmunk back stripes":[8,37],"gold chipmunk head stripes":[8,37],"gold cougar":[2,44],"gold cover":[1,36],"gold cross":[1,36],"gold dilution":[0,34],"gold elbows":[0,34],"gold full mask":[0,34],"gold gentle belly":[0,42],"gold gentle sides":[0,42],"gold gentle unders":[1,36],"gold grizzle":[0,34],"gold half mask":[0,34],"gold heavy husky":[1,36],"gold heavy mask":[0,42],"gold heavy urajiro":[1,42],"gold highlights":[1,36],"gold inuit unders":[7,43],"gold inverted agouti":[0,34],"gold inverted cross":[1,36],"gold irish":[0,34],"gold irish trim":[0,42],"gold light husky":[1,36],"gold light points":[8,42],"gold limbs":[1,36],"gold low bottoms":[0,34],"gold lupos":[2,44],"gold mask":[0,34],"gold medium husky":[1,36],"gold mustachio":[1,42],"gold muzzle patch":[1,36],"gold neck band":[0,34],"gold orca":[2,44],"gold patchy unders":[1,36],"gold paws":[1,36],"gold points":[8,37],"gold predator":[1,36],"gold rump patch":[1,36],"gold sallander":[8,37],"gold shaded":[8,37],"gold shoulder patch":[0,34],"gold shoulders":[0,34],"gold snout":[1,36],"gold soay unders":[8,37],"gold socks":[1,36],"gold soft shoulders":[0,42],"gold split grizzle":[0,42],"gold stained limbs":[1,36],"gold tamaskan unders":[7,43],"gold throat patch":[0,34],"gold toes":[1,36],"gold trim":[1,36],"gold tuxedo":[1,36],"gold underbelly":[0,34],"gold undercoat":[1,36],"gold underfur":[0,34],"gold unders":[0,34],"gold undersides":[0,34],"gold urajiro":[1,36],"gold whitetail spots":[8,37],"gold wings":[2,44],"gold wings heavy":[2,44],"gold wings scarce":[2,44],"gold wolverine":[8,37],"gray agouti":[0,34],"gray agouti highlights":[0,42],"gray arapawa coat":[8,37],"gray back":[0,34],"gray back half patch":[0,34],"gray back heavy patch":[0,34],"gray back patch":[0,34],"gray blanket":[0,34],"gray blanket ticking":[0,34],"gray brindle":[4,35],"gray cape":[0,34],"gray cape ticking":[0,34],"gray catshark heavy":[2,44],"gray catshark light":[2,44],"gray chest":[0,34],"gray cover":[1,36],"gray crawl":[3,0,1],"gray cross":[1,36],"gray gentle sides":[0,42],"gray forehead":[1,36],"gray full mask":[0,34],"gray half cape":[0,34],"gray half cape ticking":[0,34],"gray half mask":[0,34],"gray half saddle":[0,34],"gray heavy mask":[0,42],"gray highlights":[1,36],"gray inuit unders":[7,43],"gray inverted brindle":[4,35],"gray inverted cross":[1,36],"gray inverted manicou":[8,37],"gray inverted opossum":[8,37],"gray leopard shark":[2,44],"gray light points":[8,42],"gray mantle":[0,34],"gray mask":[0,34],"gray neck":[0,34],"gray neck band":[0,34],"gray notches":[3,0,4],"gray orca":[2,44],"gray patchy unders":[1,36],"gray points":[8,37],"gray saddle":[0,34],"gray saddle ticking":[0,34],"gray sakiz mask":[8,37],"gray sallander":[8,37],"gray shoulders":[0,34],"gray smoke":[8,37],"gray smudge":[1,36],"gray smudge heavy":[1,36],"gray soay unders":[8,37],"gray soft shoulders":[0,42],"gray tamaskan unders":[7,43],"gray undercoat":[1,36],"gray underfur":[0,34],"gray unders":[0,34],"gray undersides":[0,34],"gray vixen points":[8,37],"gray wolverine":[8,37],"gwyrdd blight":[3,22,73],"gwyrdd points":[3,22,73],"gwyrdd soay unders":[3,22,73],"gwyrdd undercoat":[3,22,73],"hadal arapawa coat":[3,5,74],"hadal lupos":[3,5,74],"hadal nautilus":[3,5,74],"hadal pulse":[3,5,74],"hecate blight":[3,0,75],"hecate cracks":[3,0,75],"hecate crawl":[3,0,1],"hecate inverted cross":[3,0,75],"hecate notches":[3,0,1],"hecate wild stripes":[3,0,75],"henna catshark heavy":[2,44],"henna catshark light":[2,44],"henna cougar":[2,44],"henna crawl":[3,0,1],"henna ghast":[3,0,54],"henna inverted brindle":[4,35],"henna leopard shark":[2,44],"henna manicou":[8,37],"henna notches":[3,0,4],"henna opossum":[8,37],"henna panda":[2,44],"henna shadow":[3,0,55],"henna wraith":[3,0,56],"hestia argus":[3,7,76],"hestia crescent":[3,7,76],"hestia ghast":[3,7,76],"hestia shimmer":[3,7,76],"honey agouti":[0,34],"honey agouti highlights":[0,42],"honey arapawa coat":[8,37],"honey back":[0,34],"honey back edge patch":[0,34],"honey back half patch":[0,34],"honey back heavy patch":[0,34],"honey back patch":[0,34],"honey bottoms":[0,34],"honey brindle":[4,35],"honey butcher":[1,36],"honey cape":[0,34],"honey carnage":[1,36],"honey catshark heavy":[2,44],"honey catshark light":[2,44],"honey chipmunk back stripes":[8,37],"honey chipmunk head stripes":[8,37],"honey cougar":[2,44],"honey cross":[1,36],"honey dilution":[0,34],"honey dorsal":[0,34],"honey ear tips":[1,36],"honey epoch":[3,38,39],"honey eyebrows":[1,36],"honey forehead":[1,36],"honey full dorsal":[0,42],"honey gentle belly":[0,42],"honey gentle sides":[0,42],"honey gentle unders":[1,36],"honey grizzle":[0,34],"honey half cape":[0,34],"honey half dorsal":[0,34],"honey half socks":[1,36],"honey heavy husky":[1,36],"honey heavy mask":[0,42],"honey heavy urajiro":[1,42],"honey highlights":[1,36],"honey inuit unders":[7,43],"honey inverted agouti":[0,34],"honey inverted brindle":[4,35],"honey inverted cross":[1,36],"honey inverted manicou":[8,37],"honey inverted opossum":[8,37],"honey inverted panda":[2,44],"honey leopard shark":[2,44],"honey light husky":[1,36],"honey light points":[8,42],"honey limbs":[1,36],"honey low bottoms":[0,34],"honey mantle":[0,34],"honey mask":[0,34],"honey medium husky":[1,36],"honey merle":[2,44],"honey merle heavy":[2,44],"honey merle scarce":[2,44],"honey neck band":[0,34],"honey orca":[2,44],"honey patchy unders":[1,36],"honey paws":[1,36],"honey points":[8,37],"honey predator":[1,36],"honey raptor":[3,38,47],"honey sakiz mask":[8,37],"honey shaded":[8,37],"honey shadow":[3,0,55],"honey shimmer":[3,0,48],"honey shoulders":[0,34],"honey soay unders":[8,37],"honey socks":[1,36],"honey soft shoulders":[0,42],"honey spectacles":[1,36],"honey split grizzle":[0,42],"honey tamaskan unders":[7,43],"honey throat patch":[0,34],"honey trim":[1,36],"honey tuxedo":[1,36],"honey underbelly":[0,34],"honey undercoat":[1,36],"honey underfur":[0,34],"honey unders":[0,34],"honey undersides":[0,34],"honey urajiro":[1,36],"honey vixen points":[8,37],"honey wings":[2,44],"honey wings heavy":[2,44],"honey wings scarce":[2,44],"honey wolverine":[8,37],"hurricane cracks":[3,2,77],"hurricane ornate waves":[3,2,77],"hurricane sprite":[3,2,77],"hurricane undersides":[3,2,77],"hydrangea argus":[3,13,33],"hydrangea cougar":[3,7,78],"hydrangea freckles":[3,13,40],"hydrangea gallus":[3,13,41],"hydrangea ghast":[3,7,78],"hydrangea lupos":[3,7,78],"hydrangea mosaic":[3,13,45],"hydrangea peacock":[3,13,46],"hydrangea smudge heavy":[3,7,78],"hydrangea splotches":[3,13,49],"hydrangea streaks":[3,13,50],"iridium agouti":[6,29],"iridium agouti highlights":[6,29],"iridium arapawa coat":[6,29],"iridium back":[6,29],"iridium back patch":[6,29],"iridium blanket":[6,29],"iridium blanket ticking":[6,29],"iridium cape":[6,29],"iridium cape ticking":[6,29],"iridium catshark heavy":[6,29],"iridium catshark light":[6,29],"iridium chest":[6,29],"iridium cover":[6,29],"iridium crawl":[6,29],"iridium cross":[6,29],"iridium forehead":[6,29],"iridium full mask":[6,29],"iridium half cape":[6,29],"iridium half cape ticking":[6,29],"iridium half mask":[6,29],"iridium half saddle":[6,29],"iridium heavy mask":[6,29],"iridium inuit unders":[6,29],"iridium inverted brindle":[10,30],"iridium inverted cross":[6,29],"iridium leopard shark":[6,29],"iridium light points":[6,29],"iridium mantle":[6,29],"iridium mask":[6,29],"iridium neck":[6,29],"iridium neck band":[6,29],"iridium notches":[6,29],"iridium patchy unders":[6,29],"iridium points":[6,29],"iridium saddle":[6,29],"iridium saddle ticking":[6,29],"iridium sakiz mask":[6,29],"iridium sallander":[6,29],"iridium shoulders":[6,29],"iridium smoke":[6,29],"iridium smudge":[6,29],"iridium smudge heavy":[6,29],"iridium soft shoulders":[6,29],"iridium undercoat":[6,29],"iridium unders":[6,29],"iridium vixen points":[6,29],"kin argus":[3,13,33],"kin cougar":[3,2,79],"kin freckles":[3,13,40],"kin gallus":[3,13,41],"kin inverted agouti":[3,2,79],"kin inverted cross":[3,2,79],"kin mosaic":[3,13,45],"kin ornate blotches":[3,2,79],"kin peacock":[3,13,46],"kin splotches":[3,13,49],"kin streaks":[3,13,50],"koma crawl":[3,5,80],"koma crestline":[3,5,80],"koma ghast":[3,5,80],"koma peacock":[3,5,80],"lavender argus":[3,13,33],"lavender epoch":[3,38,39],"lavender freckles":[3,13,40],"lavender gallus":[3,13,41],"lavender mosaic":[3,13,45],"lavender peacock":[3,13,46],"lavender raptor":[3,38,47],"lavender shimmer":[3,0,48],"lavender splotches":[3,13,49],"lavender streaks":[3,13,50],"leucippus arapawa coat":[3,7,81],"leucippus inverted cross":[3,7,81],"leucippus soay unders":[3,7,81],"leucippus wild stripes":[3,7,81],"lilac agouti":[8,37],"lilac agouti highlights":[8,42],"lilac arapawa coat":[8,37],"lilac cougar":[2,44],"lilac cross":[8,37],"lilac dilution":[8,37],"lilac gentle unders":[8,37],"lilac inverted brindle":[4,35],"lilac inverted cross":[8,37],"lilac irish":[8,37],"lilac irish trim":[8,42],"lilac leopard shark":[2,44],"lilac light points":[8,42],"lilac lupos":[2,44],"lilac manicou":[8,37],"lilac neck band":[8,37],"lilac opossum":[8,37],"lilac points":[8,37],"lilac sallander":[8,37],"lilac shaded":[8,37],"lilac smoke":[8,37],"lilac smudge":[8,37],"lilac smudge heavy":[8,37],"lilac wings":[2,44],"lilac wings heavy":[2,44],"lilac wings scarce":[2,44],"lily back":[6,29],"lily brindle":[10,30],"lily carnage":[6,29],"lily dilution":[6,29],"lily elbow patch":[6,29],"lily gentle sides":[6,29],"lily highlights":[6,29],"lily inverted cross":[6,29],"lily inverted panda":[6,29],"lily light points":[6,29],"lily lupos":[6,29],"lily orca":[6,29],"lily patchy unders":[6,29],"lily points":[6,29],"lily predator":[6,29],"lily sallander":[6,29],"lily spectacles":[6,29],"lily tamaskan unders":[6,29],"lily undercoat":[6,29],"lily underfur":[6,29],"lily unders":[6,29],"lily undersides":[6,29],"liver crawl":[3,0,1],"liver ghast":[3,0,54],"liver inverted brindle":[4,35],"liver notches":[3,0,4],"liver shadow":[3,0,55],"liver wraith":[3,0,56],"losna agouti":[3,5,82],"losna aurora":[3,5,83],"losna cracks":[3,5,82],"losna cross":[3,5,83],"losna gleam":[3,5,82],"losna inverted agouti":[3,5,83],"losna ornate blotches":[3,5,82],"losna ornate spots":[3,5,82],"losna ornate stripes":[3,5,82],"losna ornate waves":[3,5,82],"losna pulse":[3,5,82],"losna shepherd heavy":[3,5,83],"luna aurora":[3,5,84],"luna cracks":[3,5,84],"luna dilution":[3,5,84],"luna inverted agouti":[3,5,84],"luna inverted cross":[3,5,85],"luna lupos":[3,5,84],"luna ornate blotches":[3,5,85],"luna ornate spots":[3,5,84],"luna ornate stripes":[3,5,84],"luna points":[3,5,85],"luna smudge heavy":[3,5,85],"luna sprite":[3,5,84],"magnolia arapawa coat":[8,37],"magnolia bottoms":[8,37],"magnolia brindle":[4,35],"magnolia dilution":[8,37],"magnolia gentle belly":[8,42],"magnolia gentle sides":[8,42],"magnolia grizzle":[8,37],"magnolia inverted agouti":[8,37],"magnolia inverted manicou":[8,37],"magnolia inverted opossum":[8,37],"magnolia irish":[8,37],"magnolia irish trim":[8,42],"magnolia light points":[8,42],"magnolia low bottoms":[8,37],"magnolia neck band":[8,37],"magnolia points":[8,37],"magnolia sallander":[8,37],"magnolia shaded":[8,37],"magnolia smoke":[8,37],"magnolia soay unders":[8,37],"magnolia split grizzle":[8,42],"magnolia underbelly":[8,37],"magnolia unders":[8,37],"magnolia undersides":[8,37],"magnolia whitetail spots":[8,37],"magnolia wolverine":[8,37],"marble arapawa coat":[6,29],"marble back heavy patch":[6,29],"marble back patch":[6,29],"marble brindle":[10,30],"marble cape":[6,29],"marble cape ticking":[6,29],"marble chest":[6,29],"marble gentle sides":[6,29],"marble half cape":[6,29],"marble half cape ticking":[6,29],"marble half mask":[6,29],"marble heavy mask":[6,29],"marble highlights":[6,29],"marble inuit unders":[6,29],"marble mask":[6,29],"marble neck":[6,29],"marble neck band":[6,29],"marble orca":[6,29],"marble patchy unders":[6,29],"marble soay unders":[6,29],"marble tamaskan unders":[6,29],"marble undercoat":[6,29],"marble underfur":[6,29],"marble unders":[6,29],"marble undersides":[6,29],"marble wolverine":[6,29],"meniscus freckles":[3,5,86],"meniscus inverted cross":[3,5,86],"meniscus inverted epoch":[3,5,86],"meniscus streaks":[3,5,86],"merged argus":[3,13,33],"merged cross":[3,2,87],"merged freckles":[3,13,40],"merged gallus":[3,13,41],"merged mosaic":[3,13,45],"merged ornate waves":[3,2,87],"merged peacock":[3,13,46],"merged shepherd heavy":[3,2,87],"merged splotches":[3,13,49],"merged streaks":[3,13,50],"merged veneer":[3,2,87],"monster gleam":[3,2,88],"monster smudge heavy":[3,2,88],"monster veneer":[3,2,88],"monster wild stripes":[3,2,88],"moondust crescent":[3,5,89],"moondust orca":[3,5,89],"moondust ornate spots":[3,5,89],"moondust ornate waves":[3,5,89],"moonlight agouti":[3,5,90],"moonlight aurora":[3,5,90],"moonlight cracks":[3,5,91],"moonlight cross":[3,5,91],"moonlight gleam":[3,5,91],"moonlight inverted agouti":[3,5,91],"moonlight ornate blotches":[3,5,90],"moonlight ornate spots":[3,5,91],"moonlight ornate stripes":[3,5,90],"moonlight ornate waves":[3,5,91],"moonlight pulse":[3,5,91],"moonlight shepherd heavy":[3,5,91],"moonloss agouti":[6,29],"moonloss aurora":[6,29],"moonloss cracks":[6,29],"moonloss cross":[6,29],"moonloss gleam":[6,29],"moonloss inverted agouti":[6,29],"moonloss ornate blotches":[6,29],"moonloss ornate spots":[6,29],"moonloss ornate stripes":[6,29],"moonloss ornate waves":[6,29],"moonloss pulse":[6,29],"moonloss shepherd heavy":[6,29],"moss cross":[3,22,92],"moss ornate blotches":[3,22,92],"moss shaded":[3,22,92],"moss smudge heavy":[3,22,92],"nightchill aurora":[3,5,93],"nightchill cracks":[3,5,94],"nightchill fringe":[3,5,93],"nightchill inverted smudge":[3,5,94],"nightchill lykoi":[3,5,93],"nightchill nautilus":[3,5,93],"nightchill patchy unders":[3,5,93],"nightchill shaded":[3,5,93],"nightchill shadow":[3,5,93],"nightchill undercoat":[3,5,94],"nightchill wild stripes":[3,5,93],"nightchill wraith":[3,5,94],"nightform aurora":[6,29],"nightform cracks":[6,29],"nightform fringe":[6,29],"nightform inverted smudge":[6,29],"nightform lykoi":[6,29],"nightform nautilus":[6,29],"nightform patchy unders":[6,29],"nightform shaded":[6,29],"nightform shadow":[6,29],"nightform undercoat":[6,29],"nightform wild stripes":[6,29],"nightform wraith":[6,29],"nocturne agouti":[0,34],"nocturne agouti highlights":[0,42],"nocturne back":[0,34],"nocturne cape":[0,34],"nocturne cape ticking":[0,34],"nocturne carnage":[1,36],"nocturne cheek fluff":[1,36],"nocturne cover":[1,36],"nocturne crawl":[3,0,1],"nocturne dilution":[0,34],"nocturne dorsal":[0,34],"nocturne elbow patch":[0,34],"nocturne full dorsal":[0,42],"nocturne ghast":[3,0,54],"nocturne half cape":[0,34],"nocturne half cape ticking":[0,34],"nocturne half socks":[0,34],"nocturne half tail":[0,42],"nocturne inverted brindle":[4,35],"nocturne limbs":[1,36],"nocturne lupos":[2,44],"nocturne mantle":[0,34],"nocturne notches":[3,0,4],"nocturne panda":[2,44],"nocturne paws":[1,36],"nocturne sakiz mask":[8,37],"nocturne sallander":[8,37],"nocturne shadow":[3,0,55],"nocturne shepherd":[0,34],"nocturne shepherd heavy":[0,42],"nocturne shoulder patch":[0,34],"nocturne snout":[1,36],"nocturne socks":[1,36],"nocturne tail tip":[0,34],"nocturne tuxedo":[1,36],"nocturne undercoat":[1,36],"nocturne wings":[2,44],"nocturne wings heavy":[2,44],"nocturne wings scarce":[2,44],"nocturne wraith":[3,0,56],"odium arapawa coat":[3,2,95],"odium aurora":[3,2,95],"odium fringe":[3,2,95],"odium sprite":[3,2,95],"opal argus":[3,13,33],"opal epoch":[3,38,39],"opal freckles":[3,13,40],"opal gallus":[3,13,41],"opal mosaic":[3,13,45],"opal peacock":[3,13,46],"opal raptor":[3,38,47],"opal shimmer":[3,0,48],"opal splotches":[3,13,49],"opal streaks":[3,13,50],"penumbra aurora":[3,5,96],"penumbra cross":[3,5,96],"penumbra gleam":[3,5,96],"penumbra pulse":[3,5,96],"pumice agouti":[0,34],"pumice agouti highlights":[0,42],"pumice back":[0,34],"pumice blanket":[0,34],"pumice blanket ticking":[0,34],"pumice bottoms":[0,34],"pumice butcher":[1,36],"pumice cape":[0,34],"pumice cape ticking":[0,34],"pumice catshark heavy":[2,44],"pumice catshark light":[2,44],"pumice cougar":[2,44],"pumice cover":[1,36],"pumice crawl":[3,0,1],"pumice cross":[1,36],"pumice dorsal":[0,34],"pumice full dorsal":[0,42],"pumice full rump":[1,36],"pumice gentle belly":[0,42],"pumice half cape":[0,34],"pumice half cape ticking":[0,34],"pumice half cover":[1,36],"pumice half dorsal":[0,34],"pumice half saddle":[0,34],"pumice inverted brindle":[4,35],"pumice inverted cross":[1,36],"pumice leopard shark":[2,44],"pumice light points":[8,42],"pumice mantle":[0,34],"pumice mustachio":[1,42],"pumice muzzle patch":[1,36],"pumice neck band":[0,34],"pumice notches":[3,0,4],"pumice points":[8,37],"pumice rump":[1,36],"pumice rump edge":[1,36],"pumice rump patch":[1,36],"pumice saddle":[0,34],"pumice saddle ticking":[0,34],"pumice shaded":[8,37],"pumice trim":[1,36],"pumice underbelly":[0,34],"pumice vixen points":[8,37],"red agouti":[0,34],"red agouti highlights":[0,42],"red arapawa coat":[8,37],"red back":[1,36],"red back edge patch":[1,36],"red brindle":[4,35],"red butcher":[1,36],"red carnage":[1,36],"red catshark heavy":[2,44],"red catshark light":[2,44],"red cougar":[2,44],"red cover":[1,36],"red crawl":[3,0,1],"red dilution":[0,34],"red dorsal":[1,36],"red elbow patch":[1,36],"red forehead":[1,36],"red full dorsal":[1,42],"red gentle sides":[1,42],"red ghast":[3,0,54],"red half dorsal":[1,36],"red half mask":[0,34],"red heavy mask":[0,42],"red highlights":[1,36],"red inverted cross":[1,36],"red inverted panda":[2,44],"red leopard shark":[2,44],"red light points":[8,42],"red lupos":[2,44],"red mantle":[0,34],"red mask":[0,34],"red notches":[3,0,4],"red orca":[2,44],"red panda":[2,44],"red patchy unders":[1,36],"red points":[8,37],"red predator":[1,36],"red sakiz mask":[8,37],"red sallander":[8,37],"red shaded":[8,37],"red shadow":[3,0,55],"red smoke":[8,37],"red smudge":[1,36],"red smudge heavy":[1,36],"red spectacles":[1,36],"red tamaskan unders":[7,43],"red undercoat":[1,36],"red underfur":[1,36],"red unders":[1,36],"red undersides":[1,36],"red vixen points":[8,37],"red wings":[2,44],"red wings heavy":[2,44],"red wings scarce":[2,44],"red wraith":[3,0,56],"reef carnage":[3,5,97],"reef fringe":[3,5,97],"reef lupos":[3,5,97],"reef sprite":[3,5,97],"rufous agouti":[6,29],"rufous agouti highlights":[6,29],"rufous arapawa coat":[6,29],"rufous back":[6,29],"rufous back edge patch":[6,29],"rufous butcher":[6,29],"rufous catshark heavy":[6,29],"rufous catshark light":[6,29],"rufous cover":[6,29],"rufous crawl":[6,29],"rufous dorsal":[6,29],"rufous forehead":[6,29],"rufous full dorsal":[6,29],"rufous ghast":[6,29],"rufous half dorsal":[6,29],"rufous half mask":[6,29],"rufous heavy mask":[6,29],"rufous inverted cross":[6,29],"rufous leopard shark":[6,29],"rufous light points":[6,29],"rufous lupos":[6,29],"rufous mantle":[6,29],"rufous mask":[6,29],"rufous notches":[6,29],"rufous panda":[6,29],"rufous points":[6,29],"rufous sakiz mask":[6,29],"rufous sallander":[6,29],"rufous shadow":[6,29],"rufous smoke":[6,29],"rufous smudge":[6,29],"rufous smudge heavy":[6,29],"rufous undercoat":[6,29],"rufous unders":[6,29],"rufous vixen points":[6,29],"rufous wings":[6,29],"rufous wings heavy":[6,29],"rufous wings scarce":[6,29],"rufous wraith":[6,29],"saffron back half patch":[6,29],"saffron back heavy patch":[6,29],"saffron back patch":[6,29],"saffron bottoms":[6,29],"saffron brindle":[10,30],"saffron cape":[6,29],"saffron chipmunk back stripes":[6,29],"saffron chipmunk head stripes":[6,29],"saffron dilution":[6,29],"saffron ear tips":[6,29],"saffron epoch":[6,29],"saffron gentle belly":[6,29],"saffron gentle sides":[6,29],"saffron gentle unders":[6,29],"saffron grizzle":[6,29],"saffron half cape":[6,29],"saffron half socks":[6,29],"saffron heavy husky":[6,29],"saffron heavy urajiro":[6,29],"saffron inuit unders":[6,29],"saffron inverted panda":[6,29],"saffron light husky":[6,29],"saffron low bottoms":[6,29],"saffron marbled unders":[6,29],"saffron medium husky":[6,29],"saffron neck band":[6,29],"saffron orca":[6,29],"saffron patchy unders":[6,29],"saffron raptor":[6,29],"saffron sallander":[6,29],"saffron shimmer":[6,29],"saffron soay unders":[6,29],"saffron socks":[6,29],"saffron split grizzle":[6,29],"saffron tamaskan unders":[6,29],"saffron trim":[6,29],"saffron tuxedo":[6,29],"saffron underbelly":[6,29],"saffron undercoat":[6,29],"saffron underfur":[6,29],"saffron unders":[6,29],"saffron undersides":[6,29],"saffron whitetail spots":[6,29],"saffron wolverine":[6,29],"salt arapawa coat":[8,37],"salt bottoms":[8,37],"salt brindle":[4,35],"salt carnage":[8,37],"salt chipmunk back stripes":[8,37],"salt chipmunk head stripes":[8,37],"salt gentle belly":[8,42],"salt gentle sides":[8,42],"salt grizzle":[8,37],"salt inverted agouti":[8,37],"salt inverted manicou":[8,37],"salt inverted opossum":[8,37],"salt inverted panda":[2,44],"salt irish":[8,37],"salt irish trim":[8,42],"salt low bottoms":[8,37],"salt merle":[2,44],"salt merle heavy":[2,44],"salt merle scarce":[2,44],"salt orca":[2,44],"salt predator":[8,37],"salt sallander":[8,37],"salt soay unders":[8,37],"salt split grizzle":[8,42],"salt underbelly":[8,37],"salt unders":[8,37],"salt undersides":[8,37],"salt whitetail spots":[8,37],"salt wolverine":[8,37],"sappho pulse":[3,7,98],"sappho sallander":[3,7,98],"sappho shimmer":[3,7,98],"sappho wild stripes":[3,7,98],"selene aurora":[3,5,99],"selene cracks":[3,5,99],"selene dilution":[3,5,100],"selene inverted agouti":[3,5,100],"selene inverted cross":[3,5,99],"selene lupos":[3,5,100],"selene ornate blotches":[3,5,99],"selene ornate spots":[3,5,100],"selene ornate stripes":[3,5,99],"selene points":[3,5,99],"selene smudge heavy":[3,5,99],"selene sprite":[3,5,99],"selunia aurora":[6,29],"selunia cracks":[6,29],"selunia dilution":[6,29],"selunia inverted agouti":[6,29],"selunia inverted cross":[6,29],"selunia lupos":[6,29],"selunia ornate blotches":[6,29],"selunia ornate spots":[6,29],"selunia ornate stripes":[6,29],"selunia points":[6,29],"selunia smudge heavy":[6,29],"selunia sprite":[6,29],"sepia arapawa coat":[6,29],"sepia back":[6,29],"sepia back half patch":[6,29],"sepia back heavy patch":[6,29],"sepia back patch":[6,29],"sepia cape":[6,29],"sepia dilution":[6,29],"sepia dorsal":[6,29],"sepia full dorsal":[6,29],"sepia half cape":[6,29],"sepia half dorsal":[6,29],"sepia inuit unders":[6,29],"sepia inverted cross":[6,29],"sepia lupos":[6,29],"sepia neck band":[6,29],"sepia shaded":[6,29],"sepia undercoat":[6,29],"sepia unders":[6,29],"shedua agouti":[6,29],"shedua agouti highlights":[6,29],"shedua arapawa coat":[6,29],"shedua back":[6,29],"shedua back edge patch":[6,29],"shedua back half patch":[6,29],"shedua back heavy patch":[6,29],"shedua back patch":[6,29],"shedua butcher":[6,29],"shedua cape":[6,29],"shedua carnage":[6,29],"shedua catshark heavy":[6,29],"shedua catshark light":[6,29],"shedua cougar":[6,29],"shedua cross":[6,29],"shedua dilution":[6,29],"shedua dorsal":[6,29],"shedua eyebrows":[6,29],"shedua forehead":[6,29],"shedua full dorsal":[6,29],"shedua half cape":[6,29],"shedua half dorsal":[6,29],"shedua heavy mask":[6,29],"shedua inuit unders":[6,29],"shedua inverted brindle":[10,30],"shedua inverted cross":[6,29],"shedua leopard shark":[6,29],"shedua light points":[6,29],"shedua limbs":[6,29],"shedua mantle":[6,29],"shedua mask":[6,29],"shedua neck band":[6,29],"shedua patchy unders":[6,29],"shedua points":[6,29],"shedua predator":[6,29],"shedua sakiz mask":[6,29],"shedua shaded":[6,29],"shedua shadow":[6,29],"shedua shoulders":[6,29],"shedua soft shoulders":[6,29],"shedua spectacles":[6,29],"shedua throat patch":[6,29],"shedua trim":[6,29],"shedua undercoat":[6,29],"shedua unders":[6,29],"shedua vixen points":[6,29],"shedua wings":[6,29],"shedua wings heavy":[6,29],"shedua wings scarce":[6,29],"shell arapawa coat":[8,37],"shell back heavy patch":[0,34],"shell back patch":[0,34],"shell blaze":[0,34],"shell bottoms":[0,34],"shell brindle":[4,35],"shell cape":[0,34],"shell cape ticking":[0,34],"shell carnage":[1,36],"shell cheek fluff":[1,36],"shell chest":[0,34],"shell chipmunk back stripes":[8,37],"shell chipmunk head stripes":[8,37],"shell ear tips":[1,36],"shell epoch":[3,38,39],"shell elbows":[0,34],"shell eyebrows":[1,36],"shell gentle belly":[0,42],"shell gentle sides":[0,42],"shell gentle unders":[1,36],"shell grizzle":[0,34],"shell half cape":[0,34],"shell half cape ticking":[0,34],"shell half mask":[0,34],"shell half socks":[0,34],"shell heavy husky":[1,36],"shell heavy mask":[0,42],"shell heavy urajiro":[1,42],"shell highlights":[1,36],"shell inner ear":[1,36],"shell inuit unders":[7,43],"shell inverted agouti":[0,34],"shell inverted panda":[2,44],"shell irish":[0,34],"shell irish trim":[0,42],"shell light husky":[1,36],"shell low bottoms":[0,34],"shell mask":[0,34],"shell medium husky":[1,36],"shell merle":[2,44],"shell merle heavy":[2,44],"shell merle scarce":[2,44],"shell mustachio":[1,42],"shell muzzle":[1,36],"shell muzzle patch":[1,36],"shell neck":[0,34],"shell neck band":[0,34],"shell nose bridge":[0,34],"shell nose line":[0,34],"shell orca":[2,44],"shell patchy unders":[1,36],"shell predator":[1,36],"shell raptor":[3,38,47],"shell soay unders":[8,37],"shell socks":[1,36],"shell split grizzle":[0,42],"shell tamaskan unders":[7,43],"shell thorn":[0,42],"shell throat":[0,34],"shell throat patch":[0,34],"shell toes":[1,36],"shell trim":[1,36],"shell tuxedo":[1,36],"shell underbelly":[0,34],"shell undercoat":[1,36],"shell underfur":[0,34],"shell unders":[0,34],"shell undersides":[0,34],"shell urajiro":[1,36],"shell whitetail spots":[8,37],"shell wolverine":[8,37],"sidhe aurora":[3,22,101],"sidhe carnage":[3,22,101],"sidhe cracks":[3,22,101],"sidhe wild stripes":[3,22,101],"silver arapawa coat":[6,29],"silver back half patch":[6,29],"silver back heavy patch":[6,29],"silver back patch":[6,29],"silver butcher":[6,29],"silver cape":[6,29],"silver cape ticking":[6,29],"silver carnage":[6,29],"silver cheek fluff":[6,29],"silver chest":[6,29],"silver cross":[6,29],"silver dilution":[6,29],"silver elbow patch":[6,29],"silver eyebrows":[6,29],"silver ghast":[6,29],"silver half cape":[6,29],"silver half cape ticking":[6,29],"silver half mask":[6,29],"silver half tail":[6,29],"silver heavy mask":[6,29],"silver inuit unders":[6,29],"silver limbs":[6,29],"silver lupos":[6,29],"silver mask":[6,29],"silver mustachio":[6,29],"silver muzzle patch":[6,29],"silver neck":[6,29],"silver neck band":[6,29],"silver nose bridge":[6,29],"silver patchy unders":[6,29],"silver predator":[6,29],"silver sallander":[6,29],"silver shaded":[6,29],"silver shadow":[6,29],"silver shoulder patch":[6,29],"silver snout":[6,29],"silver spectacles":[6,29],"silver tail tip":[6,29],"silver throat":[6,29],"silver throat patch":[6,29],"silver trim":[6,29],"silver undercoat":[6,29],"silver unders":[6,29],"silver wings":[6,29],"silver wings heavy":[6,29],"silver wings scarce":[6,29],"silver wraith":[6,29],"sionnach argus":[3,22,102],"sionnach cougar":[3,22,102],"sionnach gallus":[3,22,102],"sionnach shadow":[3,22,102],"spore cross":[3,5,103],"spore gleam":[3,5,103],"spore reverse blight":[3,5,103],"spore sprite":[3,5,103],"sterling arapawa coat":[6,29],"sterling cape":[6,29],"sterling cross":[6,29],"sterling dilution":[6,29],"sterling ghast":[6,29],"sterling half tail":[6,29],"sterling heavy mask":[6,29],"sterling lupos":[6,29],"sterling sallander":[6,29],"sterling shaded":[6,29],"sterling shadow":[6,29],"sterling shoulder patch":[6,29],"sterling snout":[6,29],"sterling undercoat":[6,29],"sterling unders":[6,29],"sterling wings":[6,29],"sterling wings heavy":[6,29],"sterling wings scarce":[6,29],"sterling wraith":[6,29],"storm aurora":[3,2,104],"storm carnage":[3,2,104],"storm heavy husky":[3,2,104],"storm lupos":[3,2,104],"striped flint epoch":[3,38,39],"striped flint raptor":[3,38,47],"tempest agouti":[3,2,105],"tempest aurora":[3,2,105],"tempest points":[3,2,105],"tempest wild stripes":[3,2,105],"tuff arapawa coat":[6,29],"tuff back half patch":[6,29],"tuff back heavy patch":[6,29],"tuff back patch":[6,29],"tuff butcher":[6,29],"tuff cape":[6,29],"tuff cape ticking":[6,29],"tuff carnage":[6,29],"tuff cheek fluff":[6,29],"tuff dilution":[6,29],"tuff elbow patch":[6,29],"tuff eyebrows":[6,29],"tuff half cape":[6,29],"tuff half cape ticking":[6,29],"tuff inuit unders":[6,29],"tuff limbs":[6,29],"tuff lupos":[6,29],"tuff mustachio":[6,29],"tuff muzzle patch":[6,29],"tuff neck":[6,29],"tuff neck band":[6,29],"tuff patchy unders":[6,29],"tuff predator":[6,29],"tuff sallander":[6,29],"tuff shoulder patch":[6,29],"tuff spectacles":[6,29],"tuff throat":[6,29],"tuff throat patch":[6,29],"tuff trim":[6,29],"tuff undercoat":[6,29],"tuff unders":[6,29],"turquoise agouti":[3,5,106],"turquoise arapawa coat":[3,5,106],"turquoise cracks":[3,5,106],"turquoise fringe":[3,5,106],"turquoise light husky":[3,5,107],"turquoise lykoi":[3,5,106],"turquoise ornate blotches":[3,5,106],"turquoise ornate spots":[3,5,107],"turquoise ornate waves":[3,5,106],"turquoise shaded":[3,5,106],"turquoise smoke":[3,5,107],"turquoise urajiro":[3,5,107],"typhoon argus":[3,2,108],"typhoon cross":[3,2,108],"typhoon ghast":[3,2,108],"typhoon streaks":[3,2,108],"umbra blight":[3,5,109],"umbra cracks":[3,5,109],"umbra crescent":[3,5,110],"umbra crestline":[3,5,110],"umbra lykoi":[3,5,110],"umbra orca":[3,5,110],"umbra ornate blotches":[3,5,109],"umbra ornate spots":[3,5,110],"umbra pulse":[3,5,109],"umbra shadow":[3,5,110],"umbra sprite":[3,5,110],"umbra wild stripes":[3,5,110],"uumavoq freckles":[3,2,111],"uumavoq fringe":[3,2,111],"uumavoq orcra":[3,2,111],"uumavoq peacock":[3,2,111],"white arapawa coat":[8,37],"white back half patch":[0,34],"white back heavy patch":[0,34],"white back patch":[0,34],"white blaze":[0,34],"white bottoms":[0,34],"white brindle":[4,35],"white butcher":[1,36],"white cape":[0,34],"white cape ticking":[0,34],"white carnage":[1,36],"white cheek fluff":[1,36],"white chest":[0,34],"white chipmunk back stripes":[8,37],"white chipmunk head stripes":[8,37],"white cross":[1,36],"white dilution":[0,34],"white ear tips":[1,36],"white elbow patch":[0,34],"white elbows":[0,34],"white epoch":[3,38,39],"white eyebrows":[1,36],"white gentle belly":[0,42],"white gentle sides":[0,42],"white gentle unders":[1,36],"white ghast":[3,0,54],"white grizzle":[0,34],"white half cape":[0,34],"white half cape ticking":[0,34],"white half mask":[0,34],"white half socks":[1,36],"white half tail":[0,42],"white heavy husky":[1,36],"white heavy mask":[0,42],"white heavy urajiro":[1,42],"white highlights":[1,36],"white inner ear":[1,36],"white inuit unders":[7,43],"white inverted agouti":[0,34],"white inverted manicou":[8,37],"white inverted opossum":[8,37],"white inverted panda":[2,44],"white irish":[0,34],"white irish trim":[0,42],"white light husky":[1,36],"white limbs":[1,36],"white low bottoms":[0,34],"white lupos":[2,44],"white marbled unders":[1,36],"white mask":[0,34],"white medium husky":[1,36],"white merle":[2,44],"white merle heavy":[2,44],"white merle scarce":[2,44],"white mustachio":[1,42],"white muzzle":[1,36],"white muzzle patch":[1,36],"white neck":[0,34],"white neck band":[0,34],"white nose bridge":[0,34],"white nose line":[0,34],"white orca":[2,44],"white patchy unders":[1,36],"white paws":[1,36],"white predator":[1,36],"white raptor":[3,38,47],"white sallander":[8,37],"white shaded":[8,37],"white shadow":[3,0,55],"white shimmer":[3,0,48],"white shoulder patch":[0,34],"white snout":[1,36],"white soay unders":[8,37],"white socks":[1,36],"white spectacles":[1,36],"white split grizzle":[0,42],"white tail tip":[0,34],"white tamaskan unders":[7,43],"white thorn":[0,42],"white throat":[0,34],"white throat patch":[0,34],"white toes":[1,36],"white trim":[1,36],"white tuxedo":[1,36],"white underbelly":[0,34],"white undercoat":[1,36],"white underfur":[0,34],"white unders":[0,34],"white undersides":[0,34],"white urajiro":[1,36],"white whitetail spots":[8,37],"white wings":[2,44],"white wings heavy":[2,44],"white wings scarce":[2,44],"white wolverine":[8,37],"white wraith":[3,0,56],"windstorm cracks":[3,2,112],"windstorm fringe":[3,2,112],"windstorm lykoi":[3,2,112],"windstorm wild stripes":[3,2,112],"wisp inverted opossum":[3,22,113],"wisp ornate blotches":[3,22,113],"wisp ornate spots":[3,22,113],"wisp sprite":[3,22,113],"xanthic arapawa coat":[8,37],"xanthic brindle":[4,35],"xanthic dilution":[8,37],"xanthic gentle belly":[8,42],"xanthic gentle sides":[8,42],"xanthic grizzle":[8,37],"xanthic heavy urajiro":[8,42],"xanthic inverted agouti":[8,37],"xanthic inverted manicou":[8,37],"xanthic inverted opossum":[8,37],"xanthic inverted panda":[2,44],"xanthic irish":[8,37],"xanthic irish trim":[8,42],"xanthic light points":[8,42],"xanthic low bottoms":[8,37],"xanthic lupos":[2,44],"xanthic merle":[2,44],"xanthic merle heavy":[2,44],"xanthic merle scarce":[2,44],"xanthic neck band":[8,37],"xanthic orca":[2,44],"xanthic points":[8,37],"xanthic sallander":[8,37],"xanthic soay unders":[8,37],"xanthic split grizzle":[8,42],"xanthic underbelly":[8,37],"xanthic unders":[8,37],"xanthic undersides":[8,37],"xanthic urajiro":[8,37],"xanthic wolverine":[8,37],"yellow arapawa coat":[8,37],"yellow back":[0,34],"yellow back half patch":[0,34],"yellow back heavy patch":[0,34],"yellow back patch":[0,34],"yellow bottoms":[0,34],"yellow brindle":[4,35],"yellow cape":[0,34],"yellow chipmunk back stripes":[8,37],"yellow chipmunk head stripes":[8,37],"yellow dilution":[0,34],"yellow dorsal":[0,34],"yellow ear tips":[1,36],"yellow epoch":[3,38,39],"yellow full dorsal":[0,42],"yellow gentle belly":[0,42],"yellow gentle sides":[0,42],"yellow gentle unders":[1,36],"yellow grizzle":[0,34],"yellow half cape":[0,34],"yellow half dorsal":[0,34],"yellow half socks":[1,36],"yellow heavy husky":[1,36],"yellow heavy urajiro":[1,42],"yellow highlights":[1,36],"yellow inuit unders":[7,43],"yellow inverted cross":[1,36],"yellow inverted panda":[2,44],"yellow light husky":[1,36],"yellow low bottoms":[0,34],"yellow lupos":[2,44],"yellow marbled unders":[1,36],"yellow medium husky":[1,36],"yellow merle":[2,44],"yellow merle heavy":[2,44],"yellow merle scarce":[2,44],"yellow neck band":[0,34],"yellow orca":[2,44],"yellow patchy unders":[1,36],"yellow raptor":[3,38,47],"yellow sallander":[8,37],"yellow shaded":[8,37],"yellow shimmer":[3,0,48],"yellow soay unders":[8,37],"yellow socks":[1,36],"yellow split grizzle":[0,42],"yellow tamaskan unders":[7,43],"yellow trim":[1,36],"yellow tuxedo":[1,36],"yellow underbelly":[0,34],"yellow undercoat":[1,36],"yellow underfur":[0,34],"yellow unders":[0,34],"yellow undersides":[0,34],"yellow urajiro":[1,36],"yellow whitetail spots":[8,37],"yellow wolverine":[8,37],"zircon arapawa coat":[6,29],"zircon back":[6,29],"zircon brindle":[10,30],"zircon butcher":[6,29],"zircon carnage":[6,29],"zircon dilution":[6,29],"zircon elbow patch":[6,29],"zircon gentle sides":[6,29],"zircon highlights":[6,29],"zircon inverted cross":[6,29],"zircon inverted panda":[6,29],"zircon light points":[6,29],"zircon lupos":[6,29],"zircon orca":[6,29],"zircon patchy unders":[6,29],"zircon points":[6,29],"zircon predator":[6,29],"zircon sallander":[6,29],"zircon spectacles":[6,29],"zircon tamaskan unders":[6,29],"zircon undercoat":[6,29],"zircon underfur":[6,29],"zircon unders":[6,29],"zircon undersides":[6,29],"antumbra aurora":[null,5,114],"antumbra crescent":[null,5,114],"antumbra crestline":[null,5,114],"antumbra cross":[null,5,114],"antumbra gallus":[null,5,114],"antumbra gleam":[null,5,114],"antumbra ornate blotches":[null,5,114],"antumbra pulse":[null,5,114],"penumbra crescent":[null,5,115],"penumbra crestline":[null,5,115],"penumbra gallus":[null,5,115],"penumbra orca":[null,5,115],"penumbra ornate blotches":[null,5,115],"penumbra ornate waves":[null,5,115],"penumbra shimmer":[null,5,115],"penumbra unders":[null,5,115]},"combos":{"argent":["Shell","White"],"arthia":["Artemis","Cynthia"],"auburn":["Black","Red"],"cocoa":["Black","Cream"],"dark crystal":["Crystal","Umbra"],"deira":["Beige","Honey"],"diaelum":["Caelum","Diana"],"dinar":["Brown","Honey"],"doubloon":["Honey","Yellow"],"ducat":["White","Yellow"],"glownoise":["Airglow","Turquoise"],"iridium":["Black","Gray"],"lily":["Aspen","Red"],"marble":["Gray","Shell"],"moonloss":["Losna","Moonlight"],"nightform":["Biform","Nightchill"],"rufous":["Dark Brown","Red"],"saffron":["Beige","Yellow"],"selunia":["Luna","Selene"],"sepia":["Brown","Yellow"],"shedua":["Black","Honey"],"silver":["Black","White"],"sterling":["Black","Silver"],"tuff":["Cream","Silver"],"zircon":["Cream","Red"]},"muts":{"albinism":{"n":"Albinism","slot":"Secondary Mutation","l":0,"t":"genetic","e":["layers"]},"brachycephaly":{"n":"Brachycephaly","l":1,"t":"genetic","age":"1.5 months (3 rollovers)"},"conjoined twins":{"n":"Conjoined Twins","l":1,"t":"random","age":"4.5 months (9 rollovers)"},"hereditary cataracts":{"n":"Hereditary Cataracts","slot":"Secondary Mutation","l":0,"t":"genetic","e":["role-limited"]},"hyperdontia":{"n":"Hyperdontia","slot":"Tertiary Mutation","l":0,"t":"random","e":["strength-finisher"]},"macrodontia":{"n":"Macrodontia","slot":"Tertiary Mutation","l":0,"t":"random","e":["strength-finisher"]},"melanism":{"n":"Melanism","slot":"Secondary Mutation","l":0,"t":"genetic","e":["layers-not-eyes"]},"overgrown tongue":{"n":"Overgrown Tongue","slot":"Tertiary Mutation","l":0,"t":"random"},"patches: mottled":{"n":"Patches: Mottled","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: pointed":{"n":"Patches: Pointed","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: split":{"n":"Patches: Split","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: tar":{"n":"Patches: Tar","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"piebald: biewer":{"n":"Piebald: Biewer","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: blaze":{"n":"Piebald: Blaze","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: dalmatian":{"n":"Piebald: Dalmatian","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: dip":{"n":"Piebald: Dip","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: frontal":{"n":"Piebald: Frontal","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: karakachan":{"n":"Piebald: Karakachan","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: paint":{"n":"Piebald: Paint","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: torn":{"n":"Piebald: Torn","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: uneven":{"n":"Piebald: Uneven","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: zerdava":{"n":"Piebald: Zerdava","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"polycephaly":{"n":"Polycephaly","l":1,"t":"random","age":"2 months (4 rollovers)"},"polymelia":{"n":"Polymelia","l":1,"t":"random","age":"2.5 months (5 rollovers)"},"sirenomelia":{"n":"Sirenomelia","l":1,"t":"random","age":"2 months (4 rollovers)"},"spontaneous blindness":{"n":"Spontaneous Blindness","slot":"Secondary Mutation","l":0,"t":"random","e":["role-limited"]},"toothless":{"n":"Toothless","slot":"Tertiary Mutation","l":0,"t":"random"},"double uterus":{"n":"Double Uterus","slot":"Secondary Mutation","l":0,"t":"random","ad":1}},"snc":{"skin":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","blue":"Custom","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dark brown":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fallow":"NBW","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","light brown":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","marbled":"Custom","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","pale":"Custom","pallid":"Custom","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","pink":"Custom","regolith":"Lunar Dreams applicator","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","tan":"NBW","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","wild":"Cataclysms applicator"},"nose":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","blue":"Custom","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dark brown":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fallow":"NBW","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","light brown":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","marbled":"Custom","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","pale":"Custom","pallid":"Custom","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","pink":"Custom","regolith":"Lunar Dreams applicator","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","tan":"NBW","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","wild":"Cataclysms applicator"},"claw":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","bone":"NBW","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","regolith":"Lunar Dreams applicator","root":"NBW","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","sandy":"NBW","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","white":"NBW","wild":"Cataclysms applicator"}}};
+  const GENETICS = {"exported":"2026-12-18","wiki":"https://grousehouse.wiki/","bases":{"abomination":{"n":"Abomination","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"abyssal":{"n":"Abyssal","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"acanthite":{"n":"Acanthite","g":"Monochrome Medium II","b":1},"achilles":{"n":"Achilles","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"acid":{"n":"Acid","g":"Special Light","b":1,"c":["Arkose","Rain"]},"agave":{"n":"Agave","g":"Cool Dark I"},"airglow":{"n":"Airglow","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"akhlut":{"n":"Akhlut","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"almond":{"n":"Almond","g":"Muted Light II"},"amaroq":{"n":"Amaroq","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"amber":{"n":"Amber","g":"Muted Dark I"},"amor":{"n":"Amor","g":"Special Medium","a":1,"s":"February [The Matchmaker]"},"anamchara":{"n":"Anamchara","g":"Special Light","a":1,"s":"November [Coigreach]"},"annwn":{"n":"Annwn","g":"Special Dark","a":1,"s":"November [Coigreach]"},"antler":{"n":"Antler","g":"Muted Medium II","b":1},"antumbra":{"n":"Antumbra","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"aotrom":{"n":"Aotrom","g":"Special Light","a":1,"s":"November [Coigreach]"},"apex":{"n":"Apex","g":"Cool Dark III","b":1},"apparition":{"n":"Apparition","g":"Special Light","a":1,"s":"October [Halloween Spectacle]"},"apricot":{"n":"Apricot","g":"Muted Light I"},"aquamarine":{"n":"Aquamarine","g":"Cool Light I","b":1},"argent":{"n":"Argent","g":"Monochrome Light III","b":1},"arkose":{"n":"Arkose","g":"Warm Light II","b":1},"artemis":{"n":"Artemis","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"arthia":{"n":"Arthia","g":"Special Dark","b":1,"c":["Artemis","Cynthia"],"cn":1},"ashen":{"n":"Ashen","g":"Monochrome Medium I"},"aspen":{"n":"Aspen","g":"Muted Light I","b":1},"auburn":{"n":"Auburn","g":"Warm Dark II","b":1},"badger":{"n":"Badger","g":"Muted Medium III","a":1,"s":"Crafted Applicators"},"beast":{"n":"Beast","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"bedrock":{"n":"Bedrock","g":"Monochrome Dark II","b":1},"beige":{"n":"Beige","g":"Muted Light I"},"beryl":{"n":"Beryl","g":"Cool Medium I","b":1},"biform":{"n":"Biform","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"biochar":{"n":"Biochar","g":"Special Dark","b":1,"c":["Nightshade","Sphalerite"]},"biotite":{"n":"Biotite","g":"Monochrome Dark II"},"birch":{"n":"Birch","g":"Monochrome Medium I"},"black":{"n":"Black","g":"Monochrome Dark I"},"blonde":{"n":"Blonde","g":"Muted Medium II","b":1},"blue":{"n":"Blue","g":"Cool Medium I"},"blueschist":{"n":"Blueschist","g":"Cool Dark III","b":1},"brass":{"n":"Brass","g":"Warm Medium I","b":1},"bronze":{"n":"Bronze","g":"Muted Dark III","b":1},"brown":{"n":"Brown","g":"Warm Dark I"},"buff":{"n":"Buff","g":"Muted Light II"},"caelum":{"n":"Caelum","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"calcite":{"n":"Calcite","g":"Warm Light II"},"caramel":{"n":"Caramel","g":"Muted Dark I"},"caribou":{"n":"Caribou","g":"Monochrome Medium III","a":1,"s":"Crafted Applicators"},"cedar":{"n":"Cedar","g":"Warm Medium I","b":1},"cerulean":{"n":"Cerulean","g":"Cool Medium I","b":1},"chert":{"n":"Chert","g":"Monochrome Medium II"},"chestnut":{"n":"Chestnut","g":"Muted Dark I","b":1},"chocolate":{"n":"Chocolate","g":"Muted Dark I"},"chromium":{"n":"Chromium","g":"Monochrome Light III","b":1},"chrysoberyl":{"n":"Chrysoberyl","g":"Cool Light II"},"clover":{"n":"Clover","g":"Special Medium","a":1,"s":"November [Coigreach]"},"cocoa":{"n":"Cocoa","g":"Muted Dark II","b":1},"collagen":{"n":"Collagen","g":"Special Medium","b":1,"c":["Antler","Tide"]},"coot":{"n":"Coot","g":"Cool Dark II","b":1},"coquina":{"n":"Coquina","g":"Warm Light I","b":1},"corrosion":{"n":"Corrosion","g":"Muted Medium II","b":1},"corrupt":{"n":"Corrupt","g":"Special Dark","a":1,"s":"October [Halloween Spectacle]"},"corundum":{"n":"Corundum","g":"Warm Dark III","b":1},"crayfish":{"n":"Crayfish","g":"Special Dark","b":1,"c":["Auburn","Denim"]},"cream":{"n":"Cream","g":"Muted Medium I"},"cream darker":{"n":"Cream Darker","g":"Muted Medium I"},"cream lighter":{"n":"Cream Lighter","g":"Muted Light I"},"crocus":{"n":"Crocus","g":"Special Medium","b":1,"c":["Malachite","Saffron"]},"cryptid":{"n":"Cryptid","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"crystal":{"n":"Crystal","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"cupcake":{"n":"Cupcake","g":"Special Light","b":1,"c":["Lavender","Rime"]},"cynthia":{"n":"Cynthia","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"dark brown":{"n":"Dark Brown","g":"Muted Dark I"},"dark crystal":{"n":"Dark Crystal","g":"Special Medium","b":1,"c":["Crystal","Umbra"],"cn":1},"dark fawn":{"n":"Dark Fawn","g":"Muted Dark I","b":1},"denim":{"n":"Denim","g":"Cool Dark II","b":1},"diaelum":{"n":"Diaelum","g":"Special Light","b":1,"c":["Caelum","Diana"],"cn":1},"diana":{"n":"Diana","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"dinar":{"n":"Dinar","g":"Warm Dark II"},"diopside":{"n":"Diopside","g":"Cool Dark I","b":1},"diorite":{"n":"Diorite","g":"Cool Medium II"},"doubloon":{"n":"Doubloon","g":"Warm Medium II","b":1},"dravite":{"n":"Dravite","g":"Warm Dark II"},"ducat":{"n":"Ducat","g":"Warm Light II"},"dust":{"n":"Dust","g":"Monochrome Light I"},"ebony":{"n":"Ebony","g":"Muted Dark II"},"faelcu":{"n":"Faelcu","g":"Special Dark","a":1,"s":"November [Coigreach]"},"fawn":{"n":"Fawn","g":"Muted Medium I","b":1},"febris":{"n":"Febris","g":"Special Light","b":1,"c":["Isabel","Vapor"]},"feldspar":{"n":"Feldspar","g":"Muted Light II"},"fenestra":{"n":"Fenestra","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"flint":{"n":"Flint","g":"Monochrome Medium III","b":1},"fossil":{"n":"Fossil","g":"Special Light","a":1,"s":"Crafted Applicators"},"fox":{"n":"Fox","g":"Warm Medium III","a":1,"s":"Crafted Applicators"},"fuath":{"n":"Fuath","g":"Special Medium","a":1,"s":"November [Coigreach]"},"fulica":{"n":"Fulica","g":"Special Dark","b":1,"c":["Coot","Lupin"]},"gaelach":{"n":"Gaelach","g":"Special Medium","a":1,"s":"November [Coigreach]"},"galena":{"n":"Galena","g":"Cool Medium II"},"ghost":{"n":"Ghost","g":"Special Light","a":1,"s":"October [Halloween Spectacle]"},"giallo antico":{"n":"Giallo Antico","g":"Special Medium","b":1,"c":["Marble","Xanthic"]},"glaucous":{"n":"Glaucous","g":"Cool Light I"},"glownoise":{"n":"Glownoise","g":"Special Medium","b":1,"c":["Airglow","Turquoise"],"cn":1},"gold":{"n":"Gold","g":"Warm Medium I"},"gold darker":{"n":"Gold Darker","g":"Warm Medium I"},"gold lighter":{"n":"Gold Lighter","g":"Warm Light I"},"goldenrod":{"n":"Goldenrod","g":"Warm Light I"},"gravel":{"n":"Gravel","g":"Monochrome Medium I","b":1},"gray":{"n":"Gray","g":"Monochrome Dark I"},"gray darker":{"n":"Gray Darker","g":"Monochrome Dark I","b":1},"gray lighter":{"n":"Gray Lighter","g":"Monochrome Medium I","b":1},"greisen":{"n":"Greisen","g":"Muted Light II","b":1},"grossular":{"n":"Grossular","g":"Warm Light II","b":1},"grulla":{"n":"Grulla","g":"Cool Medium III","b":1},"guilder":{"n":"Guilder","g":"Special Medium","b":1,"c":["Blonde","Doubloon"]},"gwyrdd":{"n":"Gwyrdd","g":"Special Light","a":1,"s":"November [Coigreach]"},"hadal":{"n":"Hadal","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"hecate":{"n":"Hecate","g":"Special Dark","a":1,"s":"October [Halloween Spectacle]"},"henna":{"n":"Henna","g":"Warm Dark I","b":1},"hestia":{"n":"Hestia","g":"Special Medium","a":1,"s":"February [The Matchmaker]"},"honey":{"n":"Honey","g":"Muted Medium I"},"honeydew":{"n":"Honeydew","g":"Cool Light I"},"hornfels":{"n":"Hornfels","g":"Muted Dark III","b":1},"howlite":{"n":"Howlite","g":"Monochrome Medium I"},"hurricane":{"n":"Hurricane","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"hydrangea":{"n":"Hydrangea","g":"Special Dark","a":1,"s":"February [The Matchmaker]"},"iridium":{"n":"Iridium","g":"Monochrome Dark III","b":1},"iron":{"n":"Iron","g":"Monochrome Dark III","b":1},"isabel":{"n":"Isabel","g":"Muted Light II","b":1},"jacinthe":{"n":"Jacinthe","g":"Warm Light II","b":1},"jet":{"n":"Jet","g":"Monochrome Dark I"},"khaki":{"n":"Khaki","g":"Cool Medium I"},"kin":{"n":"Kin","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"koma":{"n":"Koma","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"larimar":{"n":"Larimar","g":"Cool Light III","b":1},"lavender":{"n":"Lavender","g":"Cool Light II","b":1},"leucippus":{"n":"Leucippus","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"lilac":{"n":"Lilac","g":"Cool Dark II"},"lily":{"n":"Lily","g":"Muted Medium III","b":1},"liver":{"n":"Liver","g":"Warm Dark I"},"losna":{"n":"Losna","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"luna":{"n":"Luna","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"lupin":{"n":"Lupin","g":"Muted Dark II","b":1},"lynx":{"n":"Lynx","g":"Monochrome Light III","a":1,"s":"Crafted Applicators"},"magnolia":{"n":"Magnolia","g":"Warm Light I"},"malachite":{"n":"Malachite","g":"Cool Medium II","b":1},"maltese":{"n":"Maltese","g":"Cool Medium II","b":1},"marble":{"n":"Marble","g":"Monochrome Medium II","b":1},"marengo":{"n":"Marengo","g":"Cool Dark I"},"marsh":{"n":"Marsh","g":"Cool Dark II"},"megalodon":{"n":"Megalodon","g":"Cool Medium III","b":1},"melchior":{"n":"Melchior","g":"Monochrome Light II","b":1},"meniscus":{"n":"Meniscus","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"merged":{"n":"Merged","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"mineral":{"n":"Mineral","g":"Monochrome Light I","b":1},"mirage":{"n":"Mirage","g":"Cool Light I"},"mist":{"n":"Mist","g":"Cool Light I","b":1},"mojave":{"n":"Mojave","g":"Warm Medium III","b":1},"monster":{"n":"Monster","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"moondust":{"n":"Moondust","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"moonlight":{"n":"Moonlight","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"moonloss":{"n":"Moonloss","g":"Special Dark","b":1,"c":["Losna","Moonlight"],"cn":1},"moss":{"n":"Moss","g":"Special Dark","a":1,"s":"November [Coigreach]"},"narwhal":{"n":"Narwhal","g":"Cool Medium III","a":1,"s":"Crafted Applicators"},"nepheline":{"n":"Nepheline","g":"Monochrome Light II"},"nightchill":{"n":"Nightchill","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"nightform":{"n":"Nightform","g":"Special Medium","b":1,"c":["Biform","Nightchill"],"cn":1},"nightshade":{"n":"Nightshade","g":"Cool Dark II","b":1},"nocturne":{"n":"Nocturne","g":"Cool Dark II"},"obsidian":{"n":"Obsidian","g":"Monochrome Dark II","b":1},"odium":{"n":"Odium","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"onyx":{"n":"Onyx","g":"Monochrome Dark II"},"opal":{"n":"Opal","g":"Cool Light III","b":1},"oroide":{"n":"Oroide","g":"Muted Dark II"},"pale":{"n":"Pale","g":"Cool Light II"},"peach":{"n":"Peach","g":"Muted Light II","b":1},"pearl":{"n":"Pearl","g":"Muted Medium III","b":1},"pecan":{"n":"Pecan","g":"Muted Dark II"},"pennant":{"n":"Pennant","g":"Special Light","b":1,"c":["Antumbra","Penumbra"],"cn":1},"penumbra":{"n":"Penumbra","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"pewter":{"n":"Pewter","g":"Monochrome Dark II"},"piasa":{"n":"Piasa","g":"Warm Light III","b":1},"pumice":{"n":"Pumice","g":"Monochrome Dark I","b":1},"pyrope":{"n":"Pyrope","g":"Warm Dark III","b":1},"quartz":{"n":"Quartz","g":"Monochrome Light I","b":1},"rain":{"n":"Rain","g":"Cool Light II","b":1},"realgar":{"n":"Realgar","g":"Warm Dark III","b":1},"red":{"n":"Red","g":"Warm Medium I"},"reef":{"n":"Reef","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"rime":{"n":"Rime","g":"Monochrome Light II","b":1},"ruby cocoa":{"n":"Ruby Cocoa","g":"Special Dark","b":1,"c":["Cocoa","Sarder"]},"rufous":{"n":"Rufous","g":"Warm Dark II","b":1},"russet":{"n":"Russet","g":"Warm Dark II"},"rust":{"n":"Rust","g":"Warm Medium II"},"rusticle":{"n":"Rusticle","g":"Special Medium","b":1,"c":["Acanthite","Corrosion"]},"saffron":{"n":"Saffron","g":"Warm Medium II","b":1},"salt":{"n":"Salt","g":"Monochrome Light II","b":1},"sandy":{"n":"Sandy","g":"Muted Medium II"},"sap":{"n":"Sap","g":"Special Dark","b":1,"c":["Obsidian","Rufous"]},"sappho":{"n":"Sappho","g":"Special Light","a":1,"s":"February [The Matchmaker]"},"saprolite":{"n":"Saprolite","g":"Special Dark","b":1,"c":["Bedrock","Sepia"]},"sarder":{"n":"Sarder","g":"Warm Dark II","b":1},"seal":{"n":"Seal","g":"Muted Dark III","b":1},"seed":{"n":"Seed","g":"Special Light","b":1,"c":["Melchior","Peach"]},"selene":{"n":"Selene","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"selunia":{"n":"Selunia","g":"Special Light","b":1,"c":["Luna","Selene"],"cn":1},"sepia":{"n":"Sepia","g":"Muted Dark II","b":1},"serpentine":{"n":"Serpentine","g":"Cool Dark III","b":1},"shell":{"n":"Shell","g":"Muted Light I","b":1},"sidhe":{"n":"Sidhe","g":"Special Dark","a":1,"s":"November [Coigreach]"},"silica":{"n":"Silica","g":"Special Light","b":1,"c":["Greisen","Grossular"]},"silver":{"n":"Silver","g":"Monochrome Medium II"},"sionnach":{"n":"Sionnach","g":"Special Dark","a":1,"s":"November [Coigreach]"},"siqoq":{"n":"Siqoq","g":"Monochrome Light II"},"skarn":{"n":"Skarn","g":"Cool Dark I"},"skull":{"n":"Skull","g":"Warm Light III","a":1,"s":"Crafted Applicators"},"sky":{"n":"Sky","g":"Cool Light II"},"slate":{"n":"Slate","g":"Monochrome Dark III","b":1},"smoked salt":{"n":"Smoked Salt","g":"Special Light","b":1,"c":["Jacinthe","Salt"]},"snakeroot":{"n":"Snakeroot","g":"Cool Medium I"},"snow":{"n":"Snow","g":"Monochrome Light I"},"sphalerite":{"n":"Sphalerite","g":"Monochrome Dark II","b":1},"spore":{"n":"Spore","g":"Special Medium","a":1,"s":"Monthly [Lunar Dreams]"},"squid":{"n":"Squid","g":"Cool Light III","b":1},"steel blue":{"n":"Steel Blue","g":"Special Medium","b":1,"c":["Maltese","Steele"]},"steele":{"n":"Steele","g":"Monochrome Medium II","b":1},"sterling":{"n":"Sterling","g":"Monochrome Medium II"},"storm":{"n":"Storm","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"striped flint":{"n":"Striped Flint","g":"Monochrome Medium III","b":1},"sulphur":{"n":"Sulphur","g":"Warm Medium II"},"tawny":{"n":"Tawny","g":"Warm Medium II"},"teardrop":{"n":"Teardrop","g":"Muted Light III","b":1},"tempest":{"n":"Tempest","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"tide":{"n":"Tide","g":"Cool Medium II","b":1},"titanium":{"n":"Titanium","g":"Monochrome Light II"},"tobacco":{"n":"Tobacco","g":"Cool Dark I","b":1},"tombac":{"n":"Tombac","g":"Warm Light III","b":1},"topaz":{"n":"Topaz","g":"Cool Medium III","b":1},"tuff":{"n":"Tuff","g":"Muted Medium II"},"tumbleweed":{"n":"Tumbleweed","g":"Warm Light I","b":1},"tungsten":{"n":"Tungsten","g":"Cool Medium II"},"turquoise":{"n":"Turquoise","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"},"typhoon":{"n":"Typhoon","g":"Special Dark","a":1,"s":"August [Cataclysms]"},"umbra":{"n":"Umbra","g":"Special Dark","a":1,"s":"Monthly [Lunar Dreams]"},"uumavoq":{"n":"Uumavoq","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"vanilla":{"n":"Vanilla","g":"Muted Medium II"},"vapor":{"n":"Vapor","g":"Cool Light II","b":1},"walnut":{"n":"Walnut","g":"Warm Dark I","b":1},"white":{"n":"White","g":"Monochrome Light I"},"willow":{"n":"Willow","g":"Muted Medium I","b":1},"windstorm":{"n":"Windstorm","g":"Special Medium","a":1,"s":"August [Cataclysms]"},"wisp":{"n":"Wisp","g":"Special Light","a":1,"s":"November [Coigreach]"},"wulfenite":{"n":"Wulfenite","g":"Warm Medium III","b":1},"xanthic":{"n":"Xanthic","g":"Warm Medium II","b":1},"yellow":{"n":"Yellow","g":"Warm Light II"},"zircon":{"n":"Zircon","g":"Muted Light III","b":1},"morpheus":{"an":"Lunar Dreams #71, 18 December 2026","n":"Morpheus","g":"Special Light","a":1,"s":"Monthly [Lunar Dreams]"}},"eyes":{"albedo":{"n":"Albedo","f":["Amber","Blue","Orange","Selenelion"],"s":"Lunar Dreams applicator","a":1},"amber":{"n":"Amber","f":["Brown","Gold","Hazel","Orange","Yellow"],"s":"Customization"},"anam":{"n":"Anam","f":["Biophoton","Fae","Mint","Red","Yellow"],"s":"Coigreach applicator","a":1},"astrum":{"n":"Astrum","f":["Black","Blue","Ice","Red"],"s":"Lunar Dreams applicator","a":1},"azure":{"n":"Azure","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"beaver moon":{"n":"Beaver Moon","f":["Amber","Orange","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"bioluminescent blue":{"n":"Bioluminescent Blue","f":["Black","Blue"],"s":"Lunar Dreams applicator","a":1},"bioluminescent indigo":{"n":"Bioluminescent Indigo","f":["Black","Blue","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"bioluminescent teal":{"n":"Bioluminescent Teal","f":["Blue","Green","Ice"],"s":"Lunar Dreams applicator","a":1},"biophoton":{"n":"Biophoton","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"bismuth":{"n":"Bismuth","f":["Blue","Green","Indigo","Lavender","Purple","Red","Sapphire","Violet"],"s":"Raffle Studs","b":1},"black":{"n":"Black","f":["Gray","Red","White"],"s":"Customization"},"blend":{"n":"Blend","f":["Green","Hazel","Olive"],"s":"Cataclysms applicator","a":1},"blood eclipse":{"n":"Blood Eclipse","f":["Black","Copper","Red"],"s":"Lunar Dreams applicator","a":1},"blood moon":{"n":"Blood Moon","f":["Black","Bloodhound","Red"],"s":"Lunar Dreams applicator","a":1},"bloodhound":{"n":"Bloodhound","f":["Red","White"],"s":"Raffle Studs","b":1},"blue":{"n":"Blue","f":["Gray","Gray Blue","Olive"],"s":"NBW"},"blue moon":{"n":"Blue Moon","f":["Black","Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"bone":{"n":"Bone","f":["Amber","Brown","White","Yellow"],"s":"Crafted applicator","a":1},"brown":{"n":"Brown","f":["Orange","Yellow"],"s":"NBW"},"calamity":{"n":"Calamity","f":["Blue","Gray","Olive"],"s":"Cataclysms applicator","a":1},"carapace":{"n":"Carapace","f":["Amber","Brown","Orange"],"s":"Crafted applicator","a":1},"cetacean":{"n":"Cetacean","f":["Black","Red"],"s":"Crafted applicator","a":1},"changeling":{"n":"Changeling","f":["Black","Gray","Red"],"s":"Coigreach applicator","a":1},"charged blue moon":{"n":"Charged Blue Moon","f":["Blue Moon","Green","Ice","Electric Green"],"s":"Lunar Dreams applicator","a":1},"chestnut brown":{"n":"Chestnut Brown","f":["Amber","Black","Brown"],"s":"Special NBWs"},"circadian":{"n":"Circadian","f":["Black","Brown","Enzyme","Green","Mint","Red"],"s":"Lunar Dreams applicator","a":1},"clay":{"n":"Clay","f":["Amber","Brown","Orange","White"],"s":"Customization"},"cold":{"n":"Cold","f":["Azure","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"cold moon":{"n":"Cold Moon","f":["Azure","Blue","Cold","Frost","Ice","White"],"s":"Lunar Dreams applicator","a":1},"copper":{"n":"Copper","f":["Amber","Brown","Orange"],"s":"Special NBWs"},"crescent":{"n":"Crescent","f":["Azure","Blue","Insomnium","Lumino","Lux","Sickle Moon"],"s":"Lunar Dreams applicator","a":1},"crotalus":{"n":"Crotalus","f":["Brown","Clay","Gray","White"],"s":"Crafted applicator","a":1},"cryptid":{"n":"Cryptid","f":["Black","Red"],"s":"Cataclysms applicator","a":1},"dark eclipse":{"n":"Dark Eclipse","f":["Black","Smoke","White"],"s":"Lunar Dreams applicator","a":1},"dark glass":{"n":"Dark Glass","f":["Black","Gray","Red"],"s":"Special NBWs"},"dark hazel":{"n":"Dark Hazel","f":["Black","Brown","Hazel","Olive"],"s":"Raffle Studs","b":1},"dorchas":{"n":"Dorchas","f":["Bioluminescent Teal","Black","Green","Mint"],"s":"Coigreach applicator","a":1},"dust":{"n":"Dust","f":["Black","Brown","Gray","Orange"],"s":"Raffle Studs","b":1},"electric blue":{"n":"Electric Blue","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"electric green":{"n":"Electric Green","f":["Green","Olive"],"s":"Lunar Dreams applicator","a":1},"electric pink":{"n":"Electric Pink","f":["Blue","Purple","Red"],"s":"Lunar Dreams applicator","a":1},"electric white":{"n":"Electric White","f":["White","Gray"],"s":"Lunar Dreams applicator","a":1},"enzyme":{"n":"Enzyme","f":["Blue","Brown","Ice","Orange"],"s":"Lunar Dreams applicator","a":1},"essence - dream":{"n":"Essence - Dream","f":["Blue","Green","Ice","Purple","Red"],"s":"Lunar Dreams applicator","a":1},"fae":{"n":"Fae","f":["Green","Hazel","Red"],"s":"Coigreach applicator","a":1},"fearsome":{"n":"Fearsome","f":["Black","Red"],"s":"Cataclysms applicator","a":1},"fox":{"n":"Fox","f":["Amber","Brown","Hazel","Orange"],"s":"Crafted applicator","a":1},"frenzy":{"n":"Frenzy","f":["Blue","Red","Yellow"],"s":"Cataclysms applicator","a":1},"frost":{"n":"Frost","f":["Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"fungi":{"n":"Fungi","f":["Purple","Violet","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"glass":{"n":"Glass","f":["Blue","Brown","Green"],"s":"Special NBWs"},"goat sucker":{"n":"Goat Sucker","f":["Orange","Red","White"],"s":"Cataclysms applicator","a":1},"gold":{"n":"Gold","f":["Amber","Pale Gold","Yellow"],"s":"Customization"},"gray":{"n":"Gray","f":["Blue","Gray Blue","Gray Green","Olive"],"s":"NBW"},"gray blue":{"n":"Gray Blue","f":["Blue","Gray"],"s":"NBW"},"gray green":{"n":"Gray Green","f":["Gray","Olive"],"s":"NBW"},"green":{"n":"Green","f":["Blue","Hazel","Gray","Ice Green","Olive"],"s":"Customization"},"halo":{"n":"Halo","f":["Black","White"],"s":"Lunar Dreams applicator","a":1},"hazel":{"n":"Hazel","f":["Amber","Brown","Green","Orange"],"s":"Customization"},"hetero amber & gray":{"n":"Hetero Amber & Gray","f":["Amber","Gray"],"s":"Breed-Only","b":1},"hetero azure & indigo":{"n":"Hetero Azure & Indigo","f":["Azure","Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent blue & bioluminescent indigo":{"n":"Hetero Bioluminescent Blue & Bioluminescent Indigo","f":["Bioluminescent Blue","Bioluminescent Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent blue & bioluminescent teal":{"n":"Hetero Bioluminescent Blue & Bioluminescent Teal","f":["Bioluminescent Blue","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent indigo & bioluminescent blue":{"n":"Hetero Bioluminescent Indigo & Bioluminescent Blue","f":["Bioluminescent Blue","Bioluminescent Indigo"],"s":"Breed-Only","b":1},"hetero bioluminescent indigo & bioluminescent teal":{"n":"Hetero Bioluminescent Indigo & Bioluminescent Teal","f":["Bioluminescent Indigo","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent teal & bioluminescent blue":{"n":"Hetero Bioluminescent Teal & Bioluminescent Blue","f":["Bioluminescent Blue","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero bioluminescent teal & bioluminescent indigo":{"n":"Hetero Bioluminescent Teal & Bioluminescent Indigo","f":["Bioluminescent Indigo","Bioluminescent Teal"],"s":"Breed-Only","b":1},"hetero black & white":{"n":"Hetero Black & White","f":["Black","White"],"s":"Breed-Only","b":1},"hetero blue & brown":{"n":"Hetero Blue & Brown","f":["Blue","Brown"],"s":"Breed-Only","b":1},"hetero blue moon & violet":{"n":"Hetero Blue Moon & Violet","f":["Blue Moon","Violet"],"s":"Breed-Only","b":1},"hetero bone & smoke":{"n":"Hetero Bone & Smoke","f":["Bone","Smoke"],"s":"Breed-Only","b":1},"hetero brown & blue":{"n":"Hetero Brown & Blue","f":["Blue","Brown"],"s":"Breed-Only","b":1},"hetero cold & insomnium":{"n":"Hetero Cold & Insomnium","f":["Cold","Insomnium"],"s":"Breed-Only","b":1},"hetero electric blue & electric green":{"n":"Hetero Electric Blue & Electric Green","f":["Electric Blue","Electric Green"],"s":"Breed-Only","b":1},"hetero electric blue & electric pink":{"n":"Hetero Electric Blue & Electric Pink","f":["Electric Blue","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric blue & electric white":{"n":"Hetero Electric Blue & Electric White","f":["Electric Blue","Electric White"],"s":"Breed-Only","b":1},"hetero electric green & electric blue":{"n":"Hetero Electric Green & Electric Blue","f":["Electric Blue","Electric Green"],"s":"Breed-Only","b":1},"hetero electric green & electric pink":{"n":"Hetero Electric Green & Electric Pink","f":["Electric Green","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric green & electric white":{"n":"Hetero Electric Green & Electric White","f":["Electric Green","Electric White"],"s":"Breed-Only","b":1},"hetero electric pink & electric blue":{"n":"Hetero Electric Pink & Electric Blue","f":["Electric Blue","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric pink & electric green":{"n":"Hetero Electric Pink & Electric Green","f":["Electric Green","Electric Pink"],"s":"Breed-Only","b":1},"hetero electric pink & electric white":{"n":"Hetero Electric Pink & Electric White","f":["Electric Pink","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric blue":{"n":"Hetero Electric White & Electric Blue","f":["Electric Blue","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric green":{"n":"Hetero Electric White & Electric Green","f":["Electric Green","Electric White"],"s":"Breed-Only","b":1},"hetero electric white & electric pink":{"n":"Hetero Electric White & Electric Pink","f":["Electric Pink","Electric White"],"s":"Breed-Only","b":1},"hetero frost & somnium":{"n":"Hetero Frost & Somnium","f":["Frost","Somnium"],"s":"Breed-Only","b":1},"hetero gray & amber":{"n":"Hetero Gray & Amber","f":["Amber","Gray"],"s":"Breed-Only","b":1},"hetero green & yellow":{"n":"Hetero Green & Yellow","f":["Green","Yellow"],"s":"Breed-Only","b":1},"hetero hazel & husky":{"n":"Hetero Hazel & Husky","f":["Hazel","Husky"],"s":"Breed-Only","b":1},"hetero holly & novus":{"n":"Hetero Holly & Novus","f":["Holly","Novus"],"s":"Breed-Only","b":1},"hetero husky & hazel":{"n":"Hetero Husky & Hazel","f":["Hazel","Husky"],"s":"Breed-Only","b":1},"hetero indigo & azure":{"n":"Hetero Indigo & Azure","f":["Azure","Indigo"],"s":"Breed-Only","b":1},"hetero insomnium & cold":{"n":"Hetero Insomnium & Cold","f":["Cold","Insomnium"],"s":"Breed-Only","b":1},"hetero insomnium & saros":{"n":"Hetero Insomnium & Saros","f":["Insomnium","Saros"],"s":"Breed-Only","b":1},"hetero lumino & moonlight":{"n":"Hetero Lumino & Moonlight","f":["Lumino","Moonlight"],"s":"Breed-Only","b":1},"hetero lux & sapphire":{"n":"Hetero Lux & Sapphire","f":["Lux","Sapphire"],"s":"Breed-Only","b":1},"hetero moonglow & nightglow":{"n":"Hetero Moonglow & Nightglow","f":["Moonglow","Nightglow"],"s":"Breed-Only","b":1},"hetero moonlight & lumino":{"n":"Hetero Moonlight & Lumino","f":["Lumino","Moonlight"],"s":"Breed-Only","b":1},"hetero nightglow & moonglow":{"n":"Hetero Nightglow & Moonglow","f":["Moonglow","Nightglow"],"s":"Breed-Only","b":1},"hetero novus & holly":{"n":"Hetero Novus & Holly","f":["Holly","Novus"],"s":"Breed-Only","b":1},"hetero purple & saeculorum":{"n":"Hetero Purple & Saeculorum","f":["Purple","Saeculorum"],"s":"Breed-Only","b":1},"hetero red & storm":{"n":"Hetero Red & Storm","f":["Red","Storm"],"s":"Breed-Only","b":1},"hetero saeculorum & purple":{"n":"Hetero Saeculorum & Purple","f":["Purple","Saeculorum"],"s":"Breed-Only","b":1},"hetero sapphire & lux":{"n":"Hetero Sapphire & Lux","f":["Lux","Sapphire"],"s":"Breed-Only","b":1},"hetero saros & insomnium":{"n":"Hetero Saros & Insomnium","f":["Insomnium","Saros"],"s":"Breed-Only","b":1},"hetero selenelion & somnium":{"n":"Hetero Selenelion & Somnium","f":["Selenelion","Somnium"],"s":"Breed-Only","b":1},"hetero smoke & bone":{"n":"Hetero Smoke & Bone","f":["Bone","Smoke"],"s":"Breed-Only","b":1},"hetero somnium & frost":{"n":"Hetero Somnium & Frost","f":["Frost","Somnium"],"s":"Breed-Only","b":1},"hetero somnium & selenelion":{"n":"Hetero Somnium & Selenelion","f":["Selenelion","Somnium"],"s":"Breed-Only","b":1},"hetero storm & red":{"n":"Hetero Storm & Red","f":["Red","Storm"],"s":"Breed-Only","b":1},"hetero violet & blue moon":{"n":"Hetero Violet & Blue Moon","f":["Blue Moon","Violet"],"s":"Breed-Only","b":1},"hetero white & black":{"n":"Hetero White & Black","f":["Black","White"],"s":"Breed-Only","b":1},"hetero yellow & green":{"n":"Hetero Yellow & Green","f":["Green","Yellow"],"s":"Breed-Only","b":1},"hevl":{"n":"Hevl","f":["Blue","Ice","White"],"s":"Lunar Dreams applicator","a":1},"holly":{"n":"Holly","f":["Green","Red","Olive"],"s":"Raffle Studs","b":1},"honey":{"n":"Honey","f":["Amber","Brown","Orange"],"s":"Special NBWs"},"horizon":{"n":"Horizon","f":["Black","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"hurricane":{"n":"Hurricane","f":["Blue","Gray","Red"],"s":"Cataclysms applicator","a":1},"husky":{"n":"Husky","f":["Blue","Ice","White"],"s":"Raffle Studs","b":1},"ice":{"n":"Ice","f":["Blue","Gray","Ice Blue","White"],"s":"Customization"},"ice blue":{"n":"Ice Blue","f":["Blue","Ice"],"s":"NBW"},"ice green":{"n":"Ice Green","f":["Green","Ice"],"s":"Customization"},"indigo":{"n":"Indigo","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"insomnium":{"n":"Insomnium","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"isuma":{"n":"Isuma","f":["Black","Gray","White"],"s":"Cataclysms applicator","a":1},"lavender":{"n":"Lavender","f":["Blue","Sapphire","Red","Violet"],"s":"Raffle Studs","b":1},"light glass":{"n":"Light Glass","f":["Clay","Ice","Yellow"],"s":"Special NBWs"},"luciferin":{"n":"Luciferin","f":["Black","Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"lumino":{"n":"Lumino","f":["Blue","Green","Ice","Olive"],"s":"Lunar Dreams applicator","a":1},"luminosa":{"n":"Luminosa","f":["Black","Blue","Ice","White","Red"],"s":"Lunar Dreams applicator","a":1},"lunisolar":{"n":"Lunisolar","f":["Blue","Gray","Red","Violet"],"s":"Lunar Dreams applicator","a":1},"lux":{"n":"Lux","f":["Black","Blue"],"s":"Lunar Dreams applicator","a":1},"mascon":{"n":"Mascon","f":["Blue","Green","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"mercury":{"n":"Mercury","f":["Clay","Gray","Orange"],"s":"Special NBWs"},"metachrosis":{"n":"Metachrosis","f":["Azure","Blue","Red","Sapphire","Violet","Yellow"],"s":"Lunar Dreams applicator","a":1},"mint":{"n":"Mint","f":["Blue","Green","Ice","Yellow"],"s":"Raffle Studs","b":1},"missouri monster":{"n":"Missouri Monster","f":["Amber","Orange","Yellow"],"s":"Cataclysms applicator","a":1},"moonbeam":{"n":"Moonbeam","f":["Blue","Red","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"moonglow":{"n":"Moonglow","f":["Clay","Gray","Orange"],"s":"Lunar Dreams applicator","a":1},"moonlight":{"n":"Moonlight","f":["Blue","Black","Ice","White"],"s":"Lunar Dreams applicator","a":1},"moonshine":{"n":"Moonshine","f":["Amber","Blue","Black","Yellow"],"s":"Lunar Dreams applicator","a":1},"neomenia":{"n":"Neomenia","f":["Black","Lunisolar","Violet"],"s":"Lunar Dreams applicator","a":1},"neutrum":{"n":"Neutrum","f":["Black","Purple","White","Yellow"],"s":"The Matchmaker applicator","a":1},"nightglow":{"n":"Nightglow","f":["Blue","Ice"],"s":"Lunar Dreams applicator","a":1},"novus":{"n":"Novus","f":["Blue","Dust","Storm"],"s":"Raffle Studs","b":1},"nox":{"n":"Nox","f":["Black","Blue","Red"],"s":"Lunar Dreams applicator","a":1},"olive":{"n":"Olive","f":["Blue","Gray","Gray Green"],"s":"NBW"},"orange":{"n":"Orange","f":["Brown","Yellow"],"s":"NBW"},"orchid":{"n":"Orchid","f":["Amber","Orange","Red"],"s":"The Matchmaker applicator","a":1},"pale gold":{"n":"Pale Gold","f":["Gold","Yellow"],"s":"NBW"},"pale red":{"n":"Pale Red","f":["Orange","Red"],"s":"Customization"},"passion":{"n":"Passion","f":["Blue","Green","Ice","Red"],"s":"The Matchmaker applicator","a":1},"photophore":{"n":"Photophore","f":["Black","Blue","Green","Moonshine","Orange","Yellow"],"s":"Lunar Dreams applicator","a":1},"puma":{"n":"Puma","f":["Green","Hazel","Olive"],"s":"Crafted applicator","a":1},"purple":{"n":"Purple","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"quake":{"n":"Quake","f":["Brown","Gold","Yellow"],"s":"Cataclysms applicator","a":1},"radiant":{"n":"Radiant","f":["Blue","Green","Ice"],"s":"Lunar Dreams applicator","a":1},"rangifer":{"n":"Rangifer","f":["Black","Brown","Hazel"],"s":"Crafted applicator","a":1},"red":{"n":"Red","f":["Amber","Black","Brown","Pale Red"],"s":"Customization"},"rem":{"n":"REM","f":["Blue","Ice","Indigo","Lavender","Violet"],"s":"Lunar Dreams applicator","a":1},"rhudd":{"n":"Rhudd","f":["Hazel","Red","White"],"s":"Coigreach applicator","a":1},"rose":{"n":"Rose","f":["Clay","Red","White"],"s":"The Matchmaker applicator","a":1},"rougarou":{"n":"Rougarou","f":["Pale Red","Red","White"],"s":"Cataclysms applicator","a":1},"saeculorum":{"n":"Saeculorum","f":["Black","Blue","Red"],"s":"Lunar Dreams applicator","a":1},"sapphire":{"n":"Sapphire","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"saprophyte":{"n":"Saprophyte","f":["Black","Orange","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"saros":{"n":"Saros","f":["Blue","Green","Red"],"s":"Lunar Dreams applicator","a":1},"scallop":{"n":"Scallop","f":["Amber","Brown","Orange","White"],"s":"Crafted applicator","a":1},"selenelion":{"n":"Selenelion","f":["Blue","Gray","Red"],"s":"Lunar Dreams applicator","a":1},"serene":{"n":"Serene","f":["Gray","Green"],"s":"Cataclysms applicator","a":1},"shagamaw":{"n":"Shagamaw","f":["Amber","Gold","Yellow"],"s":"Cataclysms applicator","a":1},"sickle moon":{"n":"Sickle Moon","f":["Black","Brown","Pale Gold","Yellow"],"s":"Lunar Dreams applicator","a":1},"smoke":{"n":"Smoke","f":["Black","Gray","Hetero Black & White","Hetero White & Black","White"],"s":"Raffle Studs","b":1},"snallygaster":{"n":"Snallygaster","f":["Green","Hazel","Olive"],"s":"Cataclysms applicator","a":1},"solar eclipse":{"n":"Solar Eclipse","f":["Black","Brown","Yellow"],"s":"Lunar Dreams applicator","a":1},"solstice":{"n":"Solstice","f":["Amber","Gray","Orange","Red","White","Yellow"],"s":"Lunar Dreams applicator","a":1},"somnium":{"n":"Somnium","f":["Blue","Ice","Red"],"s":"Lunar Dreams applicator","a":1},"soteira":{"n":"Soteira","f":["Green","Red","Yellow"],"s":"Halloween Spectacle applicator","a":1},"spectral":{"n":"Spectral","f":["Brown","Red","White"],"s":"Halloween Spectacle applicator","a":1},"spectrum":{"n":"Spectrum","f":["Blue","Green","Red","Yellow"],"s":"Lunar Dreams applicator","a":1},"sprite":{"n":"Sprite","f":["Electric White","Spectral","White","Yellow"],"s":"Halloween Spectacle applicator","a":1},"steel blue":{"n":"Steel Blue","f":["Black","Blue","Gray"],"s":"Raffle Studs","b":1},"stellaris":{"n":"Stellaris","f":["Black","Blue","Green","Yellow"],"s":"Lunar Dreams applicator","a":1},"storm":{"n":"Storm","f":["Black","Blue","Gray"],"s":"Raffle Studs","b":1},"total eclipse":{"n":"Total Eclipse","f":["Blue","Indigo","Red"],"s":"Lunar Dreams applicator","a":1},"total solar eclipse":{"n":"Total Solar Eclipse","f":["Black","Brown","Solar Eclipse","Yellow"],"s":"Lunar Dreams applicator","a":1},"totality":{"n":"Totality","f":["Black","Brown","Gray","Red"],"s":"Lunar Dreams applicator","a":1},"tranquil":{"n":"Tranquil","f":["Brown","Gray","Hazel","White"],"s":"Cataclysms applicator","a":1},"vile":{"n":"Vile","f":["Black","Red"],"s":"Halloween Spectacle applicator","a":1},"violet":{"n":"Violet","f":["Blue","Red"],"s":"Lunar Dreams applicator","a":1},"virgo":{"n":"Virgo","f":["Black","Gray","Purple","White"],"s":"The Matchmaker applicator","a":1},"vision":{"n":"Vision","f":["Gray","Red"],"s":"Lunar Dreams applicator","a":1},"warm gray":{"n":"Warm Gray","f":["Black","Clay","Gray","White"],"s":"Special NBWs"},"white":{"n":"White","f":["Black","Gray","Ice"],"s":"Customization"},"wisp":{"n":"Wisp","f":["Green","Hazel","Olive","Yellow"],"s":"Coigreach applicator","a":1},"wolf moon":{"n":"Wolf Moon","f":["Green","Ice","Purple","Red","Somnium"],"s":"Lunar Dreams applicator","a":1},"yagou":{"n":"Yagou","f":["Amber","Green","Olive","Yellow"],"s":"Crafted applicator","a":1},"yellow":{"n":"Yellow","f":["Brown","Orange","Pale Gold"],"s":"NBW"},"dreamcore":{"an":"Lunar Dreams #71, 18 December 2026","n":"Dreamcore","f":["Yellow","Insomnium","Somnium","Selenelion","Essence - Dream","Red"],"s":"Lunar Dreams applicator","a":1}},"devs":{"agouti highlights":"agouti","back half patch":"back patch","back heavy patch":"back patch","back edge patch":"back patch","blanket ticking":"blanket","thorn":"blaze","low bottoms":"bottoms","cape ticking":"cape","half cape":"cape","half cape ticking":"cape","catshark light":"catshark heavy","half cover":"cover","half dorsal":"dorsal","full dorsal":"dorsal","elbow patch":"elbows","split grizzle":"grizzle","irish trim":"irish","half mask":"mask","full mask":"mask","heavy mask":"mask","light husky":"medium husky","heavy husky":"medium husky","merle heavy":"merle","merle scarce":"merle","merle heavy patches":"merle patches","merle scarce patches":"merle patches","mustachio":"muzzle","nose line":"nose bridge","light points":"points","rump stripe":"rump","rump patch":"rump","rump edge":"rump","full rump":"rump","saddle ticking":"saddle","half saddle":"saddle","shepherd heavy":"shepherd","shoulder patch":"shoulders","soft shoulders":"shoulders","half socks":"socks","half tail":"tail tip","throat patch":"throat","gentle belly":"underbelly","gentle sides":"undersides","heavy urajiro":"urajiro","wings heavy":"wings","wings scarce":"wings"},"markSources":["Halloween Spectacle applicator","Marking Set Applicator [Crawl]","Cataclysms applicator","Markings Applicator [Abomination]","Marking Set Applicator [Notches]","Lunar Dreams applicator","Markings Applicator [Abyssal]","The Matchmaker applicator","Markings Applicator [Achilles]","Markings Applicator [Airglow]","Unfolded Markings Applicator [Airglow]","Markings Applicator [Akhlut]","Markings Applicator [Amaroq]","Springtide Howl Fayre applicator","Markings Set Applicator [Argus]","Markings Applicator [Amor]","Markings Set Applicator [Freckles]","Markings Set Applicator [Gallus]","Markings Set Applicator [Mosaic]","Markings Set Applicator [Peacock]","Markings Set Applicator [Splotches]","Markings Set Applicator [Streaks]","Coigreach applicator","Markings Applicator [Anamchara]","Markings Applicator [Annwn]","Unfolded Markings Applicator [Antumbra]","Markings Applicator [Antumbra]","Markings Applicator [Aotrom]","Markings Applicator [Apparition]","Marking Applicator [Apparition]","Combo","Special Breeding Combo","Unfolded Markings Applicator [Artemis]","Markings Applicator [Artemis]","Marking Set Applicator [Argus]","NBWs and Customization","Special Breeding","Customization","Special NBWs","Echoes of the Ancient applicator","Marking Set Applicator [Epoch]","Marking Set Applicator [Freckles]","Marking Set Applicator [Gallus]","Marking Shape Deviation","RMA-Exclusive","Raffle Studs","Marking Set Applicator [Mosaic]","Marking Set Applicator [Peacock]","Marking Set Applicator [Raptor]","Marking Set Applicator [Shimmer]","Marking Set Applicator [Splotches]","Marking Set Applicator [Streaks]","Markings Applicator [Beast]","Markings Applicator [Biform]","Unfolded Markings Applicator [Biform]","Marking Set Applicator [Ghast]","Marking Set Applicator [Shadow]","Marking Set Applicator [Wraith]","Markings Applicator [Caelum]","Unfolded Markings Applicator [Caelum]","Markings Applicator [Clover]","Markings Applicator [Corrupt]","Markings Applicator [Cryptid]","Unfolded Markings Applicator [Crystal]","Markings Applicator [Crystal]","Unfolded Markings Applicator [Cynthia]","Markings Applicator [Cynthia]","Unfolded Markings Applicator [Diana]","Markings Applicator [Diana]","Markings Applicator [Faelcu]","Markings Applicator [Fenestra]","Markings Applicator [Fuath]","Markings Applicator [Gaelach]","Markings Applicator [Ghost]","Markings Applicator [Gwyrdd]","Markings Applicator [Hadal]","Markings Applicator [Hecate]","Markings Applicator [Hestia]","Markings Applicator [Hurricane]","Markings Applicator [Hydrangea]","Markings Applicator [Kin]","Markings Applicator [Koma]","Markings Applicator [Leucippus]","Unfolded Markings Applicator [Losna]","Markings Applicator [Losna]","Unfolded Markings Applicator [Luna]","Markings Applicator [Luna]","Markings Applicator [Meniscus]","Markings Applicator [Merged]","Markings Applicator [Monster]","Markings Applicator [Moondust]","Markings Applicator [Moonlight]","Unfolded Markings Applicator [Moonlight]","Markings Applicator [Moss]","Unfolded Markings Applicator [Nightchill]","Markings Applicator [Nightchill]","Markings Applicator [Odium]","Markings Applicator [Penumbra]","Unfolded Markings Applicator [Penumbra]","Markings Applicator [Reef]","Markings Applicator [Sappho]","Unfolded Markings Applicator [Selene]","Markings Applicator [Selene]","Markings Applicator [Sidhe]","Markings Applicator [Sionnach]","Markings Applicator [Spore]","Markings Applicator [Storm]","Markings Applicator [Tempest]","Unfolded Markings Applicator [Turquoise]","Markings Applicator [Turquoise]","Markings Applicator [Typhoon]","Markings Applicator [Umbra]","Unfolded Markings Applicator [Umbra]","Markings Applicator [Uumavoq]","Markings Applicator [Windstorm]","Markings Applicator [Wisp]","Crafted applicator","Marking Set Applicator [Jay]"],"marks":{"abomination crawl":[3,0,1],"abomination manicou":[3,2,3],"abomination notches":[3,0,4],"abomination opossum":[3,2,3],"abomination pulse":[3,2,3],"abomination wild stripes":[3,2,3],"abyssal inverted cross":[3,5,6],"abyssal lykoi":[3,5,6],"abyssal manicou":[3,5,6],"abyssal opossum":[3,5,6],"achilles aurora":[3,7,8],"achilles cross":[3,7,8],"achilles ornate waves":[3,7,8],"achilles undercoat":[3,7,8],"airglow agouti":[3,5,9],"airglow arapawa coat":[3,5,10],"airglow cracks":[3,5,10],"airglow fringe":[3,5,10],"airglow light husky":[3,5,10],"airglow lykoi":[3,5,10],"airglow ornate blotches":[3,5,9],"airglow ornate spots":[3,5,10],"airglow ornate waves":[3,5,9],"airglow shaded":[3,5,9],"airglow smoke":[3,5,10],"airglow urajiro":[3,5,10],"akhlut inverted cross":[3,2,11],"akhlut lupos":[3,2,11],"akhlut pulse":[3,2,11],"akhlut sallander":[3,2,11],"amaroq arapawa coat":[3,2,12],"amaroq inverted cross":[3,2,12],"amaroq orca":[3,2,12],"amaroq wild stripes":[3,2,12],"amor argus":[3,13,14],"amor cracks":[3,7,15],"amor freckles":[3,13,16],"amor gallus":[3,13,17],"amor inverted cross":[3,7,15],"amor mosaic":[3,13,18],"amor peacock":[3,13,19],"amor splotches":[3,13,20],"amor streaks":[3,13,21],"amor tamaskan unders":[3,7,15],"amor undersides":[3,7,15],"anamchara inverted agouti":[3,22,23],"anamchara lupos":[3,22,23],"anamchara shimmer":[3,22,23],"anamchara wraith":[3,22,23],"annwn manicou":[3,22,24],"annwn ornate stripes":[3,22,24],"annwn ornate waves":[3,22,24],"annwn veneer":[3,22,24],"antumbra aurora":[3,5,25],"antumbra crescent":[3,5,25],"antumbra crestline":[3,5,25],"antumbra cross":[3,5,25],"antumbra gallus":[3,5,25],"antumbra gleam":[3,5,25],"antumbra orca":[3,5,26],"antumbra ornate blotches":[3,5,25],"antumbra ornate waves":[3,5,26],"antumbra pulse":[3,5,25],"antumbra shimmer":[3,5,26],"antumbra unders":[3,5,26],"aotrom cross":[3,22,27],"aotrom inuit unders":[3,22,27],"aotrom sallander":[3,22,27],"aotrom wild stripes":[3,22,27],"apparition crawl":[3,0,1],"apparition ghast":[3,0,28],"apparition inverted agouti":[3,0,29],"apparition notches":[3,0,4],"apparition predator":[3,0,29],"apparition wraith":[3,0,29],"argent arapawa coat":[6,30],"argent back heavy patch":[6,30],"argent back patch":[6,30],"argent blaze":[6,30],"argent bottoms":[6,30],"argent brindle":[10,31],"argent cape":[6,30],"argent cape ticking":[6,30],"argent carnage":[6,30],"argent cheek fluff":[6,30],"argent chest":[6,30],"argent chipmunk back stripes":[6,30],"argent chipmunk head stripes":[6,30],"argent ear tips":[6,30],"argent elbows":[6,30],"argent epoch":[6,30],"argent eyebrows":[6,30],"argent gentle belly":[6,30],"argent gentle sides":[6,30],"argent gentle unders":[6,30],"argent grizzle":[6,30],"argent half cape":[6,30],"argent half cape ticking":[6,30],"argent half mask":[6,30],"argent half socks":[6,30],"argent heavy husky":[6,30],"argent heavy mask":[6,30],"argent heavy urajiro":[6,30],"argent highlights":[6,30],"argent inner ear":[6,30],"argent inuit unders":[6,30],"argent inverted agouti":[6,30],"argent inverted panda":[6,30],"argent irish":[6,30],"argent irish trim":[6,30],"argent light husky":[6,30],"argent low bottoms":[6,30],"argent mask":[6,30],"argent medium husky":[6,30],"argent merle":[6,30],"argent merle heavy":[6,30],"argent merle scarce":[6,30],"argent mustachio":[6,30],"argent muzzle":[6,30],"argent muzzle patch":[6,30],"argent neck":[6,30],"argent neck band":[6,30],"argent nose bridge":[6,30],"argent nose line":[6,30],"argent orca":[6,30],"argent patchy unders":[6,30],"argent predator":[6,30],"argent raptor":[6,30],"argent soay unders":[6,30],"argent socks":[6,30],"argent split grizzle":[6,30],"argent tamaskan unders":[6,30],"argent thorn":[6,30],"argent throat":[6,30],"argent throat patch":[6,30],"argent toes":[6,30],"argent trim":[6,30],"argent tuxedo":[6,30],"argent underbelly":[6,30],"argent undercoat":[6,30],"argent underfur":[6,30],"argent unders":[6,30],"argent undersides":[6,30],"argent urajiro":[6,30],"argent whitetail spots":[6,30],"argent wolverine":[6,30],"artemis argus":[3,5,32],"artemis aurora":[3,5,32],"artemis crawl":[3,5,32],"artemis cross":[3,5,32],"artemis fringe":[3,5,32],"artemis inverted smudge":[3,5,33],"artemis notches":[3,5,32],"artemis ornate stripes":[3,5,33],"artemis ornate waves":[3,5,33],"artemis pulse":[3,5,32],"artemis sallander":[3,5,33],"artemis wraith":[3,5,32],"arthia argus":[6,30],"arthia aurora":[6,30],"arthia crawl":[6,30],"arthia cross":[6,30],"arthia fringe":[6,30],"arthia inverted smudge":[6,30],"arthia notches":[6,30],"arthia ornate stripes":[6,30],"arthia ornate waves":[6,30],"arthia pulse":[6,30],"arthia sallander":[6,30],"arthia wraith":[6,30],"aspen argus":[3,13,34],"aspen back":[0,35],"aspen back half patch":[0,35],"aspen back heavy patch":[0,35],"aspen back patch":[0,35],"aspen blaze":[0,35],"aspen bottoms":[0,35],"aspen brindle":[4,36],"aspen cape":[0,35],"aspen cape ticking":[0,35],"aspen carnage":[1,37],"aspen cheek fluff":[1,37],"aspen chipmunk back stripes":[8,38],"aspen chipmunk head stripes":[8,38],"aspen dilution":[0,35],"aspen ear tips":[1,37],"aspen elbow patch":[0,35],"aspen elbows":[0,35],"aspen epoch":[3,39,40],"aspen eyebrows":[1,37],"aspen freckles":[3,13,41],"aspen gallus":[3,13,42],"aspen gentle belly":[0,43],"aspen gentle sides":[0,43],"aspen gentle unders":[1,37],"aspen grizzle":[0,35],"aspen half cape":[0,35],"aspen half cape ticking":[0,35],"aspen half socks":[1,37],"aspen heavy husky":[1,37],"aspen heavy urajiro":[1,43],"aspen highlights":[1,37],"aspen inner ear":[1,37],"aspen inuit unders":[7,44],"aspen inverted agouti":[0,35],"aspen inverted cross":[1,37],"aspen inverted manicou":[8,38],"aspen inverted opossum":[8,38],"aspen inverted panda":[2,45],"aspen irish":[0,35],"aspen irish trim":[0,43],"aspen light husky":[1,37],"aspen light points":[8,43],"aspen limbs":[1,37],"aspen low bottoms":[0,35],"aspen lupos":[2,45],"aspen marbled unders":[1,37],"aspen medium husky":[1,37],"aspen mosaic":[3,13,46],"aspen mustachio":[1,43],"aspen muzzle":[1,37],"aspen muzzle patch":[1,37],"aspen neck":[0,35],"aspen neck band":[0,35],"aspen orca":[2,45],"aspen patchy unders":[1,37],"aspen paws":[1,37],"aspen peacock":[3,13,47],"aspen points":[8,38],"aspen predator":[1,37],"aspen raptor":[3,39,48],"aspen sallander":[8,38],"aspen shimmer":[3,0,49],"aspen shoulder patch":[0,35],"aspen soay unders":[8,38],"aspen socks":[1,37],"aspen spectacles":[1,37],"aspen split grizzle":[0,43],"aspen splotches":[3,13,50],"aspen streaks":[3,13,51],"aspen tamaskan unders":[7,44],"aspen thorn":[0,43],"aspen throat":[0,35],"aspen throat patch":[0,35],"aspen toes":[1,37],"aspen trim":[1,37],"aspen tuxedo":[1,37],"aspen underbelly":[0,35],"aspen undercoat":[1,37],"aspen underfur":[0,35],"aspen unders":[0,35],"aspen undersides":[0,35],"aspen urajiro":[1,37],"aspen whitetail spots":[8,38],"aspen wolverine":[8,38],"auburn agouti":[6,30],"auburn agouti highlights":[6,30],"auburn arapawa coat":[6,30],"auburn back":[6,30],"auburn back edge patch":[6,30],"auburn butcher":[6,30],"auburn carnage":[6,30],"auburn catshark heavy":[6,30],"auburn catshark light":[6,30],"auburn cougar":[6,30],"auburn cover":[6,30],"auburn crawl":[6,30],"auburn dilution":[6,30],"auburn dorsal":[6,30],"auburn elbow patch":[6,30],"auburn forehead":[6,30],"auburn full dorsal":[6,30],"auburn ghast":[6,30],"auburn half dorsal":[6,30],"auburn half mask":[6,30],"auburn heavy mask":[6,30],"auburn inverted cross":[6,30],"auburn leopard shark":[6,30],"auburn light points":[6,30],"auburn lupos":[6,30],"auburn mantle":[6,30],"auburn mask":[6,30],"auburn notches":[6,30],"auburn panda":[6,30],"auburn patchy unders":[6,30],"auburn points":[6,30],"auburn predator":[6,30],"auburn sakiz mask":[6,30],"auburn sallander":[6,30],"auburn shaded":[6,30],"auburn shadow":[6,30],"auburn smoke":[6,30],"auburn smudge":[6,30],"auburn smudge heavy":[6,30],"auburn spectacles":[6,30],"auburn undercoat":[6,30],"auburn unders":[6,30],"auburn vixen points":[6,30],"auburn wings":[6,30],"auburn wings heavy":[6,30],"auburn wings scarce":[6,30],"auburn wraith":[6,30],"beast crawl":[3,0,1],"beast cross":[3,2,52],"beast notches":[3,0,4],"beast sallander":[3,2,52],"beast undercoat":[3,2,52],"beast wild stripes":[3,2,52],"beige back half patch":[0,35],"beige back heavy patch":[0,35],"beige back patch":[0,35],"beige blaze":[0,35],"beige bottoms":[0,35],"beige brindle":[4,36],"beige butcher":[1,37],"beige cape":[0,35],"beige cape ticking":[0,35],"beige carnage":[1,37],"beige cheek fluff":[1,37],"beige chipmunk back stripes":[8,38],"beige chipmunk head stripes":[8,38],"beige dilution":[0,35],"beige ear tips":[1,37],"beige elbow patch":[0,35],"beige elbows":[0,35],"beige epoch":[3,39,40],"beige eyebrows":[1,37],"beige gentle belly":[0,43],"beige gentle sides":[0,43],"beige gentle unders":[1,37],"beige grizzle":[0,35],"beige half cape":[0,35],"beige half cape ticking":[0,35],"beige half socks":[1,37],"beige heavy husky":[1,37],"beige heavy urajiro":[1,43],"beige inner ear":[1,37],"beige inuit unders":[7,44],"beige inverted agouti":[0,35],"beige inverted manicou":[8,38],"beige inverted opossum":[8,38],"beige inverted panda":[2,45],"beige irish":[0,35],"beige irish trim":[0,43],"beige light husky":[1,37],"beige limbs":[1,37],"beige low bottoms":[0,35],"beige marbled unders":[1,37],"beige medium husky":[1,37],"beige mustachio":[1,43],"beige muzzle patch":[1,37],"beige neck":[0,35],"beige neck band":[0,35],"beige orca":[2,45],"beige patchy unders":[1,37],"beige paws":[1,37],"beige predator":[1,37],"beige raptor":[3,39,48],"beige sallander":[8,38],"beige shimmer":[3,0,49],"beige soay unders":[8,38],"beige socks":[1,37],"beige spectacles":[1,37],"beige split grizzle":[0,43],"beige tamaskan unders":[7,44],"beige thorn":[0,43],"beige throat":[0,35],"beige throat patch":[0,35],"beige toes":[1,37],"beige trim":[1,37],"beige tuxedo":[1,37],"beige underbelly":[0,35],"beige undercoat":[1,37],"beige underfur":[0,35],"beige unders":[0,35],"beige undersides":[0,35],"beige urajiro":[1,37],"beige whitetail spots":[8,38],"beige wolverine":[8,38],"biform argus":[3,13,34],"biform aurora":[3,5,53],"biform cracks":[3,5,54],"biform freckles":[3,13,41],"biform fringe":[3,5,54],"biform gallus":[3,13,42],"biform inverted smudge":[3,5,54],"biform lykoi":[3,5,54],"biform mosaic":[3,13,46],"biform nautilus":[3,5,54],"biform patchy unders":[3,5,53],"biform peacock":[3,13,47],"biform shaded":[3,5,53],"biform shadow":[3,5,54],"biform splotches":[3,13,50],"biform streaks":[3,13,51],"biform undercoat":[3,5,54],"biform wild stripes":[3,5,53],"biform wraith":[3,5,54],"black agouti":[0,35],"black agouti highlights":[0,43],"black arapawa coat":[8,38],"black argus":[3,13,34],"black back":[0,35],"black back edge patch":[0,35],"black back half patch":[0,35],"black back heavy patch":[0,35],"black back patch":[0,35],"black back stripe":[1,37],"black belly stripe":[1,37],"black blanket":[0,35],"black blanket ticking":[0,35],"black butcher":[1,37],"black cape":[0,35],"black cape ticking":[0,35],"black carnage":[1,37],"black catshark heavy":[2,45],"black catshark light":[2,45],"black cheek fluff":[1,37],"black chest":[0,35],"black chest stripe":[1,37],"black cougar":[2,45],"black cover":[1,37],"black crawl":[3,0,1],"black cross":[1,37],"black dilution":[0,35],"black dorsal":[0,35],"black elbow patch":[0,35],"black eyebrows":[1,37],"black forehead":[1,37],"black freckles":[3,13,41],"black full dorsal":[0,43],"black full mask":[0,35],"black full rump":[1,37],"black gallus":[3,13,42],"black ghast":[3,0,55],"black half cape":[0,35],"black half cape ticking":[0,35],"black half cover":[1,37],"black half dorsal":[0,35],"black half mask":[0,35],"black half saddle":[0,35],"black half stripe":[1,37],"black half tail":[0,43],"black head stripe":[1,37],"black heavy mask":[0,43],"black inuit unders":[7,44],"black inverted brindle":[4,36],"black inverted cross":[1,37],"black leopard shark":[2,45],"black light points":[8,43],"black limbs":[1,37],"black lupos":[2,45],"black manicou":[8,38],"black mantle":[0,35],"black mask":[0,35],"black merle heavy patches":[2,45],"black merle patches":[2,45],"black merle scarce patches":[2,45],"black mosaic":[3,13,46],"black mustachio":[1,43],"black muzzle patch":[1,37],"black neck":[0,35],"black neck band":[0,35],"black neck stripe":[1,37],"black nose bridge":[0,35],"black notches":[3,0,4],"black opossum":[8,38],"black panda":[2,45],"black patchy unders":[1,37],"black peacock":[3,13,47],"black points":[8,38],"black predator":[1,37],"black rump":[1,37],"black rump edge":[1,37],"black rump patch":[1,37],"black rump stripe":[1,37],"black saddle":[0,35],"black saddle ticking":[0,35],"black sakiz mask":[8,38],"black sallander":[8,38],"black shaded":[8,38],"black shadow":[3,0,56],"black shepherd":[0,35],"black shepherd heavy":[0,43],"black shoulder patch":[0,35],"black shoulders":[0,35],"black smoke":[8,38],"black smudge":[1,37],"black smudge heavy":[1,37],"black snout":[1,37],"black soft shoulders":[0,43],"black spectacles":[1,37],"black splotches":[3,13,50],"black stained limbs":[1,37],"black streaks":[3,13,51],"black tail tip":[0,35],"black throat":[0,35],"black throat patch":[0,35],"black trim":[1,37],"black undercoat":[1,37],"black unders":[0,35],"black vixen points":[8,38],"black wings":[2,45],"black wings heavy":[2,45],"black wings scarce":[2,45],"black wraith":[3,0,57],"brown agouti":[0,35],"brown agouti highlights":[0,43],"brown arapawa coat":[8,38],"brown argus":[3,13,34],"brown back":[0,35],"brown back edge patch":[0,35],"brown back half patch":[0,35],"brown back heavy patch":[0,35],"brown back patch":[0,35],"brown back stripe":[1,37],"brown belly stripe":[1,37],"brown blanket":[0,35],"brown blanket ticking":[0,35],"brown butcher":[1,37],"brown cape":[0,35],"brown cape ticking":[0,35],"brown carnage":[1,37],"brown catshark heavy":[2,45],"brown catshark light":[2,45],"brown cheek fluff":[1,37],"brown chest":[0,35],"brown chest stripe":[1,37],"brown cougar":[2,45],"brown cover":[1,37],"brown crawl":[3,0,1],"brown cross":[1,37],"brown dilution":[0,35],"brown dorsal":[0,35],"brown eyebrows":[1,37],"brown forehead":[1,37],"brown freckles":[3,13,41],"brown full dorsal":[0,43],"brown full mask":[0,35],"brown full rump":[1,37],"brown gallus":[3,13,42],"brown ghast":[3,0,55],"brown half cape":[0,35],"brown half cape ticking":[0,35],"brown half cover":[1,37],"brown half dorsal":[0,35],"brown half mask":[0,35],"brown half saddle":[0,35],"brown half stripe":[1,37],"brown half tail":[0,43],"brown head stripe":[1,37],"brown heavy mask":[0,43],"brown inuit unders":[7,44],"brown inverted brindle":[4,36],"brown inverted cross":[1,37],"brown leopard shark":[2,45],"brown light points":[8,43],"brown limbs":[1,37],"brown lupos":[2,45],"brown manicou":[8,38],"brown mantle":[0,35],"brown mask":[0,35],"brown merle heavy patches":[2,45],"brown merle patches":[2,45],"brown merle scarce patches":[2,45],"brown mosaic":[3,13,46],"brown neck":[0,35],"brown neck band":[0,35],"brown neck stripe":[1,37],"brown notches":[3,0,4],"brown opossum":[8,38],"brown panda":[2,45],"brown peacock":[3,13,47],"brown points":[8,38],"brown rump":[1,37],"brown rump edge":[1,37],"brown rump patch":[1,37],"brown rump stripe":[1,37],"brown saddle":[0,35],"brown saddle ticking":[0,35],"brown sakiz mask":[8,38],"brown shaded":[8,38],"brown shadow":[3,0,56],"brown shepherd":[0,35],"brown shepherd heavy":[0,43],"brown shoulder patch":[0,35],"brown shoulders":[0,35],"brown smoke":[8,38],"brown smudge":[1,37],"brown smudge heavy":[1,37],"brown snout":[1,37],"brown soft shoulders":[0,43],"brown splotches":[3,13,50],"brown stained limbs":[1,37],"brown streaks":[3,13,51],"brown tail tip":[0,35],"brown undercoat":[1,37],"brown unders":[0,35],"brown vixen points":[8,38],"brown wings":[2,45],"brown wings heavy":[2,45],"brown wings scarce":[2,45],"brown wraith":[3,0,57],"caelum aurora":[3,5,58],"caelum carnage":[3,5,59],"caelum fringe":[3,5,59],"caelum inverted cross":[3,5,58],"caelum nautilus":[3,5,59],"caelum ornate stripes":[3,5,59],"caelum ornate waves":[3,5,59],"caelum predator":[3,5,59],"caelum sallander":[3,5,59],"caelum smudge heavy":[3,5,58],"caelum sprite":[3,5,59],"caelum veneer":[3,5,58],"cedar agouti":[0,35],"cedar agouti highlights":[0,43],"cedar argus":[3,13,34],"cedar back":[0,35],"cedar back half patch":[0,35],"cedar back heavy patch":[0,35],"cedar back patch":[0,35],"cedar blaze":[0,35],"cedar bottoms":[0,35],"cedar brindle":[4,36],"cedar cape":[0,35],"cedar cape ticking":[0,35],"cedar carnage":[1,37],"cedar cheek fluff":[1,37],"cedar chest":[0,35],"cedar chipmunk back stripes":[8,38],"cedar chipmunk head stripes":[8,38],"cedar cover":[1,37],"cedar dilution":[0,35],"cedar dorsal":[0,35],"cedar ear tips":[1,37],"cedar elbow patch":[0,35],"cedar elbows":[0,35],"cedar epoch":[3,39,40],"cedar eyebrows":[1,37],"cedar freckles":[3,13,41],"cedar full dorsal":[0,43],"cedar gallus":[3,13,42],"cedar gentle belly":[0,43],"cedar gentle sides":[0,43],"cedar gentle unders":[1,37],"cedar grizzle":[0,35],"cedar half cape":[0,35],"cedar half cape ticking":[0,35],"cedar half socks":[1,37],"cedar half tail":[0,43],"cedar heavy husky":[1,37],"cedar heavy urajiro":[1,43],"cedar highlights":[1,37],"cedar inner ear":[1,37],"cedar inuit unders":[7,44],"cedar inverted agouti":[0,35],"cedar inverted cross":[1,37],"cedar irish":[0,35],"cedar irish trim":[0,43],"cedar light husky":[1,37],"cedar light points":[8,43],"cedar limbs":[1,37],"cedar low bottoms":[0,35],"cedar lupos":[2,45],"cedar mantle":[0,35],"cedar marbled unders":[1,37],"cedar medium husky":[1,37],"cedar mosaic":[3,13,46],"cedar mustachio":[1,43],"cedar muzzle patch":[1,37],"cedar neck":[0,35],"cedar neck band":[0,35],"cedar nose line":[0,35],"cedar orca":[2,45],"cedar patchy unders":[1,37],"cedar paws":[1,37],"cedar peacock":[3,13,47],"cedar points":[8,38],"cedar predator":[1,37],"cedar raptor":[3,39,48],"cedar sallander":[8,38],"cedar shoulder patch":[0,35],"cedar snout":[1,37],"cedar soay unders":[8,38],"cedar socks":[1,37],"cedar spectacles":[1,37],"cedar split grizzle":[0,43],"cedar splotches":[3,13,50],"cedar streaks":[3,13,51],"cedar tail tip":[0,35],"cedar tamaskan unders":[7,44],"cedar thorn":[0,43],"cedar throat":[0,35],"cedar throat patch":[0,35],"cedar toes":[1,37],"cedar trim":[1,37],"cedar tuxedo":[1,37],"cedar underbelly":[0,35],"cedar undercoat":[1,37],"cedar underfur":[0,35],"cedar unders":[0,35],"cedar undersides":[0,35],"cedar urajiro":[1,37],"cedar whitetail spots":[8,38],"cedar wolverine":[8,38],"clover lupos":[3,22,60],"clover ornate spots":[3,22,60],"clover ornate stripes":[3,22,60],"clover undersides":[3,22,60],"cocoa arapawa coat":[6,30],"cocoa back":[6,30],"cocoa back half patch":[6,30],"cocoa back heavy patch":[6,30],"cocoa back patch":[6,30],"cocoa butcher":[6,30],"cocoa cape":[6,30],"cocoa cape ticking":[6,30],"cocoa carnage":[6,30],"cocoa cheek fluff":[6,30],"cocoa dilution":[6,30],"cocoa elbow patch":[6,30],"cocoa eyebrows":[6,30],"cocoa half cape":[6,30],"cocoa half cape ticking":[6,30],"cocoa inuit unders":[6,30],"cocoa inverted cross":[6,30],"cocoa light points":[6,30],"cocoa limbs":[6,30],"cocoa lupos":[6,30],"cocoa mustachio":[6,30],"cocoa muzzle patch":[6,30],"cocoa neck":[6,30],"cocoa neck band":[6,30],"cocoa patchy unders":[6,30],"cocoa points":[6,30],"cocoa predator":[6,30],"cocoa sallander":[6,30],"cocoa shoulder patch":[6,30],"cocoa spectacles":[6,30],"cocoa throat":[6,30],"cocoa throat patch":[6,30],"cocoa trim":[6,30],"cocoa undercoat":[6,30],"cocoa unders":[6,30],"corrupt crawl":[3,0,1],"corrupt ghast":[3,0,61],"corrupt gleam":[3,0,61],"corrupt notches":[3,0,1],"corrupt pulse":[3,0,61],"corrupt wraith":[3,0,61],"cream arapawa coat":[8,38],"cream back":[0,35],"cream back half patch":[0,35],"cream back heavy patch":[0,35],"cream back patch":[0,35],"cream blaze":[0,35],"cream bottoms":[0,35],"cream brindle":[4,36],"cream butcher":[1,37],"cream cape":[0,35],"cream cape ticking":[0,35],"cream carnage":[1,37],"cream cheek fluff":[1,37],"cream chipmunk back stripes":[8,38],"cream chipmunk head stripes":[8,38],"cream dilution":[0,35],"cream ear tips":[1,37],"cream elbow patch":[0,35],"cream elbows":[0,35],"cream epoch":[3,39,40],"cream eyebrows":[1,37],"cream gentle belly":[0,43],"cream gentle sides":[0,43],"cream gentle unders":[1,37],"cream grizzle":[0,35],"cream half cape":[0,35],"cream half cape ticking":[0,35],"cream half socks":[1,37],"cream heavy husky":[1,37],"cream heavy urajiro":[1,43],"cream highlights":[1,37],"cream inner ear":[1,37],"cream inuit unders":[7,44],"cream inverted agouti":[0,35],"cream inverted cross":[1,37],"cream inverted manicou":[8,38],"cream inverted opossum":[8,38],"cream inverted panda":[2,45],"cream irish":[0,35],"cream irish trim":[0,43],"cream light husky":[1,37],"cream light points":[8,43],"cream limbs":[1,37],"cream low bottoms":[0,35],"cream lupos":[2,45],"cream marbled unders":[1,37],"cream medium husky":[1,37],"cream merle":[2,45],"cream merle heavy":[2,45],"cream merle scarce":[2,45],"cream mustachio":[1,43],"cream muzzle patch":[1,37],"cream neck":[0,35],"cream neck band":[0,35],"cream orca":[2,45],"cream patchy unders":[1,37],"cream paws":[1,37],"cream points":[8,38],"cream predator":[1,37],"cream raptor":[3,39,48],"cream sallander":[8,38],"cream shimmer":[3,0,49],"cream shoulder patch":[0,35],"cream soay unders":[8,38],"cream socks":[1,37],"cream spectacles":[1,37],"cream split grizzle":[0,43],"cream tamaskan unders":[7,44],"cream thorn":[0,43],"cream throat":[0,35],"cream throat patch":[0,35],"cream toes":[1,37],"cream trim":[1,37],"cream tuxedo":[1,37],"cream underbelly":[0,35],"cream undercoat":[1,37],"cream underfur":[0,35],"cream unders":[0,35],"cream undersides":[0,35],"cream urajiro":[1,37],"cream whitetail spots":[8,38],"cream wolverine":[8,38],"cryptid arapawa coat":[3,2,62],"cryptid crawl":[3,2,62],"cryptid crestline":[3,2,62],"cryptid pulse":[3,2,62],"crystal blight":[3,5,63],"crystal cracks":[3,5,63],"crystal crescent":[3,5,63],"crystal crestline":[3,5,63],"crystal lykoi":[3,5,63],"crystal orca":[3,5,64],"crystal ornate blotches":[3,5,63],"crystal ornate spots":[3,5,64],"crystal pulse":[3,5,63],"crystal shadow":[3,5,64],"crystal sprite":[3,5,63],"crystal wild stripes":[3,5,64],"cynthia argus":[3,5,65],"cynthia aurora":[3,5,66],"cynthia crawl":[3,5,65],"cynthia cross":[3,5,66],"cynthia fringe":[3,5,65],"cynthia inverted smudge":[3,5,65],"cynthia notches":[3,5,65],"cynthia ornate stripes":[3,5,65],"cynthia ornate waves":[3,5,65],"cynthia pulse":[3,5,66],"cynthia sallander":[3,5,65],"cynthia wraith":[3,5,66],"dark brown agouti":[0,35],"dark brown agouti highlights":[0,43],"dark brown arapawa coat":[8,38],"dark brown argus":[3,13,34],"dark brown back":[0,35],"dark brown back edge patch":[0,35],"dark brown back half patch":[0,35],"dark brown back heavy patch":[0,35],"dark brown back patch":[0,35],"dark brown back stripe":[1,37],"dark brown belly stripe":[1,37],"dark brown blanket":[0,35],"dark brown blanket ticking":[0,35],"dark brown butcher":[1,37],"dark brown cape":[0,35],"dark brown cape ticking":[0,35],"dark brown catshark heavy":[2,45],"dark brown catshark light":[2,45],"dark brown chest":[0,35],"dark brown chest stripe":[1,37],"dark brown cover":[1,37],"dark brown crawl":[3,0,1],"dark brown cross":[1,37],"dark brown dorsal":[0,35],"dark brown forehead":[1,37],"dark brown freckles":[3,13,41],"dark brown full dorsal":[0,43],"dark brown full rump":[1,37],"dark brown gallus":[3,13,42],"dark brown ghast":[3,0,55],"dark brown half cape":[0,35],"dark brown half cape ticking":[0,35],"dark brown half cover":[1,37],"dark brown half dorsal":[0,35],"dark brown half mask":[0,35],"dark brown half saddle":[0,35],"dark brown half stripe":[1,37],"dark brown half tail":[0,43],"dark brown head stripe":[1,37],"dark brown heavy mask":[0,43],"dark brown inverted brindle":[4,36],"dark brown inverted cross":[1,37],"dark brown leopard shark":[2,45],"dark brown light points":[8,43],"dark brown limbs":[1,37],"dark brown lupos":[2,45],"dark brown manicou":[8,38],"dark brown mantle":[0,35],"dark brown mask":[0,35],"dark brown merle heavy patches":[2,45],"dark brown merle patches":[2,45],"dark brown merle scarce patches":[2,45],"dark brown mosaic":[3,13,46],"dark brown neck":[0,35],"dark brown neck band":[0,35],"dark brown neck stripe":[1,37],"dark brown notches":[3,0,4],"dark brown opossum":[8,38],"dark brown panda":[2,45],"dark brown peacock":[3,13,47],"dark brown points":[8,38],"dark brown rump":[1,37],"dark brown rump edge":[1,37],"dark brown rump patch":[1,37],"dark brown rump stripe":[1,37],"dark brown saddle":[0,35],"dark brown saddle ticking":[0,35],"dark brown sakiz mask":[8,38],"dark brown sallander":[8,38],"dark brown shadow":[3,0,56],"dark brown shepherd":[0,35],"dark brown shepherd heavy":[0,43],"dark brown shoulder patch":[0,35],"dark brown shoulders":[0,35],"dark brown smoke":[8,38],"dark brown smudge":[1,37],"dark brown smudge heavy":[1,37],"dark brown snout":[1,37],"dark brown soft shoulders":[0,43],"dark brown splotches":[3,13,50],"dark brown stained limbs":[1,37],"dark brown streaks":[3,13,51],"dark brown tail tip":[0,35],"dark brown undercoat":[1,37],"dark brown unders":[0,35],"dark brown vixen points":[8,38],"dark brown wings":[2,45],"dark brown wings heavy":[2,45],"dark brown wings scarce":[2,45],"dark brown wraith":[3,0,57],"dark crystal blight":[6,30],"dark crystal cracks":[6,30],"dark crystal crescent":[6,30],"dark crystal crestline":[6,30],"dark crystal lykoi":[6,30],"dark crystal orca":[6,30],"dark crystal ornate blotches":[6,30],"dark crystal ornate spots":[6,30],"dark crystal pulse":[6,30],"dark crystal shadow":[6,30],"dark crystal sprite":[6,30],"dark crystal wild stripes":[6,30],"deira back half patch":[6,30],"deira back heavy patch":[6,30],"deira back patch":[6,30],"deira bottoms":[6,30],"deira brindle":[10,31],"deira butcher":[6,30],"deira cape":[6,30],"deira carnage":[6,30],"deira chipmunk back stripes":[6,30],"deira chipmunk head stripes":[6,30],"deira dilution":[6,30],"deira ear tips":[6,30],"deira epoch":[6,30],"deira eyebrows":[6,30],"deira gentle belly":[6,30],"deira gentle sides":[6,30],"deira gentle unders":[6,30],"deira grizzle":[6,30],"deira half socks":[6,30],"deira heavy husky":[6,30],"deira heavy urajiro":[6,30],"deira inuit unders":[6,30],"deira inverted agouti":[6,30],"deira inverted manicou":[6,30],"deira inverted opossum":[6,30],"deira inverted panda":[6,30],"deira light husky":[6,30],"deira limbs":[6,30],"deira low bottoms":[6,30],"deira medium husky":[6,30],"deira neck band":[6,30],"deira orca":[6,30],"deira patchy unders":[6,30],"deira paws":[6,30],"deira predator":[6,30],"deira raptor":[6,30],"deira shimmer":[6,30],"deira soay unders":[6,30],"deira socks":[6,30],"deira spectacles":[6,30],"deira split grizzle":[6,30],"deira tamaskan unders":[6,30],"deira throat patch":[6,30],"deira trim":[6,30],"deira tuxedo":[6,30],"deira underbelly":[6,30],"deira undercoat":[6,30],"deira underfur":[6,30],"deira unders":[6,30],"deira undersides":[6,30],"deira urajiro":[6,30],"deira wolverine":[6,30],"diaelum aurora":[6,30],"diaelum carnage":[6,30],"diaelum fringe":[6,30],"diaelum inverted cross":[6,30],"diaelum nautilus":[6,30],"diaelum ornate stripes":[6,30],"diaelum ornate waves":[6,30],"diaelum predator":[6,30],"diaelum sallander":[6,30],"diaelum smudge heavy":[6,30],"diaelum sprite":[6,30],"diaelum veneer":[6,30],"diana aurora":[3,5,67],"diana carnage":[3,5,68],"diana fringe":[3,5,67],"diana inverted cross":[3,5,67],"diana nautilus":[3,5,67],"diana ornate stripes":[3,5,67],"diana ornate waves":[3,5,67],"diana predator":[3,5,68],"diana sallander":[3,5,68],"diana smudge heavy":[3,5,67],"diana sprite":[3,5,68],"diana veneer":[3,5,67],"dinar agouti":[6,30],"dinar agouti highlights":[6,30],"dinar arapawa coat":[6,30],"dinar back":[6,30],"dinar back edge patch":[6,30],"dinar back half patch":[6,30],"dinar back heavy patch":[6,30],"dinar back patch":[6,30],"dinar butcher":[6,30],"dinar cape":[6,30],"dinar carnage":[6,30],"dinar catshark heavy":[6,30],"dinar catshark light":[6,30],"dinar cougar":[6,30],"dinar cross":[6,30],"dinar dilution":[6,30],"dinar dorsal":[6,30],"dinar eyebrows":[6,30],"dinar forehead":[6,30],"dinar full dorsal":[6,30],"dinar half cape":[6,30],"dinar half dorsal":[6,30],"dinar heavy mask":[6,30],"dinar inuit unders":[6,30],"dinar inverted brindle":[10,31],"dinar inverted cross":[6,30],"dinar leopard shark":[6,30],"dinar light points":[6,30],"dinar limbs":[6,30],"dinar mantle":[6,30],"dinar mask":[6,30],"dinar neck band":[6,30],"dinar points":[6,30],"dinar sakiz mask":[6,30],"dinar shaded":[6,30],"dinar shadow":[6,30],"dinar shoulders":[6,30],"dinar soft shoulders":[6,30],"dinar undercoat":[6,30],"dinar unders":[6,30],"dinar vixen points":[6,30],"dinar wings":[6,30],"dinar wings heavy":[6,30],"dinar wings scarce":[6,30],"doubloon arapawa coat":[6,30],"doubloon back":[6,30],"doubloon back half patch":[6,30],"doubloon back heavy patch":[6,30],"doubloon back patch":[6,30],"doubloon bottoms":[6,30],"doubloon brindle":[10,31],"doubloon cape":[6,30],"doubloon chipmunk back stripes":[6,30],"doubloon chipmunk head stripes":[6,30],"doubloon dilution":[6,30],"doubloon dorsal":[6,30],"doubloon ear tips":[6,30],"doubloon epoch":[6,30],"doubloon full dorsal":[6,30],"doubloon gentle belly":[6,30],"doubloon gentle sides":[6,30],"doubloon gentle unders":[6,30],"doubloon grizzle":[6,30],"doubloon half cape":[6,30],"doubloon half dorsal":[6,30],"doubloon half socks":[6,30],"doubloon heavy husky":[6,30],"doubloon heavy urajiro":[6,30],"doubloon highlights":[6,30],"doubloon inuit unders":[6,30],"doubloon inverted cross":[6,30],"doubloon inverted panda":[6,30],"doubloon light husky":[6,30],"doubloon low bottoms":[6,30],"doubloon medium husky":[6,30],"doubloon merle":[6,30],"doubloon merle heavy":[6,30],"doubloon merle scarce":[6,30],"doubloon neck band":[6,30],"doubloon orca":[6,30],"doubloon patchy unders":[6,30],"doubloon raptor":[6,30],"doubloon shaded":[6,30],"doubloon shimmer":[6,30],"doubloon soay unders":[6,30],"doubloon socks":[6,30],"doubloon split grizzle":[6,30],"doubloon tamaskan unders":[6,30],"doubloon trim":[6,30],"doubloon tuxedo":[6,30],"doubloon underbelly":[6,30],"doubloon undercoat":[6,30],"doubloon underfur":[6,30],"doubloon unders":[6,30],"doubloon undersides":[6,30],"doubloon urajiro":[6,30],"doubloon wolverine":[6,30],"ducat arapawa coat":[6,30],"ducat back half patch":[6,30],"ducat back heavy patch":[6,30],"ducat back patch":[6,30],"ducat bottoms":[6,30],"ducat brindle":[10,31],"ducat cape":[6,30],"ducat chipmunk back stripes":[6,30],"ducat chipmunk head stripes":[6,30],"ducat dilution":[6,30],"ducat ear tips":[6,30],"ducat gentle belly":[6,30],"ducat gentle sides":[6,30],"ducat gentle unders":[6,30],"ducat grizzle":[6,30],"ducat half cape":[6,30],"ducat half socks":[6,30],"ducat heavy husky":[6,30],"ducat heavy urajiro":[6,30],"ducat highlights":[6,30],"ducat inuit unders":[6,30],"ducat inverted panda":[6,30],"ducat light husky":[6,30],"ducat low bottoms":[6,30],"ducat lupos":[6,30],"ducat marbled unders":[6,30],"ducat medium husky":[6,30],"ducat merle":[6,30],"ducat merle heavy":[6,30],"ducat merle scarce":[6,30],"ducat neck band":[6,30],"ducat orca":[6,30],"ducat patchy unders":[6,30],"ducat sallander":[6,30],"ducat shaded":[6,30],"ducat shimmer":[6,30],"ducat soay unders":[6,30],"ducat socks":[6,30],"ducat split grizzle":[6,30],"ducat tamaskan unders":[6,30],"ducat trim":[6,30],"ducat tuxedo":[6,30],"ducat underbelly":[6,30],"ducat undercoat":[6,30],"ducat underfur":[6,30],"ducat unders":[6,30],"ducat undersides":[6,30],"ducat urajiro":[6,30],"ducat whitetail spots":[6,30],"ducat wolverine":[6,30],"dust shimmer":[3,0,49],"ebony agouti":[8,38],"ebony agouti highlights":[8,43],"ebony cape":[8,38],"ebony cape ticking":[8,38],"ebony catshark heavy":[2,45],"ebony catshark light":[2,45],"ebony cougar":[2,45],"ebony cross":[8,38],"ebony dorsal":[8,38],"ebony full dorsal":[8,43],"ebony half dorsal":[8,38],"ebony inverted brindle":[4,36],"ebony leopard shark":[2,45],"ebony lupos":[2,45],"ebony manicou":[8,38],"ebony mantle":[8,38],"ebony merle heavy patches":[2,45],"ebony merle patches":[2,45],"ebony merle scarce patches":[2,45],"ebony light points":[8,43],"ebony opossum":[8,38],"ebony panda":[2,45],"ebony points":[8,38],"ebony sakiz mask":[8,38],"ebony shaded":[8,38],"ebony smoke":[8,38],"ebony vixen points":[8,38],"ebony wings":[2,45],"ebony wings heavy":[2,45],"ebony wings scarce":[2,45],"faelcu cougar":[3,22,69],"faelcu ghast":[3,22,69],"faelcu reverse blight":[3,22,69],"faelcu wild stripes":[3,22,69],"fenestra catshark light":[3,5,70],"fenestra lykoi":[3,5,70],"fenestra ornate blotches":[3,5,70],"fenestra sprite":[3,5,70],"fossil epoch":[3,39,40],"fossil raptor":[3,39,48],"fuath gleam":[3,22,71],"fuath pulse":[3,22,71],"fuath veneer":[3,22,71],"fuath wild stripes":[3,22,71],"gaelach fringe":[3,22,72],"gaelach inverted cross":[3,22,72],"gaelach irish":[3,22,72],"gaelach soay unders":[3,22,72],"ghost carnage":[3,0,73],"ghost crawl":[3,0,1],"ghost medium husky":[3,0,73],"ghost notches":[3,0,4],"ghost sprite":[3,0,73],"ghost wraith":[3,0,73],"glownoise agouti":[6,30],"glownoise arapawa coat":[6,30],"glownoise cracks":[6,30],"glownoise fringe":[6,30],"glownoise light husky":[6,30],"glownoise lykoi":[6,30],"glownoise ornate blotches":[6,30],"glownoise ornate spots":[6,30],"glownoise ornate waves":[6,30],"glownoise shaded":[6,30],"glownoise smoke":[6,30],"glownoise urajiro":[6,30],"gold agouti":[0,35],"gold agouti highlights":[0,43],"gold arapawa coat":[8,38],"gold bottoms":[0,35],"gold brindle":[4,36],"gold butcher":[1,37],"gold carnage":[1,37],"gold chest":[0,35],"gold chipmunk back stripes":[8,38],"gold chipmunk head stripes":[8,38],"gold cougar":[2,45],"gold cover":[1,37],"gold cross":[1,37],"gold dilution":[0,35],"gold elbows":[0,35],"gold full mask":[0,35],"gold gentle belly":[0,43],"gold gentle sides":[0,43],"gold gentle unders":[1,37],"gold grizzle":[0,35],"gold half mask":[0,35],"gold heavy husky":[1,37],"gold heavy mask":[0,43],"gold heavy urajiro":[1,43],"gold highlights":[1,37],"gold inuit unders":[7,44],"gold inverted agouti":[0,35],"gold inverted cross":[1,37],"gold irish":[0,35],"gold irish trim":[0,43],"gold light husky":[1,37],"gold light points":[8,43],"gold limbs":[1,37],"gold low bottoms":[0,35],"gold lupos":[2,45],"gold mask":[0,35],"gold medium husky":[1,37],"gold mustachio":[1,43],"gold muzzle patch":[1,37],"gold neck band":[0,35],"gold orca":[2,45],"gold patchy unders":[1,37],"gold paws":[1,37],"gold points":[8,38],"gold predator":[1,37],"gold rump patch":[1,37],"gold sallander":[8,38],"gold shaded":[8,38],"gold shoulder patch":[0,35],"gold shoulders":[0,35],"gold snout":[1,37],"gold soay unders":[8,38],"gold socks":[1,37],"gold soft shoulders":[0,43],"gold split grizzle":[0,43],"gold stained limbs":[1,37],"gold tamaskan unders":[7,44],"gold throat patch":[0,35],"gold toes":[1,37],"gold trim":[1,37],"gold tuxedo":[1,37],"gold underbelly":[0,35],"gold undercoat":[1,37],"gold underfur":[0,35],"gold unders":[0,35],"gold undersides":[0,35],"gold urajiro":[1,37],"gold whitetail spots":[8,38],"gold wings":[2,45],"gold wings heavy":[2,45],"gold wings scarce":[2,45],"gold wolverine":[8,38],"gray agouti":[0,35],"gray agouti highlights":[0,43],"gray arapawa coat":[8,38],"gray back":[0,35],"gray back half patch":[0,35],"gray back heavy patch":[0,35],"gray back patch":[0,35],"gray blanket":[0,35],"gray blanket ticking":[0,35],"gray brindle":[4,36],"gray cape":[0,35],"gray cape ticking":[0,35],"gray catshark heavy":[2,45],"gray catshark light":[2,45],"gray chest":[0,35],"gray cover":[1,37],"gray crawl":[3,0,1],"gray cross":[1,37],"gray gentle sides":[0,43],"gray forehead":[1,37],"gray full mask":[0,35],"gray half cape":[0,35],"gray half cape ticking":[0,35],"gray half mask":[0,35],"gray half saddle":[0,35],"gray heavy mask":[0,43],"gray highlights":[1,37],"gray inuit unders":[7,44],"gray inverted brindle":[4,36],"gray inverted cross":[1,37],"gray inverted manicou":[8,38],"gray inverted opossum":[8,38],"gray leopard shark":[2,45],"gray light points":[8,43],"gray mantle":[0,35],"gray mask":[0,35],"gray neck":[0,35],"gray neck band":[0,35],"gray notches":[3,0,4],"gray orca":[2,45],"gray patchy unders":[1,37],"gray points":[8,38],"gray saddle":[0,35],"gray saddle ticking":[0,35],"gray sakiz mask":[8,38],"gray sallander":[8,38],"gray shoulders":[0,35],"gray smoke":[8,38],"gray smudge":[1,37],"gray smudge heavy":[1,37],"gray soay unders":[8,38],"gray soft shoulders":[0,43],"gray tamaskan unders":[7,44],"gray undercoat":[1,37],"gray underfur":[0,35],"gray unders":[0,35],"gray undersides":[0,35],"gray vixen points":[8,38],"gray wolverine":[8,38],"gwyrdd blight":[3,22,74],"gwyrdd points":[3,22,74],"gwyrdd soay unders":[3,22,74],"gwyrdd undercoat":[3,22,74],"hadal arapawa coat":[3,5,75],"hadal lupos":[3,5,75],"hadal nautilus":[3,5,75],"hadal pulse":[3,5,75],"hecate blight":[3,0,76],"hecate cracks":[3,0,76],"hecate crawl":[3,0,1],"hecate inverted cross":[3,0,76],"hecate notches":[3,0,1],"hecate wild stripes":[3,0,76],"henna catshark heavy":[2,45],"henna catshark light":[2,45],"henna cougar":[2,45],"henna crawl":[3,0,1],"henna ghast":[3,0,55],"henna inverted brindle":[4,36],"henna leopard shark":[2,45],"henna manicou":[8,38],"henna notches":[3,0,4],"henna opossum":[8,38],"henna panda":[2,45],"henna shadow":[3,0,56],"henna wraith":[3,0,57],"hestia argus":[3,7,77],"hestia crescent":[3,7,77],"hestia ghast":[3,7,77],"hestia shimmer":[3,7,77],"honey agouti":[0,35],"honey agouti highlights":[0,43],"honey arapawa coat":[8,38],"honey back":[0,35],"honey back edge patch":[0,35],"honey back half patch":[0,35],"honey back heavy patch":[0,35],"honey back patch":[0,35],"honey bottoms":[0,35],"honey brindle":[4,36],"honey butcher":[1,37],"honey cape":[0,35],"honey carnage":[1,37],"honey catshark heavy":[2,45],"honey catshark light":[2,45],"honey chipmunk back stripes":[8,38],"honey chipmunk head stripes":[8,38],"honey cougar":[2,45],"honey cross":[1,37],"honey dilution":[0,35],"honey dorsal":[0,35],"honey ear tips":[1,37],"honey epoch":[3,39,40],"honey eyebrows":[1,37],"honey forehead":[1,37],"honey full dorsal":[0,43],"honey gentle belly":[0,43],"honey gentle sides":[0,43],"honey gentle unders":[1,37],"honey grizzle":[0,35],"honey half cape":[0,35],"honey half dorsal":[0,35],"honey half socks":[1,37],"honey heavy husky":[1,37],"honey heavy mask":[0,43],"honey heavy urajiro":[1,43],"honey highlights":[1,37],"honey inuit unders":[7,44],"honey inverted agouti":[0,35],"honey inverted brindle":[4,36],"honey inverted cross":[1,37],"honey inverted manicou":[8,38],"honey inverted opossum":[8,38],"honey inverted panda":[2,45],"honey leopard shark":[2,45],"honey light husky":[1,37],"honey light points":[8,43],"honey limbs":[1,37],"honey low bottoms":[0,35],"honey mantle":[0,35],"honey mask":[0,35],"honey medium husky":[1,37],"honey merle":[2,45],"honey merle heavy":[2,45],"honey merle scarce":[2,45],"honey neck band":[0,35],"honey orca":[2,45],"honey patchy unders":[1,37],"honey paws":[1,37],"honey points":[8,38],"honey predator":[1,37],"honey raptor":[3,39,48],"honey sakiz mask":[8,38],"honey shaded":[8,38],"honey shadow":[3,0,56],"honey shimmer":[3,0,49],"honey shoulders":[0,35],"honey soay unders":[8,38],"honey socks":[1,37],"honey soft shoulders":[0,43],"honey spectacles":[1,37],"honey split grizzle":[0,43],"honey tamaskan unders":[7,44],"honey throat patch":[0,35],"honey trim":[1,37],"honey tuxedo":[1,37],"honey underbelly":[0,35],"honey undercoat":[1,37],"honey underfur":[0,35],"honey unders":[0,35],"honey undersides":[0,35],"honey urajiro":[1,37],"honey vixen points":[8,38],"honey wings":[2,45],"honey wings heavy":[2,45],"honey wings scarce":[2,45],"honey wolverine":[8,38],"hurricane cracks":[3,2,78],"hurricane ornate waves":[3,2,78],"hurricane sprite":[3,2,78],"hurricane undersides":[3,2,78],"hydrangea argus":[3,13,34],"hydrangea cougar":[3,7,79],"hydrangea freckles":[3,13,41],"hydrangea gallus":[3,13,42],"hydrangea ghast":[3,7,79],"hydrangea lupos":[3,7,79],"hydrangea mosaic":[3,13,46],"hydrangea peacock":[3,13,47],"hydrangea smudge heavy":[3,7,79],"hydrangea splotches":[3,13,50],"hydrangea streaks":[3,13,51],"iridium agouti":[6,30],"iridium agouti highlights":[6,30],"iridium arapawa coat":[6,30],"iridium back":[6,30],"iridium back patch":[6,30],"iridium blanket":[6,30],"iridium blanket ticking":[6,30],"iridium cape":[6,30],"iridium cape ticking":[6,30],"iridium catshark heavy":[6,30],"iridium catshark light":[6,30],"iridium chest":[6,30],"iridium cover":[6,30],"iridium crawl":[6,30],"iridium cross":[6,30],"iridium forehead":[6,30],"iridium full mask":[6,30],"iridium half cape":[6,30],"iridium half cape ticking":[6,30],"iridium half mask":[6,30],"iridium half saddle":[6,30],"iridium heavy mask":[6,30],"iridium inuit unders":[6,30],"iridium inverted brindle":[10,31],"iridium inverted cross":[6,30],"iridium leopard shark":[6,30],"iridium light points":[6,30],"iridium mantle":[6,30],"iridium mask":[6,30],"iridium neck":[6,30],"iridium neck band":[6,30],"iridium notches":[6,30],"iridium patchy unders":[6,30],"iridium points":[6,30],"iridium saddle":[6,30],"iridium saddle ticking":[6,30],"iridium sakiz mask":[6,30],"iridium sallander":[6,30],"iridium shoulders":[6,30],"iridium smoke":[6,30],"iridium smudge":[6,30],"iridium smudge heavy":[6,30],"iridium soft shoulders":[6,30],"iridium undercoat":[6,30],"iridium unders":[6,30],"iridium vixen points":[6,30],"kin argus":[3,13,34],"kin cougar":[3,2,80],"kin freckles":[3,13,41],"kin gallus":[3,13,42],"kin inverted agouti":[3,2,80],"kin inverted cross":[3,2,80],"kin mosaic":[3,13,46],"kin ornate blotches":[3,2,80],"kin peacock":[3,13,47],"kin splotches":[3,13,50],"kin streaks":[3,13,51],"koma crawl":[3,5,81],"koma crestline":[3,5,81],"koma ghast":[3,5,81],"koma peacock":[3,5,81],"lavender argus":[3,13,34],"lavender epoch":[3,39,40],"lavender freckles":[3,13,41],"lavender gallus":[3,13,42],"lavender mosaic":[3,13,46],"lavender peacock":[3,13,47],"lavender raptor":[3,39,48],"lavender shimmer":[3,0,49],"lavender splotches":[3,13,50],"lavender streaks":[3,13,51],"leucippus arapawa coat":[3,7,82],"leucippus inverted cross":[3,7,82],"leucippus soay unders":[3,7,82],"leucippus wild stripes":[3,7,82],"lilac agouti":[8,38],"lilac agouti highlights":[8,43],"lilac arapawa coat":[8,38],"lilac cougar":[2,45],"lilac cross":[8,38],"lilac dilution":[8,38],"lilac gentle unders":[8,38],"lilac inverted brindle":[4,36],"lilac inverted cross":[8,38],"lilac irish":[8,38],"lilac irish trim":[8,43],"lilac leopard shark":[2,45],"lilac light points":[8,43],"lilac lupos":[2,45],"lilac manicou":[8,38],"lilac neck band":[8,38],"lilac opossum":[8,38],"lilac points":[8,38],"lilac sallander":[8,38],"lilac shaded":[8,38],"lilac smoke":[8,38],"lilac smudge":[8,38],"lilac smudge heavy":[8,38],"lilac wings":[2,45],"lilac wings heavy":[2,45],"lilac wings scarce":[2,45],"lily back":[6,30],"lily brindle":[10,31],"lily carnage":[6,30],"lily dilution":[6,30],"lily elbow patch":[6,30],"lily gentle sides":[6,30],"lily highlights":[6,30],"lily inverted cross":[6,30],"lily inverted panda":[6,30],"lily light points":[6,30],"lily lupos":[6,30],"lily orca":[6,30],"lily patchy unders":[6,30],"lily points":[6,30],"lily predator":[6,30],"lily sallander":[6,30],"lily spectacles":[6,30],"lily tamaskan unders":[6,30],"lily undercoat":[6,30],"lily underfur":[6,30],"lily unders":[6,30],"lily undersides":[6,30],"liver crawl":[3,0,1],"liver ghast":[3,0,55],"liver inverted brindle":[4,36],"liver notches":[3,0,4],"liver shadow":[3,0,56],"liver wraith":[3,0,57],"losna agouti":[3,5,83],"losna aurora":[3,5,84],"losna cracks":[3,5,83],"losna cross":[3,5,84],"losna gleam":[3,5,83],"losna inverted agouti":[3,5,84],"losna ornate blotches":[3,5,83],"losna ornate spots":[3,5,83],"losna ornate stripes":[3,5,83],"losna ornate waves":[3,5,83],"losna pulse":[3,5,83],"losna shepherd heavy":[3,5,84],"luna aurora":[3,5,85],"luna cracks":[3,5,85],"luna dilution":[3,5,85],"luna inverted agouti":[3,5,85],"luna inverted cross":[3,5,86],"luna lupos":[3,5,85],"luna ornate blotches":[3,5,86],"luna ornate spots":[3,5,85],"luna ornate stripes":[3,5,85],"luna points":[3,5,86],"luna smudge heavy":[3,5,86],"luna sprite":[3,5,85],"magnolia arapawa coat":[8,38],"magnolia bottoms":[8,38],"magnolia brindle":[4,36],"magnolia dilution":[8,38],"magnolia gentle belly":[8,43],"magnolia gentle sides":[8,43],"magnolia grizzle":[8,38],"magnolia inverted agouti":[8,38],"magnolia inverted manicou":[8,38],"magnolia inverted opossum":[8,38],"magnolia irish":[8,38],"magnolia irish trim":[8,43],"magnolia light points":[8,43],"magnolia low bottoms":[8,38],"magnolia neck band":[8,38],"magnolia points":[8,38],"magnolia sallander":[8,38],"magnolia shaded":[8,38],"magnolia smoke":[8,38],"magnolia soay unders":[8,38],"magnolia split grizzle":[8,43],"magnolia underbelly":[8,38],"magnolia unders":[8,38],"magnolia undersides":[8,38],"magnolia whitetail spots":[8,38],"magnolia wolverine":[8,38],"marble arapawa coat":[6,30],"marble back heavy patch":[6,30],"marble back patch":[6,30],"marble brindle":[10,31],"marble cape":[6,30],"marble cape ticking":[6,30],"marble chest":[6,30],"marble gentle sides":[6,30],"marble half cape":[6,30],"marble half cape ticking":[6,30],"marble half mask":[6,30],"marble heavy mask":[6,30],"marble highlights":[6,30],"marble inuit unders":[6,30],"marble mask":[6,30],"marble neck":[6,30],"marble neck band":[6,30],"marble orca":[6,30],"marble patchy unders":[6,30],"marble soay unders":[6,30],"marble tamaskan unders":[6,30],"marble undercoat":[6,30],"marble underfur":[6,30],"marble unders":[6,30],"marble undersides":[6,30],"marble wolverine":[6,30],"meniscus freckles":[3,5,87],"meniscus inverted cross":[3,5,87],"meniscus inverted epoch":[3,5,87],"meniscus streaks":[3,5,87],"merged argus":[3,13,34],"merged cross":[3,2,88],"merged freckles":[3,13,41],"merged gallus":[3,13,42],"merged mosaic":[3,13,46],"merged ornate waves":[3,2,88],"merged peacock":[3,13,47],"merged shepherd heavy":[3,2,88],"merged splotches":[3,13,50],"merged streaks":[3,13,51],"merged veneer":[3,2,88],"monster gleam":[3,2,89],"monster smudge heavy":[3,2,89],"monster veneer":[3,2,89],"monster wild stripes":[3,2,89],"moondust crescent":[3,5,90],"moondust orca":[3,5,90],"moondust ornate spots":[3,5,90],"moondust ornate waves":[3,5,90],"moonlight agouti":[3,5,91],"moonlight aurora":[3,5,91],"moonlight cracks":[3,5,92],"moonlight cross":[3,5,92],"moonlight gleam":[3,5,92],"moonlight inverted agouti":[3,5,92],"moonlight ornate blotches":[3,5,91],"moonlight ornate spots":[3,5,92],"moonlight ornate stripes":[3,5,91],"moonlight ornate waves":[3,5,92],"moonlight pulse":[3,5,92],"moonlight shepherd heavy":[3,5,92],"moonloss agouti":[6,30],"moonloss aurora":[6,30],"moonloss cracks":[6,30],"moonloss cross":[6,30],"moonloss gleam":[6,30],"moonloss inverted agouti":[6,30],"moonloss ornate blotches":[6,30],"moonloss ornate spots":[6,30],"moonloss ornate stripes":[6,30],"moonloss ornate waves":[6,30],"moonloss pulse":[6,30],"moonloss shepherd heavy":[6,30],"moss cross":[3,22,93],"moss ornate blotches":[3,22,93],"moss shaded":[3,22,93],"moss smudge heavy":[3,22,93],"nightchill aurora":[3,5,94],"nightchill cracks":[3,5,95],"nightchill fringe":[3,5,94],"nightchill inverted smudge":[3,5,95],"nightchill lykoi":[3,5,94],"nightchill nautilus":[3,5,94],"nightchill patchy unders":[3,5,94],"nightchill shaded":[3,5,94],"nightchill shadow":[3,5,94],"nightchill undercoat":[3,5,95],"nightchill wild stripes":[3,5,94],"nightchill wraith":[3,5,95],"nightform aurora":[6,30],"nightform cracks":[6,30],"nightform fringe":[6,30],"nightform inverted smudge":[6,30],"nightform lykoi":[6,30],"nightform nautilus":[6,30],"nightform patchy unders":[6,30],"nightform shaded":[6,30],"nightform shadow":[6,30],"nightform undercoat":[6,30],"nightform wild stripes":[6,30],"nightform wraith":[6,30],"nocturne agouti":[0,35],"nocturne agouti highlights":[0,43],"nocturne back":[0,35],"nocturne cape":[0,35],"nocturne cape ticking":[0,35],"nocturne carnage":[1,37],"nocturne cheek fluff":[1,37],"nocturne cover":[1,37],"nocturne crawl":[3,0,1],"nocturne dilution":[0,35],"nocturne dorsal":[0,35],"nocturne elbow patch":[0,35],"nocturne full dorsal":[0,43],"nocturne ghast":[3,0,55],"nocturne half cape":[0,35],"nocturne half cape ticking":[0,35],"nocturne half socks":[0,35],"nocturne half tail":[0,43],"nocturne inverted brindle":[4,36],"nocturne limbs":[1,37],"nocturne lupos":[2,45],"nocturne mantle":[0,35],"nocturne notches":[3,0,4],"nocturne panda":[2,45],"nocturne paws":[1,37],"nocturne sakiz mask":[8,38],"nocturne sallander":[8,38],"nocturne shadow":[3,0,56],"nocturne shepherd":[0,35],"nocturne shepherd heavy":[0,43],"nocturne shoulder patch":[0,35],"nocturne snout":[1,37],"nocturne socks":[1,37],"nocturne tail tip":[0,35],"nocturne tuxedo":[1,37],"nocturne undercoat":[1,37],"nocturne wings":[2,45],"nocturne wings heavy":[2,45],"nocturne wings scarce":[2,45],"nocturne wraith":[3,0,57],"odium arapawa coat":[3,2,96],"odium aurora":[3,2,96],"odium fringe":[3,2,96],"odium sprite":[3,2,96],"opal argus":[3,13,34],"opal epoch":[3,39,40],"opal freckles":[3,13,41],"opal gallus":[3,13,42],"opal mosaic":[3,13,46],"opal peacock":[3,13,47],"opal raptor":[3,39,48],"opal shimmer":[3,0,49],"opal splotches":[3,13,50],"opal streaks":[3,13,51],"pennant aurora":[6,30],"pennant crescent":[6,30],"pennant crestline":[6,30],"pennant cross":[6,30],"pennant gallus":[6,30],"pennant gleam":[6,30],"pennant orca":[6,30],"pennant ornate blotches":[6,30],"pennant ornate waves":[6,30],"pennant pulse":[6,30],"pennant shimmer":[6,30],"pennant unders":[6,30],"penumbra aurora":[3,5,97],"penumbra crescent":[3,5,98],"penumbra crestline":[3,5,98],"penumbra cross":[3,5,97],"penumbra gallus":[3,5,98],"penumbra gleam":[3,5,97],"penumbra orca":[3,5,98],"penumbra ornate blotches":[3,5,98],"penumbra ornate waves":[3,5,98],"penumbra pulse":[3,5,97],"penumbra shimmer":[3,5,98],"penumbra unders":[3,5,98],"pumice agouti":[0,35],"pumice agouti highlights":[0,43],"pumice back":[0,35],"pumice blanket":[0,35],"pumice blanket ticking":[0,35],"pumice bottoms":[0,35],"pumice butcher":[1,37],"pumice cape":[0,35],"pumice cape ticking":[0,35],"pumice catshark heavy":[2,45],"pumice catshark light":[2,45],"pumice cougar":[2,45],"pumice cover":[1,37],"pumice crawl":[3,0,1],"pumice cross":[1,37],"pumice dorsal":[0,35],"pumice full dorsal":[0,43],"pumice full rump":[1,37],"pumice gentle belly":[0,43],"pumice half cape":[0,35],"pumice half cape ticking":[0,35],"pumice half cover":[1,37],"pumice half dorsal":[0,35],"pumice half saddle":[0,35],"pumice inverted brindle":[4,36],"pumice inverted cross":[1,37],"pumice leopard shark":[2,45],"pumice light points":[8,43],"pumice mantle":[0,35],"pumice mustachio":[1,43],"pumice muzzle patch":[1,37],"pumice neck band":[0,35],"pumice notches":[3,0,4],"pumice points":[8,38],"pumice rump":[1,37],"pumice rump edge":[1,37],"pumice rump patch":[1,37],"pumice saddle":[0,35],"pumice saddle ticking":[0,35],"pumice shaded":[8,38],"pumice trim":[1,37],"pumice underbelly":[0,35],"pumice vixen points":[8,38],"red agouti":[0,35],"red agouti highlights":[0,43],"red arapawa coat":[8,38],"red back":[1,37],"red back edge patch":[1,37],"red brindle":[4,36],"red butcher":[1,37],"red carnage":[1,37],"red catshark heavy":[2,45],"red catshark light":[2,45],"red cougar":[2,45],"red cover":[1,37],"red crawl":[3,0,1],"red dilution":[0,35],"red dorsal":[1,37],"red elbow patch":[1,37],"red forehead":[1,37],"red full dorsal":[1,43],"red gentle sides":[1,43],"red ghast":[3,0,55],"red half dorsal":[1,37],"red half mask":[0,35],"red heavy mask":[0,43],"red highlights":[1,37],"red inverted cross":[1,37],"red inverted panda":[2,45],"red leopard shark":[2,45],"red light points":[8,43],"red lupos":[2,45],"red mantle":[0,35],"red mask":[0,35],"red notches":[3,0,4],"red orca":[2,45],"red panda":[2,45],"red patchy unders":[1,37],"red points":[8,38],"red predator":[1,37],"red sakiz mask":[8,38],"red sallander":[8,38],"red shaded":[8,38],"red shadow":[3,0,56],"red smoke":[8,38],"red smudge":[1,37],"red smudge heavy":[1,37],"red spectacles":[1,37],"red tamaskan unders":[7,44],"red undercoat":[1,37],"red underfur":[1,37],"red unders":[1,37],"red undersides":[1,37],"red vixen points":[8,38],"red wings":[2,45],"red wings heavy":[2,45],"red wings scarce":[2,45],"red wraith":[3,0,57],"reef carnage":[3,5,99],"reef fringe":[3,5,99],"reef lupos":[3,5,99],"reef sprite":[3,5,99],"rufous agouti":[6,30],"rufous agouti highlights":[6,30],"rufous arapawa coat":[6,30],"rufous back":[6,30],"rufous back edge patch":[6,30],"rufous butcher":[6,30],"rufous catshark heavy":[6,30],"rufous catshark light":[6,30],"rufous cover":[6,30],"rufous crawl":[6,30],"rufous dorsal":[6,30],"rufous forehead":[6,30],"rufous full dorsal":[6,30],"rufous ghast":[6,30],"rufous half dorsal":[6,30],"rufous half mask":[6,30],"rufous heavy mask":[6,30],"rufous inverted cross":[6,30],"rufous leopard shark":[6,30],"rufous light points":[6,30],"rufous lupos":[6,30],"rufous mantle":[6,30],"rufous mask":[6,30],"rufous notches":[6,30],"rufous panda":[6,30],"rufous points":[6,30],"rufous sakiz mask":[6,30],"rufous sallander":[6,30],"rufous shadow":[6,30],"rufous smoke":[6,30],"rufous smudge":[6,30],"rufous smudge heavy":[6,30],"rufous undercoat":[6,30],"rufous unders":[6,30],"rufous vixen points":[6,30],"rufous wings":[6,30],"rufous wings heavy":[6,30],"rufous wings scarce":[6,30],"rufous wraith":[6,30],"saffron back half patch":[6,30],"saffron back heavy patch":[6,30],"saffron back patch":[6,30],"saffron bottoms":[6,30],"saffron brindle":[10,31],"saffron cape":[6,30],"saffron chipmunk back stripes":[6,30],"saffron chipmunk head stripes":[6,30],"saffron dilution":[6,30],"saffron ear tips":[6,30],"saffron epoch":[6,30],"saffron gentle belly":[6,30],"saffron gentle sides":[6,30],"saffron gentle unders":[6,30],"saffron grizzle":[6,30],"saffron half cape":[6,30],"saffron half socks":[6,30],"saffron heavy husky":[6,30],"saffron heavy urajiro":[6,30],"saffron inuit unders":[6,30],"saffron inverted panda":[6,30],"saffron light husky":[6,30],"saffron low bottoms":[6,30],"saffron marbled unders":[6,30],"saffron medium husky":[6,30],"saffron neck band":[6,30],"saffron orca":[6,30],"saffron patchy unders":[6,30],"saffron raptor":[6,30],"saffron sallander":[6,30],"saffron shimmer":[6,30],"saffron soay unders":[6,30],"saffron socks":[6,30],"saffron split grizzle":[6,30],"saffron tamaskan unders":[6,30],"saffron trim":[6,30],"saffron tuxedo":[6,30],"saffron underbelly":[6,30],"saffron undercoat":[6,30],"saffron underfur":[6,30],"saffron unders":[6,30],"saffron undersides":[6,30],"saffron whitetail spots":[6,30],"saffron wolverine":[6,30],"salt arapawa coat":[8,38],"salt bottoms":[8,38],"salt brindle":[4,36],"salt carnage":[8,38],"salt chipmunk back stripes":[8,38],"salt chipmunk head stripes":[8,38],"salt gentle belly":[8,43],"salt gentle sides":[8,43],"salt grizzle":[8,38],"salt inverted agouti":[8,38],"salt inverted manicou":[8,38],"salt inverted opossum":[8,38],"salt inverted panda":[2,45],"salt irish":[8,38],"salt irish trim":[8,43],"salt low bottoms":[8,38],"salt merle":[2,45],"salt merle heavy":[2,45],"salt merle scarce":[2,45],"salt orca":[2,45],"salt predator":[8,38],"salt sallander":[8,38],"salt soay unders":[8,38],"salt split grizzle":[8,43],"salt underbelly":[8,38],"salt unders":[8,38],"salt undersides":[8,38],"salt whitetail spots":[8,38],"salt wolverine":[8,38],"sappho pulse":[3,7,100],"sappho sallander":[3,7,100],"sappho shimmer":[3,7,100],"sappho wild stripes":[3,7,100],"selene aurora":[3,5,101],"selene cracks":[3,5,101],"selene dilution":[3,5,102],"selene inverted agouti":[3,5,102],"selene inverted cross":[3,5,101],"selene lupos":[3,5,102],"selene ornate blotches":[3,5,101],"selene ornate spots":[3,5,102],"selene ornate stripes":[3,5,101],"selene points":[3,5,101],"selene smudge heavy":[3,5,101],"selene sprite":[3,5,101],"selunia aurora":[6,30],"selunia cracks":[6,30],"selunia dilution":[6,30],"selunia inverted agouti":[6,30],"selunia inverted cross":[6,30],"selunia lupos":[6,30],"selunia ornate blotches":[6,30],"selunia ornate spots":[6,30],"selunia ornate stripes":[6,30],"selunia points":[6,30],"selunia smudge heavy":[6,30],"selunia sprite":[6,30],"sepia arapawa coat":[6,30],"sepia back":[6,30],"sepia back half patch":[6,30],"sepia back heavy patch":[6,30],"sepia back patch":[6,30],"sepia cape":[6,30],"sepia dilution":[6,30],"sepia dorsal":[6,30],"sepia full dorsal":[6,30],"sepia half cape":[6,30],"sepia half dorsal":[6,30],"sepia inuit unders":[6,30],"sepia inverted cross":[6,30],"sepia lupos":[6,30],"sepia neck band":[6,30],"sepia shaded":[6,30],"sepia undercoat":[6,30],"sepia unders":[6,30],"shedua agouti":[6,30],"shedua agouti highlights":[6,30],"shedua arapawa coat":[6,30],"shedua back":[6,30],"shedua back edge patch":[6,30],"shedua back half patch":[6,30],"shedua back heavy patch":[6,30],"shedua back patch":[6,30],"shedua butcher":[6,30],"shedua cape":[6,30],"shedua carnage":[6,30],"shedua catshark heavy":[6,30],"shedua catshark light":[6,30],"shedua cougar":[6,30],"shedua cross":[6,30],"shedua dilution":[6,30],"shedua dorsal":[6,30],"shedua eyebrows":[6,30],"shedua forehead":[6,30],"shedua full dorsal":[6,30],"shedua half cape":[6,30],"shedua half dorsal":[6,30],"shedua heavy mask":[6,30],"shedua inuit unders":[6,30],"shedua inverted brindle":[10,31],"shedua inverted cross":[6,30],"shedua leopard shark":[6,30],"shedua light points":[6,30],"shedua limbs":[6,30],"shedua mantle":[6,30],"shedua mask":[6,30],"shedua neck band":[6,30],"shedua patchy unders":[6,30],"shedua points":[6,30],"shedua predator":[6,30],"shedua sakiz mask":[6,30],"shedua shaded":[6,30],"shedua shadow":[6,30],"shedua shoulders":[6,30],"shedua soft shoulders":[6,30],"shedua spectacles":[6,30],"shedua throat patch":[6,30],"shedua trim":[6,30],"shedua undercoat":[6,30],"shedua unders":[6,30],"shedua vixen points":[6,30],"shedua wings":[6,30],"shedua wings heavy":[6,30],"shedua wings scarce":[6,30],"shell arapawa coat":[8,38],"shell back heavy patch":[0,35],"shell back patch":[0,35],"shell blaze":[0,35],"shell bottoms":[0,35],"shell brindle":[4,36],"shell cape":[0,35],"shell cape ticking":[0,35],"shell carnage":[1,37],"shell cheek fluff":[1,37],"shell chest":[0,35],"shell chipmunk back stripes":[8,38],"shell chipmunk head stripes":[8,38],"shell ear tips":[1,37],"shell epoch":[3,39,40],"shell elbows":[0,35],"shell eyebrows":[1,37],"shell gentle belly":[0,43],"shell gentle sides":[0,43],"shell gentle unders":[1,37],"shell grizzle":[0,35],"shell half cape":[0,35],"shell half cape ticking":[0,35],"shell half mask":[0,35],"shell half socks":[0,35],"shell heavy husky":[1,37],"shell heavy mask":[0,43],"shell heavy urajiro":[1,43],"shell highlights":[1,37],"shell inner ear":[1,37],"shell inuit unders":[7,44],"shell inverted agouti":[0,35],"shell inverted panda":[2,45],"shell irish":[0,35],"shell irish trim":[0,43],"shell light husky":[1,37],"shell low bottoms":[0,35],"shell mask":[0,35],"shell medium husky":[1,37],"shell merle":[2,45],"shell merle heavy":[2,45],"shell merle scarce":[2,45],"shell mustachio":[1,43],"shell muzzle":[1,37],"shell muzzle patch":[1,37],"shell neck":[0,35],"shell neck band":[0,35],"shell nose bridge":[0,35],"shell nose line":[0,35],"shell orca":[2,45],"shell patchy unders":[1,37],"shell predator":[1,37],"shell raptor":[3,39,48],"shell soay unders":[8,38],"shell socks":[1,37],"shell split grizzle":[0,43],"shell tamaskan unders":[7,44],"shell thorn":[0,43],"shell throat":[0,35],"shell throat patch":[0,35],"shell toes":[1,37],"shell trim":[1,37],"shell tuxedo":[1,37],"shell underbelly":[0,35],"shell undercoat":[1,37],"shell underfur":[0,35],"shell unders":[0,35],"shell undersides":[0,35],"shell urajiro":[1,37],"shell whitetail spots":[8,38],"shell wolverine":[8,38],"sidhe aurora":[3,22,103],"sidhe carnage":[3,22,103],"sidhe cracks":[3,22,103],"sidhe wild stripes":[3,22,103],"silver arapawa coat":[6,30],"silver back half patch":[6,30],"silver back heavy patch":[6,30],"silver back patch":[6,30],"silver butcher":[6,30],"silver cape":[6,30],"silver cape ticking":[6,30],"silver carnage":[6,30],"silver cheek fluff":[6,30],"silver chest":[6,30],"silver cross":[6,30],"silver dilution":[6,30],"silver elbow patch":[6,30],"silver eyebrows":[6,30],"silver ghast":[6,30],"silver half cape":[6,30],"silver half cape ticking":[6,30],"silver half mask":[6,30],"silver half tail":[6,30],"silver heavy mask":[6,30],"silver inuit unders":[6,30],"silver limbs":[6,30],"silver lupos":[6,30],"silver mask":[6,30],"silver mustachio":[6,30],"silver muzzle patch":[6,30],"silver neck":[6,30],"silver neck band":[6,30],"silver nose bridge":[6,30],"silver patchy unders":[6,30],"silver predator":[6,30],"silver sallander":[6,30],"silver shaded":[6,30],"silver shadow":[6,30],"silver shoulder patch":[6,30],"silver snout":[6,30],"silver spectacles":[6,30],"silver tail tip":[6,30],"silver throat":[6,30],"silver throat patch":[6,30],"silver trim":[6,30],"silver undercoat":[6,30],"silver unders":[6,30],"silver wings":[6,30],"silver wings heavy":[6,30],"silver wings scarce":[6,30],"silver wraith":[6,30],"sionnach argus":[3,22,104],"sionnach cougar":[3,22,104],"sionnach gallus":[3,22,104],"sionnach shadow":[3,22,104],"spore cross":[3,5,105],"spore gleam":[3,5,105],"spore reverse blight":[3,5,105],"spore sprite":[3,5,105],"sterling arapawa coat":[6,30],"sterling cape":[6,30],"sterling cross":[6,30],"sterling dilution":[6,30],"sterling ghast":[6,30],"sterling half tail":[6,30],"sterling heavy mask":[6,30],"sterling lupos":[6,30],"sterling sallander":[6,30],"sterling shaded":[6,30],"sterling shadow":[6,30],"sterling shoulder patch":[6,30],"sterling snout":[6,30],"sterling undercoat":[6,30],"sterling unders":[6,30],"sterling wings":[6,30],"sterling wings heavy":[6,30],"sterling wings scarce":[6,30],"sterling wraith":[6,30],"storm aurora":[3,2,106],"storm carnage":[3,2,106],"storm heavy husky":[3,2,106],"storm lupos":[3,2,106],"striped flint epoch":[3,39,40],"striped flint raptor":[3,39,48],"tempest agouti":[3,2,107],"tempest aurora":[3,2,107],"tempest points":[3,2,107],"tempest wild stripes":[3,2,107],"tuff arapawa coat":[6,30],"tuff back half patch":[6,30],"tuff back heavy patch":[6,30],"tuff back patch":[6,30],"tuff butcher":[6,30],"tuff cape":[6,30],"tuff cape ticking":[6,30],"tuff carnage":[6,30],"tuff cheek fluff":[6,30],"tuff dilution":[6,30],"tuff elbow patch":[6,30],"tuff eyebrows":[6,30],"tuff half cape":[6,30],"tuff half cape ticking":[6,30],"tuff inuit unders":[6,30],"tuff limbs":[6,30],"tuff lupos":[6,30],"tuff mustachio":[6,30],"tuff muzzle patch":[6,30],"tuff neck":[6,30],"tuff neck band":[6,30],"tuff patchy unders":[6,30],"tuff predator":[6,30],"tuff sallander":[6,30],"tuff shoulder patch":[6,30],"tuff spectacles":[6,30],"tuff throat":[6,30],"tuff throat patch":[6,30],"tuff trim":[6,30],"tuff undercoat":[6,30],"tuff unders":[6,30],"turquoise agouti":[3,5,108],"turquoise arapawa coat":[3,5,108],"turquoise cracks":[3,5,108],"turquoise fringe":[3,5,108],"turquoise light husky":[3,5,109],"turquoise lykoi":[3,5,108],"turquoise ornate blotches":[3,5,108],"turquoise ornate spots":[3,5,109],"turquoise ornate waves":[3,5,108],"turquoise shaded":[3,5,108],"turquoise smoke":[3,5,109],"turquoise urajiro":[3,5,109],"typhoon argus":[3,2,110],"typhoon cross":[3,2,110],"typhoon ghast":[3,2,110],"typhoon streaks":[3,2,110],"umbra blight":[3,5,111],"umbra cracks":[3,5,111],"umbra crescent":[3,5,112],"umbra crestline":[3,5,112],"umbra lykoi":[3,5,112],"umbra orca":[3,5,112],"umbra ornate blotches":[3,5,111],"umbra ornate spots":[3,5,112],"umbra pulse":[3,5,111],"umbra shadow":[3,5,112],"umbra sprite":[3,5,112],"umbra wild stripes":[3,5,112],"uumavoq freckles":[3,2,113],"uumavoq fringe":[3,2,113],"uumavoq orca":[3,2,113],"uumavoq peacock":[3,2,113],"white arapawa coat":[8,38],"white back half patch":[0,35],"white back heavy patch":[0,35],"white back patch":[0,35],"white blaze":[0,35],"white bottoms":[0,35],"white brindle":[4,36],"white butcher":[1,37],"white cape":[0,35],"white cape ticking":[0,35],"white carnage":[1,37],"white cheek fluff":[1,37],"white chest":[0,35],"white chipmunk back stripes":[8,38],"white chipmunk head stripes":[8,38],"white cross":[1,37],"white dilution":[0,35],"white ear tips":[1,37],"white elbow patch":[0,35],"white elbows":[0,35],"white epoch":[3,39,40],"white eyebrows":[1,37],"white gentle belly":[0,43],"white gentle sides":[0,43],"white gentle unders":[1,37],"white ghast":[3,0,55],"white grizzle":[0,35],"white half cape":[0,35],"white half cape ticking":[0,35],"white half mask":[0,35],"white half socks":[1,37],"white half tail":[0,43],"white heavy husky":[1,37],"white heavy mask":[0,43],"white heavy urajiro":[1,43],"white highlights":[1,37],"white inner ear":[1,37],"white inuit unders":[7,44],"white inverted agouti":[0,35],"white inverted manicou":[8,38],"white inverted opossum":[8,38],"white inverted panda":[2,45],"white irish":[0,35],"white irish trim":[0,43],"white light husky":[1,37],"white limbs":[1,37],"white low bottoms":[0,35],"white lupos":[2,45],"white marbled unders":[1,37],"white mask":[0,35],"white medium husky":[1,37],"white merle":[2,45],"white merle heavy":[2,45],"white merle scarce":[2,45],"white mustachio":[1,43],"white muzzle":[1,37],"white muzzle patch":[1,37],"white neck":[0,35],"white neck band":[0,35],"white nose bridge":[0,35],"white nose line":[0,35],"white orca":[2,45],"white patchy unders":[1,37],"white paws":[1,37],"white predator":[1,37],"white raptor":[3,39,48],"white sallander":[8,38],"white shaded":[8,38],"white shadow":[3,0,56],"white shimmer":[3,0,49],"white shoulder patch":[0,35],"white snout":[1,37],"white soay unders":[8,38],"white socks":[1,37],"white spectacles":[1,37],"white split grizzle":[0,43],"white tail tip":[0,35],"white tamaskan unders":[7,44],"white thorn":[0,43],"white throat":[0,35],"white throat patch":[0,35],"white toes":[1,37],"white trim":[1,37],"white tuxedo":[1,37],"white underbelly":[0,35],"white undercoat":[1,37],"white underfur":[0,35],"white unders":[0,35],"white undersides":[0,35],"white urajiro":[1,37],"white whitetail spots":[8,38],"white wings":[2,45],"white wings heavy":[2,45],"white wings scarce":[2,45],"white wolverine":[8,38],"white wraith":[3,0,57],"windstorm cracks":[3,2,114],"windstorm fringe":[3,2,114],"windstorm lykoi":[3,2,114],"windstorm wild stripes":[3,2,114],"wisp inverted opossum":[3,22,115],"wisp ornate blotches":[3,22,115],"wisp ornate spots":[3,22,115],"wisp sprite":[3,22,115],"xanthic arapawa coat":[8,38],"xanthic brindle":[4,36],"xanthic dilution":[8,38],"xanthic gentle belly":[8,43],"xanthic gentle sides":[8,43],"xanthic grizzle":[8,38],"xanthic heavy urajiro":[8,43],"xanthic inverted agouti":[8,38],"xanthic inverted manicou":[8,38],"xanthic inverted opossum":[8,38],"xanthic inverted panda":[2,45],"xanthic irish":[8,38],"xanthic irish trim":[8,43],"xanthic light points":[8,43],"xanthic low bottoms":[8,38],"xanthic lupos":[2,45],"xanthic merle":[2,45],"xanthic merle heavy":[2,45],"xanthic merle scarce":[2,45],"xanthic neck band":[8,38],"xanthic orca":[2,45],"xanthic points":[8,38],"xanthic sallander":[8,38],"xanthic soay unders":[8,38],"xanthic split grizzle":[8,43],"xanthic underbelly":[8,38],"xanthic unders":[8,38],"xanthic undersides":[8,38],"xanthic urajiro":[8,38],"xanthic wolverine":[8,38],"yellow arapawa coat":[8,38],"yellow back":[0,35],"yellow back half patch":[0,35],"yellow back heavy patch":[0,35],"yellow back patch":[0,35],"yellow bottoms":[0,35],"yellow brindle":[4,36],"yellow cape":[0,35],"yellow chipmunk back stripes":[8,38],"yellow chipmunk head stripes":[8,38],"yellow dilution":[0,35],"yellow dorsal":[0,35],"yellow ear tips":[1,37],"yellow epoch":[3,39,40],"yellow full dorsal":[0,43],"yellow gentle belly":[0,43],"yellow gentle sides":[0,43],"yellow gentle unders":[1,37],"yellow grizzle":[0,35],"yellow half cape":[0,35],"yellow half dorsal":[0,35],"yellow half socks":[1,37],"yellow heavy husky":[1,37],"yellow heavy urajiro":[1,43],"yellow highlights":[1,37],"yellow inuit unders":[7,44],"yellow inverted cross":[1,37],"yellow inverted panda":[2,45],"yellow light husky":[1,37],"yellow low bottoms":[0,35],"yellow lupos":[2,45],"yellow marbled unders":[1,37],"yellow medium husky":[1,37],"yellow merle":[2,45],"yellow merle heavy":[2,45],"yellow merle scarce":[2,45],"yellow neck band":[0,35],"yellow orca":[2,45],"yellow patchy unders":[1,37],"yellow raptor":[3,39,48],"yellow sallander":[8,38],"yellow shaded":[8,38],"yellow shimmer":[3,0,49],"yellow soay unders":[8,38],"yellow socks":[1,37],"yellow split grizzle":[0,43],"yellow tamaskan unders":[7,44],"yellow trim":[1,37],"yellow tuxedo":[1,37],"yellow underbelly":[0,35],"yellow undercoat":[1,37],"yellow underfur":[0,35],"yellow unders":[0,35],"yellow undersides":[0,35],"yellow urajiro":[1,37],"yellow whitetail spots":[8,38],"yellow wolverine":[8,38],"zircon arapawa coat":[6,30],"zircon back":[6,30],"zircon brindle":[10,31],"zircon butcher":[6,30],"zircon carnage":[6,30],"zircon dilution":[6,30],"zircon elbow patch":[6,30],"zircon gentle sides":[6,30],"zircon highlights":[6,30],"zircon inverted cross":[6,30],"zircon inverted panda":[6,30],"zircon light points":[6,30],"zircon lupos":[6,30],"zircon orca":[6,30],"zircon patchy unders":[6,30],"zircon points":[6,30],"zircon predator":[6,30],"zircon sallander":[6,30],"zircon spectacles":[6,30],"zircon tamaskan unders":[6,30],"zircon undercoat":[6,30],"zircon underfur":[6,30],"zircon unders":[6,30],"zircon undersides":[6,30],"black hoodie":[0,35],"brown hoodie":[0,35],"cedar hoodie":[0,35],"cream hoodie":[0,35],"dark brown hoodie":[0,35],"gold hoodie":[0,35],"gray hoodie":[0,35],"honey hoodie":[0,35],"nocturne hoodie":[0,35],"red hoodie":[0,35],"white hoodie":[0,35],"auburn hoodie":[6,30],"cocoa hoodie":[6,30],"dinar hoodie":[6,30],"iridium hoodie":[6,30],"rufous hoodie":[6,30],"shedua hoodie":[6,30],"silver hoodie":[6,30],"sterling hoodie":[6,30],"tuff hoodie":[6,30],"zircon hoodie":[6,30],"black sugar glider":[1,37],"brown sugar glider":[1,37],"cedar sugar glider":[1,37],"cream sugar glider":[1,37],"dark brown sugar glider":[1,37],"gold sugar glider":[1,37],"gray sugar glider":[1,37],"honey sugar glider":[1,37],"nocturne sugar glider":[1,37],"red sugar glider":[1,37],"white sugar glider":[1,37],"auburn sugar glider":[6,30],"cocoa sugar glider":[6,30],"dinar sugar glider":[6,30],"iridium sugar glider":[6,30],"rufous sugar glider":[6,30],"shedua sugar glider":[6,30],"silver sugar glider":[6,30],"sterling sugar glider":[6,30],"tuff sugar glider":[6,30],"zircon sugar glider":[6,30],"black tears":[0,35],"brown tears":[0,35],"cedar tears":[0,35],"cream tears":[0,35],"dark brown tears":[0,35],"gold tears":[0,35],"gray tears":[0,35],"honey tears":[0,35],"nocturne tears":[0,35],"red tears":[0,35],"white tears":[0,35],"auburn tears":[6,30],"cocoa tears":[6,30],"dinar tears":[6,30],"iridium tears":[6,30],"rufous tears":[6,30],"shedua tears":[6,30],"silver tears":[6,30],"sterling tears":[6,30],"tuff tears":[6,30],"zircon tears":[6,30],"black vulture tears":[1,37],"brown vulture tears":[1,37],"cedar vulture tears":[1,37],"dark brown vulture tears":[1,37],"gold vulture tears":[1,37],"gray vulture tears":[1,37],"honey vulture tears":[1,37],"nocturne vulture tears":[1,37],"red vulture tears":[1,37],"auburn vulture tears":[6,30],"dinar vulture tears":[6,30],"iridium vulture tears":[6,30],"rufous vulture tears":[6,30],"shedua vulture tears":[6,30],"black jay":[1,116,117],"brown jay":[1,116,117],"cedar jay":[1,116,117],"dark brown jay":[1,116,117],"gold jay":[1,116,117],"gray jay":[1,116,117],"henna jay":[1,116,117],"honey jay":[1,116,117],"nocturne jay":[1,116,117],"opal jay":[1,116,117],"pumice jay":[1,116,117],"red jay":[1,116,117],"auburn jay":[6,30],"dinar jay":[6,30],"iridium jay":[6,30],"rufous jay":[6,30],"shedua jay":[6,30]},"combos":{"argent":["Shell","White"],"arthia":["Artemis","Cynthia"],"auburn":["Black","Red"],"cocoa":["Black","Cream"],"dark crystal":["Crystal","Umbra"],"deira":["Beige","Honey"],"diaelum":["Caelum","Diana"],"dinar":["Brown","Honey"],"doubloon":["Honey","Yellow"],"ducat":["White","Yellow"],"glownoise":["Airglow","Turquoise"],"iridium":["Black","Gray"],"lily":["Aspen","Red"],"marble":["Gray","Shell"],"moonloss":["Losna","Moonlight"],"nightform":["Biform","Nightchill"],"pennant":["Antumbra","Penumbra"],"rufous":["Dark Brown","Red"],"saffron":["Beige","Yellow"],"selunia":["Luna","Selene"],"sepia":["Brown","Yellow"],"shedua":["Black","Honey"],"silver":["Black","White"],"sterling":["Black","Silver"],"tuff":["Cream","Silver"],"zircon":["Cream","Red"]},"muts":{"albinism":{"n":"Albinism","slot":"Secondary Mutation","l":0,"t":"genetic","e":["layers"]},"brachycephaly":{"n":"Brachycephaly","l":1,"t":"genetic","age":"1.5 months (3 rollovers)"},"conjoined twins":{"n":"Conjoined Twins","l":1,"t":"random","age":"4.5 months (9 rollovers)"},"hereditary cataracts":{"n":"Hereditary Cataracts","slot":"Secondary Mutation","l":0,"t":"genetic","e":["role-limited"]},"hyperdontia":{"n":"Hyperdontia","slot":"Tertiary Mutation","l":0,"t":"random","e":["strength-finisher"]},"macrodontia":{"n":"Macrodontia","slot":"Tertiary Mutation","l":0,"t":"random","e":["strength-finisher"]},"melanism":{"n":"Melanism","slot":"Secondary Mutation","l":0,"t":"genetic","e":["layers-not-eyes"]},"overgrown tongue":{"n":"Overgrown Tongue","slot":"Tertiary Mutation","l":0,"t":"random"},"patches: mottled":{"n":"Patches: Mottled","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: pointed":{"n":"Patches: Pointed","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: split":{"n":"Patches: Split","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"patches: tar":{"n":"Patches: Tar","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"]},"piebald: biewer":{"n":"Piebald: Biewer","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: blaze":{"n":"Piebald: Blaze","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: dalmatian":{"n":"Piebald: Dalmatian","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: dip":{"n":"Piebald: Dip","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: frontal":{"n":"Piebald: Frontal","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: karakachan":{"n":"Piebald: Karakachan","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: paint":{"n":"Piebald: Paint","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: torn":{"n":"Piebald: Torn","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: uneven":{"n":"Piebald: Uneven","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"piebald: zerdava":{"n":"Piebald: Zerdava","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"]},"polycephaly":{"n":"Polycephaly","l":1,"t":"random","age":"2 months (4 rollovers)"},"polymelia":{"n":"Polymelia","l":1,"t":"random","age":"2.5 months (5 rollovers)"},"sirenomelia":{"n":"Sirenomelia","l":1,"t":"random","age":"2 months (4 rollovers)"},"spontaneous blindness":{"n":"Spontaneous Blindness","slot":"Secondary Mutation","l":0,"t":"random","e":["role-limited"]},"toothless":{"n":"Toothless","slot":"Tertiary Mutation","l":0,"t":"random"},"double uterus":{"n":"Double Uterus","slot":"Secondary Mutation","l":0,"t":"random","ad":1},"patches: wild dog":{"n":"Patches: Wild Dog","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-dark"],"an":"Wolvden's Black Friday 2026 post"},"piebald: ripple":{"n":"Piebald: Ripple","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"],"an":"Wolvden's Black Friday 2026 post"},"piebald: splash":{"n":"Piebald: Splash","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"],"an":"Wolvden's Black Friday 2026 post"},"piebald: tornjak":{"n":"Piebald: Tornjak","slot":"Secondary Mutation","l":0,"t":"applicator","e":["layers-light"],"an":"Wolvden's Black Friday 2026 post"}},"snc":{"skin":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","blue":"Custom","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dark brown":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fallow":"NBW","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","light brown":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","marbled":"Custom","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","pale":"Custom","pallid":"Custom","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","pink":"Custom","regolith":"Lunar Dreams applicator","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","tan":"NBW","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","wild":"Cataclysms applicator","ker":"Lunar Dreams applicator"},"nose":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","blue":"Custom","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dark brown":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fallow":"NBW","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","light brown":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","marbled":"Custom","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","pale":"Custom","pallid":"Custom","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","pink":"Custom","regolith":"Lunar Dreams applicator","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","tan":"NBW","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","wild":"Cataclysms applicator","ker":"Lunar Dreams applicator"},"claw":{"aarluk":"Cataclysms applicator","anomaly":"Cataclysms applicator","anteros":"The Matchmaker applicator","antumbral":"Lunar Dreams applicator","apollo":"Lunar Dreams applicator","astraea":"The Matchmaker applicator","bistre":"NBW","black":"NBW","blend":"Cataclysms applicator","bone":"NBW","brown":"NBW","chill":"Lunar Dreams applicator","conflux":"Cataclysms applicator","convex":"Lunar Dreams applicator","coral":"Lunar Dreams applicator","corrupt":"Cataclysms applicator","cynthius":"Lunar Dreams applicator","dark":"NBW","dius":"Lunar Dreams applicator","duorum":"Lunar Dreams applicator","enaid":"Coigreach applicator","fern":"Coigreach applicator","fey":"Coigreach applicator","fungus":"Lunar Dreams applicator","glazed":"Lunar Dreams applicator","gray":"NBW","grime":"Cataclysms applicator","leto":"The Matchmaker applicator","light":"NBW","lunar":"Lunar Dreams applicator","lusxnei":"Lunar Dreams applicator","madog":"Coigreach applicator","moonbow":"Lunar Dreams applicator","mud":"Cataclysms applicator","mycelium":"Lunar Dreams applicator","noctiluca":"Lunar Dreams applicator","ooze":"Lunar Dreams applicator","oxblood":"NBW","peat":"Coigreach applicator","penumbral":"Lunar Dreams applicator","regolith":"Lunar Dreams applicator","root":"NBW","rouge":"The Matchmaker applicator","sacer":"Lunar Dreams applicator","seep":"Lunar Dreams applicator","sandy":"NBW","selenite":"Lunar Dreams applicator","sitheach":"Coigreach applicator","spectre":"Halloween Spectacle applicator","squall":"Cataclysms applicator","torpor":"Lunar Dreams applicator","tywyll":"Coigreach applicator","umbral":"Lunar Dreams applicator","verdigris":"Lunar Dreams applicator","vile":"Halloween Spectacle applicator","white":"NBW","wild":"Cataclysms applicator","ker":"Lunar Dreams applicator"}},"sncAn":{"skin":{"ker":"Lunar Dreams #71, 18 December 2026"},"nose":{"ker":"Lunar Dreams #71, 18 December 2026"},"claw":{"ker":"Lunar Dreams #71, 18 December 2026"}},"marksAn":{"hoodie":"Art Development Update #40, December 2026","sugar glider":"Art Development Update #40, December 2026","tears":"Art Development Update #40, December 2026","vulture tears":"Art Development Update #40, December 2026","jay":"Art Development Update #40, December 2026"}};
   /* @genetics-end */
 
   // Personality facts from the Grouse House Wiki. Regenerate with: python tools/export_personality.py
@@ -12355,5 +17405,8 @@
 
   paintTheme();
   placeUi();
+  try { rollTick(); } catch (e) { console.warn('[Twill] rollover count', e); }
+  try { wvClockTick(); } catch (e) { console.warn('[Twill] Wolvden clock', e); }
+  try { cooldownsTick(); } catch (e) { console.warn('[Twill] Cooldowns', e); }
   for (const m of modules) if (isOn(m)) safely(m, 'start');
 })();

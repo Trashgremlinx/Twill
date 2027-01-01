@@ -68,7 +68,7 @@ stop at any time.
 
 Twill is given as it is, with no guarantee of any kind. It keeps everything in your
 own browser, which means clearing your site data clears your notes and settings along
-with it. Use Backup in the hub before you move computers, and keep that text somewhere
+with it. Use Backup in the hub before you move computers, and keep that file somewhere
 safe. If something goes wrong, I will help gladly, but I cannot be held responsible
 for lost data, a broken den page, or anything else that follows from using it.
 
