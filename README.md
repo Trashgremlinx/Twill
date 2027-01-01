@@ -87,7 +87,7 @@ Community feedback helps this project flourish.
 Then open Wolvden: the Twill mark sits in the corner of every page. Click it, or press `Alt+K`.
 To update early, click the Tampermonkey icon and choose **Check for userscript updates**.
 
-**Other scripts:** HoLMod: compatible with Twill.
+**Other scripts:** Already using HoLMod? Keep it! It and Twill get along just fine, so you can happily run both. A few features overlap, so if you see something twice, just switch off that module in one of them.
 </details>
 
 <details>
